@@ -1,5 +1,9 @@
 # Development change log (compact)
 
+## 29 November 2026 · Production merchant readiness
+
+Checkout now requires a Stripe snapshot webhook registered with the adapter's supported version. Added an explicitly requested protected check of the live render scheduler and numeric recovery retention evidence. The consolidated [remaining-actions checklist](v8-release/REMAINING_ACTIONS.md) supersedes earlier hosting and credential setup lists.
+
 ## 29 November 2026 · Private dashboard, profile and usage
 
 Shipped authenticated personal work, editable profile and private profile/cover selection, persistent preferences, funded allowance summaries, owned search and per-render usage history. Added a read-only plan selector and existing receipt access. Corrected direct saved-result navigation, private API cache headers and the actual Vastu Nord YouTube feed parser. Nine SQL checksums verified in Production. [Release record](GO_LIVE_EXECUTION.md)

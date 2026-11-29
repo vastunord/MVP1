@@ -1,5 +1,9 @@
 # Vastu Nord — current project handoff (living document)
 
+## 29 November 2026 · 17:21 Oslo · Remaining launch work
+
+The active Production alias and GitHub source match `197dbae`. The release enforces the supported Stripe webhook version and preserves gated checkout. The protected render scheduler ran manually and returned zero eligible jobs. Nine applied migrations, six-hour recovery history and zero held engineering attempts were verified. The deferred signed-in journey, automatic scheduler evidence, alert delivery and live merchant settlement remain open. [Owner inputs and technical checks](v8-release/REMAINING_ACTIONS.md) · [Deployment and rollback](GO_LIVE_EXECUTION.md)
+
 ## 29 November 2026 · Personal account release
 
 Production serves `f6f7c82c9db8d506dfee2da23911e34648a1e8a0` at `vastunord-web.vercel.app`. Nine migrations are verified. Dashboard, private profile, wallet, usage history, billing and account search read from the signed-in account. Existing ownership checks protect profile images, projects and saved results. All 17 public workflows passed the live route checks. The Film tab now recognizes the actual empty YouTube feed. Anonymous private APIs return 401 with private cache headers.

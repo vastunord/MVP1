@@ -1,5 +1,7 @@
 # Blockers and owner actions
 
+Use the [current Production checklist](v8-release/REMAINING_ACTIONS.md) for open work. Dated entries below preserve decisions made under earlier release conditions.
+
 ## Personal workspace release · 29 November 2026
 
 The owner deferred Production onboarding testing and the dependent private-render journey. The pinned operator found no active account for the controlled address at 15:58 Oslo. Resume with the genuine account and a consented private source image in that session. Keep the existing engineering campaign bounds.

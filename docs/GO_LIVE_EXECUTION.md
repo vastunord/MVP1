@@ -1,4 +1,10 @@
-# Hobby test release execution
+# Production release execution
+
+## 29 November 2026 · 17:21 Oslo · Merchant callback and scheduler verification
+
+Production serves `dpl_Fr5vQRfCVw2T7QC3oy5PhrsM6FAH`, source `197dbaec2ffdc8354ef168ed7e99f360815f0b3e`. The Vastu Nord CLI confirmed the team, project, READY alias and pushed application SHA. The previous personal workspace deployment `dpl_95eJ6ySqTy7Gv4xKMWV5ZXwmDkjr` at `f6f7c82` is the compatible rollback. All nine migrations were inspected without changes. The existing recovery child was ready; the reported retention was 21,600 seconds. Full restore remains untested.
+
+The inspected build authenticated to the then-promoted render reconciliation endpoint. It found zero eligible jobs and completed zero. Automatic scheduling evidence remains separate. The billing handler returned 404 while merchant access remains unconfigured. No payment, MNML submission, allowance change or enrollment occurred. Nine billing/accounting and two protected-runner fixtures, targeted ESLint, TypeScript, local and hosted Production builds passed. The protected staged-pricing curl check was inconclusive because the CLI passed a global flag to native curl. After promotion a direct public pricing check returned 200 and the browser confirmed all 17 tools and banner links. [Full remaining-action checklist](v8-release/REMAINING_ACTIONS.md)
 
 ## 29 November 2026 · 16:31 Oslo · Production personal workspace
 

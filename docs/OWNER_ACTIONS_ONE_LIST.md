@@ -1,5 +1,9 @@
 # Commercial release checklist
 
+The current [remaining actions and owner dependencies](v8-release/REMAINING_ACTIONS.md) supersede the list below. Use A1–A6 for customer, merchant and payer participation. Codex owns the technical checks in B1–B9.
+
+## Historical demonstration checklist
+
 The protected test environment has passed email registration and verification, first sign-in, private project creation, image upload, retrieval and deletion. Google, GitHub and Apple account login and newsletter subscription are separate features. The following items remain before public commercial use.
 
 1. **Hosting and Production isolation.** Choose an eligible business plan for the Vastu Nord project. Replace the unverified Production database setting with its restricted Frankfurt pool, verify private Blob access, rehearse recovery and test signing in, deleting an account and restoring service. [Vercel Hobby terms](https://vercel.com/docs/plans/hobby)

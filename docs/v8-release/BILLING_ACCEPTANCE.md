@@ -1,5 +1,7 @@
 # Production payment and usage evidence
 
+The Stripe readiness check requires the explicitly versioned live snapshot endpoint for `2024-06-20`. It checks its callback, status and subscribed event types before offering checkout. The Production merchant bindings and payer evidence remain open. [Current dependencies and verification](REMAINING_ACTIONS.md)
+
 ## Latest Production operator evidence · 29 November 2026
 
 The scoped team lookup returned Pro. The Production project environment-name inventory returned only `CRON_SECRET` among the merchant, approved-plan, retail-budget, auth-access-mode and scheduler prefixes checked. Vipps merchant readiness and Stripe merchant readiness are independently blocked. Checkout, captures, refunds, subscription grants and paid render debits were not exercised live. The signed-in wallet has separate funding sources, owned usage history, Oslo dates and supplier-refund handling. Local PostgreSQL and browser fixtures exercise these displays. [Decision sheet](PERSONAL_ACCOUNT_RELEASE.md)
