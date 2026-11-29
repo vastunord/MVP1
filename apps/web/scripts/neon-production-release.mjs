@@ -1,6 +1,8 @@
 // Operator-only Vercel build entry. No HTTP route imports this module.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import pg from "pg";
+import { isProductionDatabase, productionRuntimeRole } from "../src/server/production-target.ts";
 
 const project = "morning-morning-84319525";
 const branch = "br-wild-unit-bhin6sli";
@@ -21,7 +23,7 @@ export function pinnedPassword(uri) {
   return decodeURIComponent(parsed.password);
 }
 
-export async function runOperator(env, http = fetch, invoke = runPinned) {
+export async function runOperator(env, http = fetch, invoke = runPinned, checkRuntime = verifyRuntimeIdentity) {
   if (env.VN_NEON_OPERATOR !== "apply-reviewed") return;
   if (env.VERCEL_ENV !== "production" || env.APP_ENV !== "production" ||
       env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0")
@@ -38,6 +40,7 @@ export async function runOperator(env, http = fetch, invoke = runPinned) {
   }
   const p = (await read("", "project")).project;
   if (p?.id !== project || p.region_id !== "aws-eu-central-1") throw Error("Unexpected Neon project/region");
+  console.log("NeonCodexAdmin authenticated the pinned Frankfurt project (read-only).");
   const b = (await read("/branches/" + branch, "branch")).branch;
   const r = (await read("/branches/" + recovery, "recovery")).branch;
   const e = (await read("/endpoints/" + endpoint, "compute")).endpoint;
@@ -50,7 +53,38 @@ export async function runOperator(env, http = fetch, invoke = runPinned) {
   const query = new URLSearchParams({ branch_id: branch, endpoint_id: endpoint, database_name: "neondb",
     role_name: role, pooled: "false" });
   const password = pinnedPassword((await read("/connection_uri?" + query, "migrator binding")).uri);
-  for (const mode of ["--status", "--apply", "--runtime-grants", "--status"]) invoke(mode, password);
+  invoke("--status", password);
+  await checkRuntime(env.DATABASE_URL);
+  for (const mode of ["--apply", "--runtime-grants", "--status"]) invoke(mode, password);
+}
+
+async function verifyRuntimeIdentity(value) {
+  if (!isProductionDatabase(value)) throw Error("Unexpected runtime connection binding");
+  const url = new URL(value);
+  const client = new pg.Client({
+    host: url.hostname, database: "neondb", user: productionRuntimeRole,
+    password: decodeURIComponent(url.password), ssl: {rejectUnauthorized: true},
+    connectionTimeoutMillis: 10000, statement_timeout: 5000,
+  });
+  try {
+    await client.connect();
+    await client.query("BEGIN READ ONLY");
+    const {rows: [row]} = await client.query(`SELECT current_database()='neondb'
+      AND current_user=$1 AND current_setting('neon.branch_id',true)=$2
+      AND current_setting('neon.endpoint_id',true)=$3
+      AND has_database_privilege(current_user,current_database(),'CONNECT')
+      AND has_schema_privilege(current_user,'public','USAGE')
+      AND NOT has_schema_privilege(current_user,'public','CREATE')
+      AND NOT has_database_privilege(current_user,current_database(),'CREATE')
+      AND NOT pg_has_role(current_user,'neon_superuser','MEMBER')
+      AND rolcanlogin AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
+      AS limited FROM pg_roles WHERE rolname=current_user`, [productionRuntimeRole, branch, endpoint]);
+    if (row?.limited !== true) throw Error();
+    await client.query("ROLLBACK");
+    console.log("Verified separate Production runtime connection and limited privileges before DDL.");
+  } catch {
+    throw Error("Unexpected runtime identity, permissions or connection failure before DDL");
+  } finally { await client.end().catch(() => {}); }
 }
 
 function runPinned(mode, password) {

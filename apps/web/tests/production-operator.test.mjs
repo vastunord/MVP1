@@ -21,8 +21,11 @@ function api(point) {
 }
 test("protected runner binds the existing migrator to the verified project and recovery point",async()=>{
   const stages=[];
-  await runOperator(env,api(recovery),(mode,password)=>{assert.equal(password,"fixture");stages.push(mode)});
-  assert.deepEqual(stages,["--status","--apply","--runtime-grants","--status"]);
+  await runOperator(env,api(recovery),(mode,password)=>{assert.equal(password,"fixture");stages.push(mode)},async()=>{stages.push("runtime")});
+  assert.deepEqual(stages,["--status","runtime","--apply","--runtime-grants","--status"]);
+  const stopped=[];
+  await assert.rejects(runOperator(env,api(recovery),mode=>stopped.push(mode),async()=>{throw Error("runtime denied")}),/runtime denied/);
+  assert.deepEqual(stopped,["--status"]);
   for (const change of [{parent_id:"other"},{current_state:"error"}])
     await assert.rejects(runOperator(env,api({...recovery,...change}),()=>assert.fail("Unexpected DDL")), /Unexpected branch/);
   await assert.rejects(runOperator(env,async()=>new Response(null,{status:403})),/project HTTP 403/);
