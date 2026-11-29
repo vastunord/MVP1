@@ -2,6 +2,8 @@
 
 ## 29 November 2026 · Production schema and homepage banner
 
+Current alias `vastunord-web.vercel.app` serves commit `3491271`, deployment `dpl_2eBMYv5hMpTJtoXSwJLaZ82P8ES5`. Live browser checks matched the rotating 17 links against the actual Studio registry destinations. The owner reported signup; the targeted read at 15:01 Oslo found no active account row for the controlled address. [Current release evidence and rollback](GO_LIVE_EXECUTION.md)
+
 The refreshed protected Neon key verified project, Frankfurt Production branch, endpoint and recovery child. The first new build stopped before SQL because the Windows release archive converted line endings. The release now compares each packaged migration to its Git blob. The corrected deployment applied all eight original migration checksums through the existing migrator. The separate runtime role passed its pre-DDL restrictions and post-grant auth, asset and render checks. Production had 28 tables, 65 indexes, 27 foreign keys and zero engineering attempts, holds or verified engineering testers at that check.
 
 The live signup/login pages and session endpoint passed; anonymous project, export and render-history requests returned 401. Google returned its expected authorization destination and canonical callback. Mailbox verification, Google consent and an owned private rendering reopened after a fresh sign-in need an authenticated tester. Chargeable submission remains gated.

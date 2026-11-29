@@ -1,5 +1,7 @@
 # V8.1 acceptance and resume record · 29 November 2026
 
+**Latest evidence at 15:02 Oslo.** The updated protected operator passed and eight reviewed migrations are live. The public photographic banner, all 17 rotating choices and destinations, and gated private access passed on Production at source `3491271`. Signup and Google initiation are available. The controlled Production identity and a paid private render remain unverified. [Current release record](../GO_LIVE_EXECUTION.md)
+
 ## V8.2 continuation · 29 November
 
 The preserved source was recovered on `feat/v7-brand-photo-entry`, base `1a6ff1102d37aeba082a3b424831979ce69ea9a8`. The final Studio reveal now waits for the actual images, including cached images. The 390 px native radio passed Space, arrow and Tab navigation. The rebuilt hero had 8.40:1 focus contrast in both themes. The divider measured at least 5.37:1 on the homepage photo, 5.47:1 on the Studio photo and 21:1 against pure white and black.

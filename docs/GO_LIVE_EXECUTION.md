@@ -1,5 +1,20 @@
 # Hobby test release execution
 
+## 29 November 2026 · 15:02 Oslo · Production schema and photographic banner
+
+The live alias serves `dpl_2eBMYv5hMpTJtoXSwJLaZ82P8ES5`, source `3491271f139fd57ee86e93f20f1b482dcbf56ba2` on `feat/v7-brand-photo-entry`. The prior schema-ready release `dpl_7DakfWvUXozCzcuUkERTQzkNkcAd` at `6f69d84f6c1a41f84fa7e325151bcdaf53c380f5` is the immediate application rollback. Preserve the eight migrations and their history during an application rollback.
+
+| Check | Evidence |
+|---|---|
+| Protected operator | First fresh deployment authenticated the updated key and recovery child. Its archive differed from Git because Windows converted LF to CRLF. It stopped before SQL. The corrected release compares packaged blobs to Git and verified all eight reviewed SQL checksums before and after migration. |
+| Database | Existing migrator, pinned direct Production connection and separate limited runtime passed. Eight successful migrations, 28 tables, 65 indexes, 27 foreign keys. Actual runtime auth, asset and render permissions passed. No role replacement, data reset or recovery restore. |
+| Banner | Owner's living-room image, responsive framing, subtle localized shading and one linked card cycling through all 17 existing Studio workflows. Twelve local browser cases passed at 390–1440 px, including reduced motion, keyboard control, preserving the comparison below the fold and English locale on immediate Studio entry. [Desktop](evidence/v8-glass/banner-corner-desktop.webp) · [Mobile](evidence/v8-glass/banner-corner-mobile.webp) |
+| Public verification | Browser at 14:02:58 UTC loaded both language homepages, all 17 tool destinations, all 17 banner images/links, and 26 FAQ disclosures. Anonymous projects and account export returned 401. No new Prana inference in this run. |
+| Onboarding | The live signup form rendered email and password fields and an enabled submit button. Session endpoint returned 200. Google initiation returned the Google origin and correct canonical callback. At 14:01:47 UTC no active account row for the approved address, verified tester, or associated current session was present. The owner reported signup. Reconcile its address and origin before claiming delivery or sign-in. |
+| Spending | Verified engineering ledger had zero new attempts and zero holds. Enrollment stopped before mutation when the verified account check failed. The live build gates paid submission. Historical MNML job 674349 remains US$0.099. Retail payments are gated. |
+
+Local checks passed for the Next.js Production build and TypeScript, ESLint, 94 unit tests, and both operator/enrollment tests. No live private render or subsequent reopening was observed.
+
 ## V8.2 · 29 November 2026 · Production
 
 | Verification | Observed result |
