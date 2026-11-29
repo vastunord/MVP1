@@ -7,7 +7,7 @@ for (const width of [390, 768, 1280, 1440]) {
     await page.setViewportSize({width, height:900});
     await page.emulateMedia({colorScheme: width === 768 || width === 1280 ? "dark" : "light", reducedMotion:"no-preference"});
     await page.goto(en ? "/en" : "/");
-    const reveal = page.locator(".photo-hero .transformation-reveal");
+    const reveal = page.locator(".possibility-comparison .transformation-reveal");
     const slider = reveal.getByRole("slider");
     const original = reveal.locator(".reveal-original");
     const concept = reveal.locator(".reveal-concept");
@@ -38,7 +38,7 @@ for (const width of [390, 768, 1280, 1440]) {
 test("reduced motion opens directly on a sharp pair and anonymous Studio lists all workflows", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/en");
-  const reveal=page.locator(".photo-hero .transformation-reveal");
+  const reveal=page.locator(".possibility-comparison .transformation-reveal");
   await expect(reveal.getByRole("slider")).toHaveCount(0);
   await expect(reveal.locator(".reveal-original")).toHaveCSS("opacity","1");
   await expect(reveal.locator(".reveal-result")).toHaveCSS("clip-path","none");

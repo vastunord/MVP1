@@ -8,7 +8,7 @@ test("home study controls and transformation directions lead into the Studio", a
     page.getByRole("heading", { name: "See what’s possible." }),
   ).toBeVisible();
   const hero = page.locator(".photo-hero");
-  const slider = hero.getByRole("slider", { name: "Compare original and concept" });
+  const slider = page.locator(".possibility-comparison").getByRole("slider", { name: "Compare original and concept" });
   await expect(
     hero.getByRole("button", { name: "Compare", exact: true }),
   ).toHaveCount(0);
@@ -120,7 +120,7 @@ test("the Norwegian photo entry works on a narrow screen with private uploads cl
   await page.goto("/");
   const hero = page.locator(".photo-hero");
   await expect(
-    hero.getByRole("slider", { name: "Sammenlign original og konsept" }),
+    hero.getByRole("button", { name: "Neste arbeidsflyt" }),
   ).toBeVisible();
   await expect(
     hero.getByRole("link", { name: "Last opp ditt bilde" }),

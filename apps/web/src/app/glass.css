@@ -42,7 +42,6 @@ html body .profile-operation {display:flex;align-items:center;gap:.5rem;font-siz
 .reveal-playback {display:flex;align-items:center;gap:.85rem;margin:1rem 0 0 auto;max-width:24rem;}
 .reveal-playback button {color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:.35rem .8rem;min-height:40px;}
 .reveal-playback input {flex:1;min-width:0;accent-color:var(--orange);height:40px;}
-.photo-hero .reveal-playback {--focus:var(--on-brand);}
 @media(max-width:600px) {
   .reveal-panes {grid-template-columns:minmax(0,1fr);gap:.8rem;}
   .reveal-original {width:48%;}

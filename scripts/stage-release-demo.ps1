@@ -4,6 +4,8 @@
 [CmdletBinding()]
 param(
     [switch] $ApplyReviewedMigrations,
+    [switch] $InspectProductionSchema,
+    [switch] $EnrollVerifiedTester,
     [switch] $VerifyRuntime,
     [switch] $VerifyProviders,
     [switch] $CheckPranaReplies,
@@ -21,6 +23,8 @@ if (($EnablePrivateMedia -or $EnableGoogle) -and !$EnableAuthentication) { throw
 if ($EnableRendering -and !$EnablePrivateMedia) { throw 'Rendering requires private media.' }
 if ($EnableSubmission -and (!$EnableRendering -or !$CampaignId)) { throw 'Submission requires rendering and the existing campaign ID.' }
 if ($CampaignId -and !$EnableSubmission) { throw 'Only specify a campaign for controlled submission.' }
+if ($EnrollVerifiedTester -and ($ApplyReviewedMigrations -or !$EnableSubmission -or $CampaignId -cne 'mnml-674349-release-acceptance')) { throw 'Tester enrollment requires the existing campaign on its own verified release.' }
+if ($InspectProductionSchema -and ($ApplyReviewedMigrations -or $EnrollVerifiedTester)) { throw 'Use one operator action per release.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $sha = (git -C $root rev-parse HEAD).Trim()
 $link = Join-Path $root '.vercel/project.json'
@@ -58,6 +62,8 @@ foreach ($entry in $flags.GetEnumerator()) {
 }
 if ($EnableSubmission) { $arguments += @('--env',"MNML_TEST_CAMPAIGN_ID=$CampaignId",'--build-env',"MNML_TEST_CAMPAIGN_ID=$CampaignId") }
 if ($ApplyReviewedMigrations) { $arguments += @('--build-env','VN_NEON_OPERATOR=apply-reviewed') }
+if ($InspectProductionSchema) { $arguments += @('--build-env','VN_NEON_OPERATOR=inspect-reviewed') }
+if ($EnrollVerifiedTester) { $arguments += @('--build-env','VN_NEON_OPERATOR=enroll-verified') }
 # Mask the admin binding in serving Functions. Only the explicitly opted-in
 # hosted build can consume the existing project secret to run reviewed DDL.
 $arguments += @('--env','NeonCodexAdmin=')

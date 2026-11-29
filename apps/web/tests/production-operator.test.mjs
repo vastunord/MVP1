@@ -26,6 +26,12 @@ test("protected runner binds the existing migrator to the verified project and r
   const stopped=[];
   await assert.rejects(runOperator(env,api(recovery),mode=>stopped.push(mode),async()=>{throw Error("runtime denied")}),/runtime denied/);
   assert.deepEqual(stopped,["--status"]);
+  const enrollment=[];
+  await runOperator({...env,VN_NEON_OPERATOR:"enroll-verified"},api(recovery),mode=>enrollment.push(mode),async()=>enrollment.push("runtime"));
+  assert.deepEqual(enrollment,["--status","runtime","--enroll-tester","--status"]);
+  const readOnly=[];
+  await runOperator({...env,VN_NEON_OPERATOR:"inspect-reviewed"},api(recovery),mode=>readOnly.push(mode),async()=>readOnly.push("runtime"));
+  assert.deepEqual(readOnly,["--status","runtime"]);
   for (const change of [{parent_id:"other"},{current_state:"error"}])
     await assert.rejects(runOperator(env,api({...recovery,...change}),()=>assert.fail("Unexpected DDL")), /Unexpected branch/);
   await assert.rejects(runOperator(env,async()=>new Response(null,{status:403})),/project HTTP 403/);

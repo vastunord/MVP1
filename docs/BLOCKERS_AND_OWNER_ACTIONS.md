@@ -1,5 +1,9 @@
 # Blockers and owner actions
 
+## 29 November 2026 · Production key resolved
+
+The protected Production credential and migrations succeeded. The earlier credential action below is closed. The remaining identity step is verification and actual sign-in for the controlled Production tester. The role and the eight migrations require no replacement or repeat. Only enroll the already-authorized campaign after the verified account exists; its operator command preserves its ledger and original allowance. Merchant and commercial-hosting actions remain separate.
+
 ## 29 November 2026 · V8.2 current actions
 
 1. In the existing Vastu Nord Production operator binding, verify the credential type and scope of `NeonCodexAdmin`. The hosted operator received HTTP 401 on the authenticated project metadata request for `morning-morning-84319525`, before reading any connection URI or issuing SQL. For the implemented Neon API path, set the protected binding to a valid authorized project-scoped Neon API credential with access to that project and its existing migrator connection. If it is a different credential type, identify the supported protected binding type only. Keep the value in the operator context. The role already exists.

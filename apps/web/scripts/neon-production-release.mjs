@@ -24,7 +24,8 @@ export function pinnedPassword(uri) {
 }
 
 export async function runOperator(env, http = fetch, invoke = runPinned, checkRuntime = verifyRuntimeIdentity) {
-  if (env.VN_NEON_OPERATOR !== "apply-reviewed") return;
+  const operation = env.VN_NEON_OPERATOR;
+  if (!["apply-reviewed", "enroll-verified", "inspect-reviewed"].includes(operation)) return;
   if (env.VERCEL_ENV !== "production" || env.APP_ENV !== "production" ||
       env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0")
     throw Error("Unexpected operator project");
@@ -55,7 +56,9 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
   const password = pinnedPassword((await read("/connection_uri?" + query, "migrator binding")).uri);
   invoke("--status", password);
   await checkRuntime(env.DATABASE_URL);
-  for (const mode of ["--apply", "--runtime-grants", "--status"]) invoke(mode, password);
+  if (operation === "inspect-reviewed") return;
+  const modes = operation === "enroll-verified" ? ["--enroll-tester", "--status"] : ["--apply", "--runtime-grants", "--status"];
+  for (const mode of modes) invoke(mode, password);
 }
 
 async function verifyRuntimeIdentity(value) {

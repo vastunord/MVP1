@@ -1,5 +1,13 @@
 # Vastu Nord — current project handoff (living document)
 
+## 29 November 2026 · Production schema and homepage banner
+
+The refreshed protected Neon key verified project, Frankfurt Production branch, endpoint and recovery child. The first new build stopped before SQL because the Windows release archive converted line endings. The release now compares each packaged migration to its Git blob. The corrected deployment applied all eight original migration checksums through the existing migrator. The separate runtime role passed its pre-DDL restrictions and post-grant auth, asset and render checks. Production had 28 tables, 65 indexes, 27 foreign keys and zero engineering attempts, holds or verified engineering testers at that check.
+
+The live signup/login pages and session endpoint passed; anonymous project, export and render-history requests returned 401. Google returned its expected authorization destination and canonical callback. Mailbox verification, Google consent and an owned private rendering reopened after a fresh sign-in need an authenticated tester. Chargeable submission remains gated.
+
+The new homepage banner uses the owner's 12A living-room photo, a centered Studio link and a rotating lower-right workflow card drawn from the existing 17-tool registry. The original comparison is available under The possibility. Keyboard controls, pause and reduced motion are supported.
+
 ## 29 November 2026 · V8.2 public release and resume
 
 At 14:23 Oslo the Production alias served `dpl_2ChDKqhhU6gDcpz2nT3aj4gEEf1Q`, pushed source `0237d57ceed0a4b11e39a646f02af5db8d31eee9`. A browser checked all 17 public editors, 26 FAQ disclosures and two real visitor consultations. The restricted runtime matched its Production target and reported missing base tables/history. The protected Neon operator received HTTP 401 before SQL. Account, private rendering and checkout remain gated. Resume with the binding check in the [owner actions](BLOCKERS_AND_OWNER_ACTIONS.md), followed by the pinned operator preflight. [Release and rollback](GO_LIVE_EXECUTION.md)

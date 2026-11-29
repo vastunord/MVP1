@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
-import { Action, Closing, Photo, Section } from "./marketing-elements";
+import { Action, Closing, Section } from "./marketing-elements";
+import { TransformationReveal } from "./transformation-reveal";
+import { signaturePair } from "@/lib/signature-pair";
 import { HomePhotoHero } from "./home-photo-hero";
 import { MarketingStudies, FaqLink } from "./marketing-studies";
 
@@ -79,19 +81,7 @@ export function MarketingHome({
               {t("Åpne Studio", "Open Studio")}
             </Action>
           </div>
-          <div className="mk-mosaic">
-            <Photo name="editorial/home-mosaic-center" />
-            <div>
-              {[
-                "editorial/home-mosaic-light",
-                "editorial/home-mosaic-warm",
-                "editorial/home-mosaic-wood",
-                "editorial/home-mosaic-garden",
-              ].map((n) => (
-                <Photo key={n} name={n} />
-              ))}
-            </div>
-          </div>
+          <div className="possibility-comparison"><TransformationReveal pair={signaturePair(en)} locale={locale}/></div>
         </div>
       </Section>
       <MarketingStudies group="questions" locale={locale} />

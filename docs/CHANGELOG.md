@@ -1,5 +1,9 @@
 # Development change log (compact)
 
+## 29 November 2026 · Production migration and homepage
+
+Fixed byte conversion in Windows release archives and added pre-DDL verification through the actual restricted runtime. All eight Production migration checksums and application grants passed. Added a separate opt-in operator path for enrollment of the already-verified, approved tester. Replaced the homepage banner with the supplied living room and a bilingual rotating, directly linked Studio card. Retained the interactive comparison below the banner.
+
 ## 29 November 2026 · V8.2
 
 Published the technical release at the existing Vercel Production alias. The browser verified all 17 public editors and real GroqCloud replies in both languages. The schema-enabled build stopped on Neon HTTP 401 before SQL. The promoted build keeps dependent services closed. [Deployment evidence](GO_LIVE_EXECUTION.md)

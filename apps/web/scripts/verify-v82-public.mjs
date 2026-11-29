@@ -16,6 +16,21 @@ try {
   assert.equal(routes.length,17);
   for(const route of routes) assert.equal((await context.request.get(route)).status(),200);
   evidence.publicToolRoutes=routes.length;
+  await page.goto("/en");
+  const hero = page.locator(".photo-hero");
+  await hero.locator(".hero-room img").evaluate(async image => { await image.decode(); });
+  const featuredRoutes = [];
+  const next = hero.getByRole("button", {name:"Next workflow"});
+  for (let i=0; i<routes.length; i++) {
+    const link = hero.locator(".hero-tool-link");
+    featuredRoutes.push(await link.getAttribute("href"));
+    await link.locator("img").evaluate(async image => { await image.decode(); });
+    await next.focus();
+    await next.press("Enter");
+  }
+  assert.deepEqual([...new Set(featuredRoutes)].sort(), [...routes].sort());
+  assert.equal(await hero.locator(".hero-tool-link").getAttribute("href"),featuredRoutes[0]);
+  evidence.bannerWorkflowLinks=featuredRoutes.length;
   for(const route of ["/","/en","/faq","/en/faq","/robots.txt","/sitemap.xml","/api/projects",
     "/api/account/export","/api/internal/render-reconcile","/api/internal/billing-renewals"]) {
     evidence.http[route]=(await context.request.get(route)).status();
