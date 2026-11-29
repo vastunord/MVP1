@@ -29,9 +29,14 @@ if ($project.projectId -ne 'prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0' -or $project.orgId
 $stage = Join-Path $root ('.vercel/release-' + [guid]::NewGuid())
 $null = New-Item -ItemType Directory -Path $stage
 $archive = "$stage.zip"
-git -C $root archive --format=zip "--output=$archive" $sha -- apps/web packages package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc
+git -c core.autocrlf=false -C $root archive --format=zip "--output=$archive" $sha -- apps/web packages package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc
 if ($LASTEXITCODE) { throw 'Source archive failed' }
 Expand-Archive -LiteralPath $archive -DestinationPath $stage
+foreach ($migrationPath in (git -C $root ls-tree -r --name-only $sha -- apps/web/prisma/migrations)) {
+    $expected = git -C $root rev-parse "${sha}:$migrationPath"
+    $actual = git -C $root hash-object --no-filters (Join-Path $stage $migrationPath)
+    if ($LASTEXITCODE -or !$expected -or $actual -cne $expected) { throw "Release archive differs from Git at $migrationPath" }
+}
 $null = New-Item -ItemType Directory -Path (Join-Path $stage '.vercel')
 Copy-Item -LiteralPath $link -Destination (Join-Path $stage '.vercel/project.json')
 $arguments = @('deploy',$stage,'--prod','--skip-domain','--yes','--no-wait','--archive','tgz','--meta',"sourceCommit=$sha")
