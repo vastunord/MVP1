@@ -7,6 +7,8 @@ import {
   type Plan,
 } from "./billing-policy.ts";
 
+const stripeApiVersion = "2024-06-20";
+
 type Client = <T>(
   path: string,
   method?: string,
@@ -63,7 +65,7 @@ export async function gatewayClient(
   if (provider === "stripe") {
     const headers = {
       Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
-      "Stripe-Version": "2024-06-20",
+      "Stripe-Version": stripeApiVersion,
     };
     const account = await providerResponse<{
       id: string;
@@ -138,9 +140,16 @@ export async function verifiedMerchantCheckout(provider:Gateway,client:Client,pl
   if(!plan.stripePriceId)return false;
   const price=await client<{id:string;unit_amount:number;livemode:boolean;active:boolean;currency:string;recurring?:{interval:string;interval_count:number}}>("prices/"+segment(plan.stripePriceId));
   if(price.id!==plan.stripePriceId || !price.active || !price.livemode || price.unit_amount!==plan.priceOre || price.currency!=="nok" || price.recurring?.interval!=="month" || price.recurring.interval_count!==1)return false;
-  const {data}=await client<{data:{url:string;status:string;livemode:boolean;enabled_events:string[]}[]}>("webhook_endpoints?limit=100");
+  const {data}=await client<{data:{
+    object: string; api_version: string | null; url: string;
+    status: string; livemode: boolean; enabled_events: string[];
+  }[]}>("webhook_endpoints?limit=100");
   const required=["checkout.session.completed","checkout.session.expired","invoice.paid","invoice.payment_failed","invoice.voided","charge.refunded","charge.dispute.created","charge.dispute.closed","customer.subscription.updated","customer.subscription.deleted"];
-  return data.some(h=>h.url===destination && h.status==="enabled" && h.livemode && (h.enabled_events.includes("*") || required.every(r=>h.enabled_events.includes(r))));
+  return data.some(endpoint =>
+    endpoint.object === "webhook_endpoint" && endpoint.api_version === stripeApiVersion &&
+    endpoint.url === destination && endpoint.status === "enabled" && endpoint.livemode &&
+    (endpoint.enabled_events.includes("*") || required.every(event => endpoint.enabled_events.includes(event)))
+  );
 }
 function hostedUrl(value: string, provider: Gateway) {
   const url = new URL(value);

@@ -81,13 +81,23 @@ test("a registered merchant webhook must cover the actual destination and events
   let checkoutUrl="https://checkout.stripe.com/c/fixture";
   let url=billingOrigin+"/api/billing/webhooks/stripe";
   let events=["*"];
+  let version: string | null = "2024-06-20";
+  let object = "webhook_endpoint";
   const client=async<T>(path:string,method="GET"):Promise<T>=>{
     assert.equal(method,"GET");
     if(path.includes("checkout/sessions"))return {id:"cs_live_fixture",livemode:true,client_reference_id:"a",status:"open",url:checkoutUrl} as T;
     if(path.includes("prices/"))return {id:"price_fixture",unit_amount:100,livemode:true,active:true,currency:"nok",recurring:{interval:"month",interval_count:1}} as T;
-    return {data:[{url,enabled_events:events,livemode:true,status:"enabled"}]} as T;
+    return {data:[{object,api_version:version,url,enabled_events:events,livemode:true,status:"enabled"}]} as T;
   };
   assert.equal(await verifiedMerchantCheckout("stripe",client,plan),true);
+  for (const incompatible of [null, "2025-03-31.basil"]) {
+    version = incompatible;
+    assert.equal(await verifiedMerchantCheckout("stripe",client,plan),false);
+  }
+  version = "2024-06-20";
+  object = "v2.core.event_destination";
+  assert.equal(await verifiedMerchantCheckout("stripe",client,plan),false);
+  object = "webhook_endpoint";
   events=["invoice.paid"];assert.equal(await verifiedMerchantCheckout("stripe",client,plan),false);
   events=["*"];url="https://example.invalid/callback";assert.equal(await verifiedMerchantCheckout("stripe",client,plan),false);
   assert.equal(await resumeCheckout(a,client),checkoutUrl);

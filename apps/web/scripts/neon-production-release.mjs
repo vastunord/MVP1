@@ -51,14 +51,35 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
       e?.id !== endpoint || e.branch_id !== branch || e.project_id !== project || e.type !== "read_write")
     throw Error("Unexpected branch, recovery point or compute metadata");
   console.log("NeonCodexAdmin verified Production project, Frankfurt branch, compute and recovery child.");
+  if (Number.isSafeInteger(p.history_retention_seconds) && p.history_retention_seconds >= 0)
+    console.log("Neon project history retention in seconds:", p.history_retention_seconds);
   const query = new URLSearchParams({ branch_id: branch, endpoint_id: endpoint, database_name: "neondb",
     role_name: role, pooled: "false" });
   const password = pinnedPassword((await read("/connection_uri?" + query, "migrator binding")).uri);
   invoke("--status", password);
   await checkRuntime(env.DATABASE_URL);
-  if (operation === "inspect-reviewed") return;
+  if (operation === "inspect-reviewed") {
+    if (env.VN_CHECK_DEPLOYED_RENDER_SCHEDULER === "1")
+      await checkDeployedRenderScheduler(env.CRON_SECRET, http);
+    return;
+  }
   const modes = operation === "enroll-verified" ? ["--enroll-tester", "--status"] : ["--apply", "--runtime-grants", "--status"];
   for (const mode of modes) invoke(mode, password);
+}
+
+// Explicit operator invocation of the currently promoted reconciliation handler.
+// It polls jobs that already have a provider reference. It cannot submit a render.
+export async function checkDeployedRenderScheduler(secret, http = fetch) {
+  if (!secret) throw Error("Missing scheduler binding");
+  const reply = await http("https://vastunord-web.vercel.app/api/internal/render-reconcile", {
+    headers: { Authorization: "Bearer " + secret },
+    redirect: "error", cache: "no-store", signal: AbortSignal.timeout(65000),
+  });
+  if (!reply.ok) throw Error("Unexpected render scheduler HTTP " + reply.status);
+  const { checked, completed } = await reply.json();
+  if (![0, 1].includes(checked) || ![0, 1].includes(completed) || completed > checked)
+    throw Error("Unexpected render scheduler result");
+  console.log("Deployed render scheduler authenticated. Checked:", checked, "completed:", completed);
 }
 
 async function verifyRuntimeIdentity(value) {

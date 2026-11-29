@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { runOperator, pinnedPassword } from "../scripts/neon-production-release.mjs";
+import { runOperator, pinnedPassword, checkDeployedRenderScheduler } from "../scripts/neon-production-release.mjs";
+
+test("manual reconciliation uses the fixed Production origin, rejects redirects and validates the result", async () => {
+  let calls = 0;
+  await checkDeployedRenderScheduler("fixture", async (url, options) => {
+    calls++;
+    assert.equal(url, "https://vastunord-web.vercel.app/api/internal/render-reconcile");
+    assert.equal(options.headers.Authorization, "Bearer fixture");
+    assert.equal(options.redirect, "error");
+    return Response.json({ checked: 1, completed: 1 });
+  });
+  assert.equal(calls, 1);
+  await assert.rejects(checkDeployedRenderScheduler("", () => assert.fail()), /Missing scheduler/);
+  await assert.rejects(checkDeployedRenderScheduler("fixture", () => new Response(null, {status:401})), /HTTP 401/);
+  await assert.rejects(checkDeployedRenderScheduler("fixture", () => Response.json({checked:0, completed:1})), /Unexpected render scheduler result/);
+});
 
 const env = { VN_NEON_OPERATOR:"apply-reviewed", APP_ENV:"production", VERCEL_ENV:"production",
   VERCEL_PROJECT_ID:"prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0", NeonCodexAdmin:"fixture-token" };

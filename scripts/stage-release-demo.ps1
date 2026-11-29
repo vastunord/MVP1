@@ -9,6 +9,7 @@ param(
     [switch] $VerifyRuntime,
     [switch] $VerifyProviders,
     [switch] $CheckPranaReplies,
+    [switch] $CheckDeployedRenderScheduler,
     [switch] $EnableAuthentication,
     [switch] $EnablePrivateMedia,
     [switch] $EnableRendering,
@@ -19,6 +20,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($CheckPranaReplies -and !$VerifyProviders) { throw 'Synthetic Prana checks require the explicit provider verification stage.' }
+if ($CheckDeployedRenderScheduler -and !$InspectProductionSchema) { throw 'The scheduler check requires the pinned Production inspection.' }
 if (($EnablePrivateMedia -or $EnableGoogle) -and !$EnableAuthentication) { throw 'These controlled services require verified-account authentication.' }
 if ($EnableRendering -and !$EnablePrivateMedia) { throw 'Rendering requires private media.' }
 if ($EnableSubmission -and (!$EnableRendering -or !$CampaignId)) { throw 'Submission requires rendering and the existing campaign ID.' }
@@ -63,6 +65,7 @@ foreach ($entry in $flags.GetEnumerator()) {
 if ($EnableSubmission) { $arguments += @('--env',"MNML_TEST_CAMPAIGN_ID=$CampaignId",'--build-env',"MNML_TEST_CAMPAIGN_ID=$CampaignId") }
 if ($ApplyReviewedMigrations) { $arguments += @('--build-env','VN_NEON_OPERATOR=apply-reviewed') }
 if ($InspectProductionSchema) { $arguments += @('--build-env','VN_NEON_OPERATOR=inspect-reviewed') }
+if ($CheckDeployedRenderScheduler) { $arguments += @('--build-env','VN_CHECK_DEPLOYED_RENDER_SCHEDULER=1') }
 if ($EnrollVerifiedTester) { $arguments += @('--build-env','VN_NEON_OPERATOR=enroll-verified') }
 # Mask the admin binding in serving Functions. Only the explicitly opted-in
 # hosted build can consume the existing project secret to run reviewed DDL.
