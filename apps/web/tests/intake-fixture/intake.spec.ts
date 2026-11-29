@@ -7,6 +7,7 @@ test("a device preview becomes a render source only after the private upload suc
   await page.route("**/api/projects/owned/assets", route => {
     if (route.request().method() === "POST") {
       uploads++;
+      if (uploads === 1) return route.fulfill({ status: 503 });
       return route.fulfill({ status: 201, json: { assetId: "owned-photo" } });
     }
     return uploads ? route.abort() : route.fulfill({ json: [] });
@@ -18,17 +19,20 @@ test("a device preview becomes a render source only after the private upload suc
   await page.goto("/editor");
   await page.getByLabel("Choose or drop an image").setInputFiles({ name: "room.png", mimeType: "image/png", buffer: Buffer.from("fixture") });
   await expect(page.getByText("Local preview · upload to save")).toBeVisible();
-  await page.getByLabel(/Send this photo/).check();
   const generate = page.locator('button[aria-describedby="action-help"]');
   await expect(generate).toBeDisabled();
-  await page.getByRole("link", { name: /Upload the selected photo/ }).click();
-  const upload = page.getByRole("button", { name: "Upload image", exact: true });
-  await expect(upload).toBeFocused();
-  await upload.click();
+  const save = page.getByRole("button", { name: "Save photo to project" });
+  await save.click();
+  await expect(page.locator("#action-help")).toContainText("The photo could not be saved");
+  await expect(generate).toBeDisabled();
+  await save.click();
   await expect(page.getByText("Photo saved and selected. The image list could not refresh.")).toBeVisible();
   await expect(page.getByText("Private project photo", { exact: true })).toBeVisible();
+  await expect(generate).toBeDisabled();
+  await expect(page.locator("#action-help")).toContainText("Confirm that MNML may process");
+  await page.getByLabel(/Send this photo/).check();
   await expect(generate).toBeEnabled();
-  expect(uploads).toBe(1);
+  expect(uploads).toBe(2);
   expect(submissions).toBe(0);
 });
 

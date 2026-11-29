@@ -93,12 +93,16 @@ export function RoomReferences({
   );
 }
 
+export type SourceUploadState = "idle" | "saving" | "failed";
+
 export function PrivateUpload({
   locale,
   enabled,
   onPreview,
   withRoomReferences = false,
   onSelection,
+  uploadFormId,
+  onUploadState,
   draftUserId,
   draftToolId,
 }: {
@@ -107,6 +111,8 @@ export function PrivateUpload({
   onPreview: (url: string) => void;
   withRoomReferences?: boolean;
   onSelection?: (selection: RenderSelection) => void;
+  uploadFormId?: string;
+  onUploadState?: (state: SourceUploadState) => void;
   draftUserId?: string;
   draftToolId?: string;
 }) {
@@ -150,6 +156,7 @@ export function PrivateUpload({
   const independentKey = useRef("");
   const createInFlight = useRef(false);
   const uploadInput = useRef<HTMLInputElement>(null);
+  const uploadInFlight = useRef(false);
   const focusUploadAfterCreate = useRef(false);
   const checkedReloadHint = useRef(false);
   const unsavedFileKey = draftUserId && draftToolId
@@ -320,6 +327,7 @@ export function PrivateUpload({
     setLocalUrl(url);
     onPreview(url);
     setFile(next);
+    onUploadState?.("idle");
     setStatus(en ? "Photo selected. Choose Upload image to save it privately." : "Bilde valgt. Velg Last opp bilde for å lagre det privat.");
   }
   function drop(event: DragEvent<HTMLDivElement>) {
@@ -327,7 +335,9 @@ export function PrivateUpload({
     if (!busy && !creating) choose(event.dataTransfer.files[0]);
   }
   async function upload() {
-    if (!file || !project || busy || creating) return;
+    if (!file || !project || busy || creating || uploadInFlight.current) return;
+    uploadInFlight.current = true;
+    onUploadState?.("saving");
     setBusy(true);
     setStatus(en ? "Uploading…" : "Laster opp…");
     try {
@@ -348,6 +358,7 @@ export function PrivateUpload({
       setFile(null);
       setLocalUrl("");
       setStatus(en ? "Saved privately." : "Lagret privat.");
+      onUploadState?.("idle");
       try {
         const list = await fetch(`/api/projects/${encodeURIComponent(project)}/assets`);
         if (!list.ok) throw Error();
@@ -356,12 +367,14 @@ export function PrivateUpload({
         setStatus(en ? "Photo saved and selected. The image list could not refresh." : "Bildet er lagret og valgt. Bildelisten kunne ikke oppdateres.");
       }
     } catch {
+      onUploadState?.("failed");
       setStatus(
         en
           ? "Upload failed. Please try again."
           : "Opplastingen feilet. Prøv igjen.",
       );
     } finally {
+      uploadInFlight.current = false;
       setBusy(false);
     }
   }
@@ -457,21 +470,11 @@ export function PrivateUpload({
       </label>
       <p className="small">JPEG, PNG, WebP · {MAX_IMAGE_MIB} MiB</p>
       {file && <p className="small">{file.name}</p>}
-      <button
-        id="studio-upload-image"
-        type="button"
-        className="button"
-        disabled={!file || !project || busy || creating}
-        onClick={upload}
-      >
-        {busy
-          ? en
-            ? "Uploading…"
-            : "Laster opp…"
-          : en
-            ? "Upload image"
-            : "Last opp bilde"}
-      </button>
+      <form id={uploadFormId} onSubmit={(event) => { event.preventDefault(); void upload(); }}>
+        <button id="studio-upload-image" type="submit" className="button" disabled={!file || !project || busy || creating}>
+          {busy ? (en ? "Uploading…" : "Laster opp…") : (en ? "Upload image" : "Last opp bilde")}
+        </button>
+      </form>
       {status && <p role="status">{status}</p>}
       {needsSignIn && (
         <p><Link href={publicHref("/login", locale) + "?" + studioAuthQuery(false, editorPath)}>

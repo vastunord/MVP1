@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   visibleControls,
@@ -13,7 +13,7 @@ import {
   type StudioSample,
 } from "@/lib/workspace-catalog";
 import { Button } from "./ui";
-import { PrivateUpload, RoomReferences } from "./private-upload";
+import { PrivateUpload, RoomReferences, type SourceUploadState } from "./private-upload";
 import { RoomSettings, roomLabel } from "./room-settings";
 import { PhotoPlacement, hasPlacement } from "./photo-placement";
 import "./photo-placement.css";
@@ -188,6 +188,8 @@ export function Editor({
   const [result, setResult] = useState<StudioResult | null>(null);
   const [workflow, setWorkflow] = useState<StudioWorkflow>("design");
   const [preview, setPreview] = useState("");
+  const uploadFormId = useId();
+  const [uploadState, setUploadState] = useState<SourceUploadState>("idle");
   const [draftNotice, setDraftNotice] = useState(false);
   const [draftRecovered, setDraftRecovered] = useState(false);
   const interactive = useSyncExternalStore(subscribeHydration, hydrated, serverSnapshot);
@@ -381,6 +383,8 @@ export function Editor({
                       setResult(null);
                     }}
                     onSelection={setSelection}
+                    uploadFormId={uploadFormId}
+                    onUploadState={setUploadState}
                     draftUserId={userId}
                     draftToolId={tool.id}
                     withRoomReferences={
@@ -574,6 +578,8 @@ export function Editor({
             workflow={workflow}
             selection={selection}
             hasDevicePreview={preview.startsWith("blob:")}
+            uploadFormId={uploadFormId}
+            uploadState={uploadState}
             onResult={setResult}
             fundingSource={fundingSource}
             values={workflow === "upscale" ? {} : enhance ? Object.fromEntries(Object.entries(values).filter(([id]) => configured.some(c => c.id === id))) : values}

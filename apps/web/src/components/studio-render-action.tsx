@@ -13,6 +13,7 @@ import type {
   StudioWorkflow,
 } from "@/lib/studio-render";
 import type { Locale } from "@/lib/i18n";
+import type { SourceUploadState } from "./private-upload";
 
 const endpoint = "/api/studio/renders";
 const jobIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -39,6 +40,8 @@ type Props = {
   workflow: StudioWorkflow;
   selection: RenderSelection;
   hasDevicePreview?: boolean;
+  uploadFormId?: string;
+  uploadState?: SourceUploadState;
   onResult: (asset: StudioResult | null) => void;
   fundingSource?:"retail"|"acceptance";
 };
@@ -58,6 +61,8 @@ export function StudioRenderAction({
   submissionEnabled,
   selection,
   hasDevicePreview = false,
+  uploadFormId,
+  uploadState = "idle",
   onResult,
   fundingSource,
   workflow,
@@ -300,6 +305,13 @@ export function StudioRenderAction({
   return (
     <div className="primary-action">
       {submissionEnabled && fundingSource && <p>{fundingSource==="acceptance"?(en?"This submission uses one authorized test attempt.":"Denne innsendingen bruker ett godkjent testforsøk."):(en?"This image reserves one purchased image unit.":"Dette bildet reserverer én kjøpt bildeenhet.")}</p>}
+      {enabled && submissionEnabled && workflow !== "concept" && hasDevicePreview && !selection.sourceAssetId && projectId && uploadFormId && (
+        <button type="submit" form={uploadFormId} className="button primary" disabled={uploadState === "saving"}>
+          {uploadState === "saving"
+            ? (en ? "Saving photo…" : "Lagrer bildet…")
+            : (en ? "Save photo to project" : "Lagre bildet i prosjektet")}
+        </button>
+      )}
       {enabled && (
         <label className="render-consent">
           <input
@@ -333,11 +345,13 @@ export function StudioRenderAction({
                 ? "Rydd hagen"
               : primaryAction(tool, values)}
       </button>
-      <p id="action-help">
+      <p id="action-help" aria-live="polite">
         {!enabled || !submissionEnabled
           ? en
             ? "Rendering is unavailable in this environment."
             : "Rendring er utilgjengelig i dette miljøet."
+          : !projectId
+            ? <a href="#source-image">{en ? "Choose a project or start a private workspace under Source image." : "Velg et prosjekt eller start et privat arbeidsområde under Kildebilde."}</a>
           : unsupportedMode
             ? en
               ? "Choose automatic enhancement without a written brief, or describe an object edit without a brush mask."
@@ -351,7 +365,9 @@ export function StudioRenderAction({
                   ? "Select a project image as style reference."
                   : "Velg et prosjektbilde som stilreferanse."
                 : workflow !== "concept" && !selection.sourceAssetId && hasDevicePreview && projectId
-                  ? <a href="#studio-upload-image">{en ? "Upload the selected photo to your private project to enable rendering." : "Last opp det valgte bildet til det private prosjektet for å aktivere rendring."}</a>
+                  ? uploadState === "failed"
+                    ? (en ? "The photo could not be saved. Check Source image for details and try again." : "Bildet kunne ikke lagres. Se Kildebilde for detaljer og prøv igjen.")
+                    : (en ? "Save your selected photo to this private project before generating." : "Lagre det valgte bildet i dette private prosjektet før du genererer.")
                 : workflow !== "concept" && !selection.sourceAssetId
                   ? en
                     ? "Choose a saved private project image."
@@ -360,7 +376,9 @@ export function StudioRenderAction({
                     ? en
                       ? "Describe the object or area and the change you want."
                       : "Beskriv området og ønsket endring."
-                    : ""}
+                    : !consent
+                      ? (en ? "Confirm that MNML may process your image and brief to enable generation." : "Bekreft at MNML kan behandle bildet og beskrivelsen for å aktivere generering.")
+                      : ""}
       </p>
       <p className="inspector-help">{en ? "Cost is not available until confirmed by the provider." : "Kostnaden er ikke tilgjengelig før den er bekreftet av leverandøren."}</p>
       {job && <p role="status">{statuses[job.state]}</p>}
