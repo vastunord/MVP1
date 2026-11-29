@@ -197,7 +197,7 @@ export function BillingAccount({
                 <h3>{plan.title}</h3>
                 <p>
                   {format(plan.amount)} /{" "}
-                  {t("måned inkl. avgift", "month including tax")} ·{" "}
+                  {t("måned", "month")} ·{" "}
                   {plan.units} {t("bilder", "images")}
                 </p>
                 <p>{locale === "en" ? plan.termsEn : plan.termsNb}</p>

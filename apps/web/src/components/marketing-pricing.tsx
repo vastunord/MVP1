@@ -28,7 +28,7 @@ export function MarketingPricing({ locale }: { locale: Locale }) {
         <article><h3>Studio</h3><p>{en ? "You can browse all 17 workflows without a payment card." : "Du kan bla gjennom alle 17 arbeidsflytene uten betalingskort."}</p>
           <Action href="/app/">{en ? "Open Studio" : "Åpne Studio"}</Action></article>
         <article><h3>{offer?.title ?? (en ? "Paid access" : "Betalt tilgang")}</h3>
-          {offer ? <><p>{new Intl.NumberFormat(locale,{style:"currency",currency:"NOK"}).format(offer.amount)} {en ? "per month including tax" : "per måned inkludert avgifter"}</p>
+          {offer ? <><p>{new Intl.NumberFormat(locale,{style:"currency",currency:"NOK"}).format(offer.amount)} {en ? "per month" : "per måned"}</p>
             <p>{offer.units} {en ? "render units per month" : "bildeenheter per måned"}</p>
             <Action href="/app/billing">{en ? "View subscription details" : "Se abonnementsdetaljer"}</Action></>
             : <p role="status">{en ? "Payments are currently unavailable." : "Betaling er for øyeblikket utilgjengelig."}</p>}

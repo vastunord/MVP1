@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { billingMerchant } from "@/lib/billing-merchant";
 import { publicHref, type Locale } from "@/lib/i18n";
 import "./privacy-notice.css";
 
@@ -20,8 +21,11 @@ export function TermsNotice({ locale }: { locale: Locale }) {
       <p>{t("Når deling er tilgjengelig, velger du separat om et bilde kan vurderes for galleriet eller en bestemt sosial kanal. Kontakt oss hvis du vil trekke tilbake en tillatelse, få et bilde vurdert for fjerning eller melde en rettighetsfeil.", "Where sharing is available, you choose separately whether an image may be considered for the gallery or a particular social channel. Contact us to withdraw permission, request removal or report a rights issue.")}</p>
     </section>
     <section>
-      <h2>{t("Kontakt", "Contact")}</h2>
-      <p><a href="mailto:contact@vastu.no">contact@vastu.no</a></p>
+      <h2>{t("Selger og kontakt", "Seller and contact")}</h2>
+      <p>{billingMerchant.legalName} · {t("Organisasjonsnummer", "Organisation number")} {billingMerchant.registrationNumber}</p>
+      <p>{billingMerchant.addressLines.slice(0, -1).join(", ")}, {new Intl.DisplayNames([locale], { type: "region" }).of(billingMerchant.countryCode)}</p>
+      {!billingMerchant.vatRegistered && <p>{t("Selgeren er ikke registrert i Merverdiavgiftsregisteret og beregner ikke merverdiavgift.", "The seller is not registered for VAT and does not charge VAT.")}</p>}
+      <p>{t("Spørsmål om betaling, bilder eller kontoen din?", "Questions about billing, images or your account?")} <a href={`mailto:${billingMerchant.supportEmail}`}>{billingMerchant.supportEmail}</a></p>
       <p><Link href={publicHref("/privacy", locale)}>{t("Personvern og informasjonskapsler", "Privacy and cookies")}</Link></p>
     </section>
   </article>;

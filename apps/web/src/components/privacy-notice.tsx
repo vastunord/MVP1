@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { billingMerchant } from "@/lib/billing-merchant";
 import "./privacy-notice.css";
 
 export const privacyTitle = (locale: Locale) =>
@@ -79,12 +80,13 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       </section>
       <section>
         <h2>{t("Kontakt om personvern", "Privacy enquiries")}</h2>
+        <p>{t("Vastu Nord drives av", "Vastu Nord is operated by")} {billingMerchant.legalName} ({t("org.nr.", "organisation number")} {billingMerchant.registrationNumber}).</p>
         <p>
           {t(
             "Du kan kontakte Vastu Nord om lagrede opplysninger eller be om innsyn, retting eller sletting.",
             "Contact Vastu Nord about information held about you or to request access, correction or deletion.",
           )}{" "}
-          <a href="mailto:contact@vastu.no">contact@vastu.no</a>
+          <a href={`mailto:${billingMerchant.supportEmail}`}>{billingMerchant.supportEmail}</a>
         </p>
         <p>{t("Du kan trekke tilbake samtykke og be oss vurdere begrensning av behandling. Hvis du mener at opplysningene dine er behandlet ulovlig, kan du klage til Datatilsynet.", "You can withdraw consent and request a restriction on processing. If you believe your data has been handled unlawfully, you can complain to the Norwegian Data Protection Authority.")} <a href={locale === "en" ? "https://www.datatilsynet.no/en/about-us/contact-us/how-to-complain-to-the-norwegian-dpa/" : "https://www.datatilsynet.no/om-datatilsynet/kontakt-oss/klage-til-datatilsynet/"}>{t("Klage til Datatilsynet", "How to make a complaint")}</a></p>
       </section>
