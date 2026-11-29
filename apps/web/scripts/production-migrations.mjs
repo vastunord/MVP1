@@ -79,6 +79,10 @@ try {
         (SELECT count(*)::int FROM pg_constraint WHERE connamespace='public'::regnamespace AND contype='f') AS foreign_keys,
         (SELECT count(*)::int FROM "TestRenderAttempt") AS engineering_attempts,
         (SELECT count(*)::int FROM "TestRenderAttempt" WHERE state IN ('RESERVED','UNCERTAIN')) AS held_attempts,
+        EXISTS (SELECT 1 FROM "User" WHERE lower(email)='contact@vastu.no' AND "deletionRequestedAt" IS NULL) AS acceptance_registered,
+        EXISTS (SELECT 1 FROM "User" u JOIN "Session" s ON s."userId"=u.id
+          WHERE u.email='contact@vastu.no' AND u."emailVerified" AND u."deletionRequestedAt" IS NULL
+          AND s."expiresAt">NOW()) AS acceptance_has_active_session,
         (SELECT count(*)::int FROM "User" WHERE email='contact@vastu.no' AND "emailVerified" AND "deletionRequestedAt" IS NULL) AS verified_engineering_tester`);
       console.log("Production catalogue and engineering ledger:", inventory);
     }
