@@ -54,9 +54,8 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
         const rows = (await response.json()) as Project[];
         setProjects(rows);
         setProject((current) =>
-          rows.some((item) => item.id === current)
-            ? current
-            : rows.find(item=>item.id===requestedProject)?.id ?? rows[0]?.id ?? "",
+          rows.find(item=>item.id===requestedProject)?.id ??
+            (rows.some(item=>item.id===current)?current:rows[0]?.id??""),
         );
         if (!rows.length) setStatus("ready");
       })

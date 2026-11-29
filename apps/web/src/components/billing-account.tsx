@@ -51,6 +51,12 @@ export function BillingAccount({
   const [revision, setRevision] = useState(0);
   const [filter, setFilter] = useState(0);
   const offers = useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const refresh=()=>setRevision(value=>value+1);
+    window.addEventListener("focus",refresh);
+    window.addEventListener("vn-account-activity",refresh);
+    return ()=>{window.removeEventListener("focus",refresh);window.removeEventListener("vn-account-activity",refresh);};
+  },[]);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/billing", { cache: "no-store", signal: controller.signal })
@@ -158,7 +164,7 @@ export function BillingAccount({
       </div>
       {status === "ready" && (
         <>
-          {wallet && <AccountUsage locale={locale}/>}
+          {wallet && <AccountUsage locale={locale} revision={revision}/>}
           <button type="button" onClick={()=>offers.current?.showModal()}>{t("Vis abonnement","View plans")}</button>
           <dialog ref={offers} className="ac-plans" aria-labelledby="ac-plans-title">
             <h2 id="ac-plans-title">{t("Abonnement","Subscription")}</h2>
@@ -317,7 +323,7 @@ export function BillingAccount({
               </li>)}</ul>
             </section>
           )}
-          {!wallet&&<AccountUsage locale={locale}/>}
+          {!wallet&&<AccountUsage locale={locale} revision={revision}/>}
         </>
       )}
     </section>

@@ -11,14 +11,14 @@ import { AllowanceSummary, resultHref, stateLabel } from "./personal-workspace";
 type Usage = Awaited<ReturnType<typeof usageHistory>> & {
   allowance: Awaited<ReturnType<typeof personalAllowance>>;
 };
-export function AccountUsage({ locale }: { locale: Locale }) {
+export function AccountUsage({ locale,revision }: { locale: Locale;revision:number }) {
   const en = locale === "en",
     t = (nb: string, eng: string) => (en ? eng : nb);
   const [days, setDays] = useState(30),
     [page, setPage] = useState(0),
     [retry, setRetry] = useState(0);
   const [result, setResult] = useState<{ key: string; data: Usage | null }>();
-  const key = [days, page, retry].join("-");
+  const key = [days, page, retry,revision].join("-");
   useEffect(() => {
     const controller = new AbortController();
     fetch(
