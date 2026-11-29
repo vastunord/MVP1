@@ -30,3 +30,13 @@ The additive migration `20261129_workspace_preferences` extends existing account
 | Settlement | A real consenting payer and authenticated provider evidence are required before recording payment, paid units or their use. Future renewals remain unobserved until they occur. |
 
 [Payment configuration and operator steps](BILLING_ACCEPTANCE.md) · [Release evidence](../GO_LIVE_EXECUTION.md) · [Owner execution specification](VastuNord_Production_Go_Live_Execution_Prompt.md)
+
+## Release verification
+
+The protected operator applied `20261129_workspace_preferences` at 16:24 Oslo. All nine migration checksums matched; the inventory stayed at 28 tables, 65 indexes and 27 foreign keys. The limited runtime passed its account-field update, usage view, authentication, asset and render checks. The campaign ledger showed zero new attempts, zero holds and zero verified controlled testers. No provider submission or payment was performed.
+
+Local checks passed for Prisma, TypeScript, ESLint and the Production build. Four account browser fixtures covered both languages, both themes, narrow and desktop layouts, private profile editing, the usage chart, keyboard dismissal and focus restoration. Fifteen homepage, Studio and navigation checks passed across the focused suites. Thirteen database, access, payment and retention checks passed using local fixtures. Fourteen Prana, provider-limit and Film checks passed. The database fixture exercised two independent user records and confirmed that another user's jobs and images were absent from the personal projection. No live second-user session was used.
+
+The first account deployment surfaced two additional observations. Public visitors received private API denials with a default zero-age response header, and the Film feed parser rejected the owner's empty channel because YouTube omitted the `UC` prefix in its Atom ID. The final source adds private cache headers and validates the channel identity in both formats. Opening a wallet or plans page cannot create a charge.
+
+On the final Production alias, an anonymous Edge session opened Prana, selected Quick Tips and switched to Film. Film became the selected tab and displayed the link to the Vastu Nord YouTube channel.

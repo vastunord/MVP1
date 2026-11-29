@@ -1,5 +1,9 @@
 # Development change log (compact)
 
+## 29 November 2026 · Private dashboard, profile and usage
+
+Shipped authenticated personal work, editable profile and private profile/cover selection, persistent preferences, funded allowance summaries, owned search and per-render usage history. Added a read-only plan selector and existing receipt access. Corrected direct saved-result navigation, private API cache headers and the actual Vastu Nord YouTube feed parser. Nine SQL checksums verified in Production. [Release record](GO_LIVE_EXECUTION.md)
+
 ## 29 November 2026 · Production migration and homepage
 
 Fixed byte conversion in Windows release archives and added pre-DDL verification through the actual restricted runtime. All eight Production migration checksums and application grants passed. Added a separate opt-in operator path for enrollment of the already-verified, approved tester. Replaced the homepage banner with the supplied living room and a bilingual rotating, directly linked Studio card. Retained the interactive comparison below the banner.

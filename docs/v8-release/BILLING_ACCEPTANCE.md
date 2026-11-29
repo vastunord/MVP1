@@ -1,5 +1,9 @@
 # Production payment and usage evidence
 
+## Latest Production operator evidence · 29 November 2026
+
+The scoped team lookup returned Pro. The Production project environment-name inventory returned only `CRON_SECRET` among the merchant, approved-plan, retail-budget, auth-access-mode and scheduler prefixes checked. Vipps merchant readiness and Stripe merchant readiness are independently blocked. Checkout, captures, refunds, subscription grants and paid render debits were not exercised live. The signed-in wallet has separate funding sources, owned usage history, Oslo dates and supplier-refund handling. Local PostgreSQL and browser fixtures exercise these displays. [Decision sheet](PERSONAL_ACCOUNT_RELEASE.md)
+
 The Vastu Nord project’s Production variable-name inventory on 29 November 2026 contained no entries matching `VIPPS`, `STRIPE` or `BILLING`. Checkout is gated. No agreement, charge, refund, hosted checkout session or subscription was created with a real provider during this verification. The first payer has yet to authorize a payment.
 
 | Path | Implementation and evidence |

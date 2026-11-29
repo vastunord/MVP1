@@ -1,5 +1,9 @@
 # Studio journey parity
 
+## Private dashboard, account and billing · 29 November 2026
+
+The account release maps B-01/B-03/B-07, profile and notification settings, invoice access, renewals, cancellation and session recovery to individual routes and tests. The visual fixtures cover 375px and 1280px, English and Norwegian, and both themes. The live signed-in journey was deferred by the owner. [Node-to-route and test mapping](v8-release/PERSONAL_ACCOUNT_RELEASE.md)
+
 29 November V8.1 distinguishes public 17-workflow discovery from private rendering. The Production account-to-result journey still requires the application schema, controlled sign-in and an owned artifact. [Current evidence](v8-release/V8_1_ACCEPTANCE.md)
 
 ## Controlled account-to-render acceptance

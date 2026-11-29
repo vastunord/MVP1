@@ -1,5 +1,15 @@
 # Hobby test release execution
 
+## 29 November 2026 · 16:31 Oslo · Production personal workspace
+
+The public alias serves `dpl_95eJ6ySqTy7Gv4xKMWV5ZXwmDkjr`. Production deployment metadata and the pushed GitHub branch independently matched application revision `f6f7c82c9db8d506dfee2da23911e34648a1e8a0`. Vercel confirmed the existing team, project, GitHub binding and Pro tier. The feature branch is disabled for automatic Git deployments.
+
+The protected operator applied the account-preferences migration during deployment `dpl_7vwvxeKJgo7Y7cJrcQdsVgQZrdoN` at source `d68f7875bcf39ec761c9adda0ad3c879f4d97335`. This is the immediate application rollback. Promote that deployment through the isolated CLI if needed. Keep all nine migrations. The existing pre-migration recovery reference is `br-royal-mode-bh8zoq0h`; a full restore was not tested.
+
+On the final alias, both language homepages and FAQs, all 17 Studio routes, 17 banner workflow links, robots and sitemap returned successfully. Four private account pages redirected to sign-in. The account, search, usage and billing APIs returned 401 with private, no-store and noindex headers. Anonymous render reconciliation returned 401. Billing reconciliation returned 404 with no merchant configured. The channel feed returned 200 with no published film. Two Production visitor consultations on the preceding account deployment received relevant Groq responses in English and Norwegian. Owner onboarding, private render and authenticated consultation checks were deferred. Live payment and paid-unit outcomes remain unobserved.
+
+[Account acceptance and commercial dependencies](v8-release/PERSONAL_ACCOUNT_RELEASE.md)
+
 ## 29 November 2026 · 15:02 Oslo · Production schema and photographic banner
 
 The live alias serves `dpl_2eBMYv5hMpTJtoXSwJLaZ82P8ES5`, source `3491271f139fd57ee86e93f20f1b482dcbf56ba2` on `feat/v7-brand-photo-entry`. The prior schema-ready release `dpl_7DakfWvUXozCzcuUkERTQzkNkcAd` at `6f69d84f6c1a41f84fa7e325151bcdaf53c380f5` is the immediate application rollback. Preserve the eight migrations and their history during an application rollback.

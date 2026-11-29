@@ -1,5 +1,11 @@
 # Blockers and owner actions
 
+## Personal workspace release · 29 November 2026
+
+The owner deferred Production onboarding testing and the dependent private-render journey. The pinned operator found no active account for the controlled address at 15:58 Oslo. Resume with the genuine account and a consented private source image in that session. Keep the existing engineering campaign bounds.
+
+Vercel reports Pro for the existing Vastu Nord team. Commercial checkout still requires the merchant's approved monthly NOK offer, terms and funded retail capacity. Vipps and Stripe each need their own live merchant bindings and genuine payer outcome. The scheduler credential already exists. [Consolidated merchant decision sheet](v8-release/PERSONAL_ACCOUNT_RELEASE.md)
+
 ## 29 November 2026 · Production key resolved
 
 The protected Production credential and migrations succeeded. The earlier credential action below is closed. The remaining identity step is verification and actual sign-in for the controlled Production tester. The role and the eight migrations require no replacement or repeat. Only enroll the already-authorized campaign after the verified account exists; its operator command preserves its ledger and original allowance. Merchant and commercial-hosting actions remain separate.

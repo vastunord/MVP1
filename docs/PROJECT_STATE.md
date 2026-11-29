@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 29 November 2026 · Personal account release
+
+Production serves `f6f7c82c9db8d506dfee2da23911e34648a1e8a0` at `vastunord-web.vercel.app`. Nine migrations are verified. Dashboard, private profile, wallet, usage history, billing and account search read from the signed-in account. Existing ownership checks protect profile images, projects and saved results. All 17 public workflows passed the live route checks. The Film tab now recognizes the actual empty YouTube feed. Anonymous private APIs return 401 with private cache headers.
+
+The owner deferred live onboarding and the private-render journey it enables. There were zero new engineering attempts and holds. Vipps and Stripe lack live merchant bindings, an approved offer and a funded retail budget. The team is on Pro. [Release, tests and rollback](GO_LIVE_EXECUTION.md) · [Merchant decision sheet](v8-release/PERSONAL_ACCOUNT_RELEASE.md)
+
 ## 29 November 2026 · Production schema and homepage banner
 
 Current alias `vastunord-web.vercel.app` serves commit `3491271`, deployment `dpl_2eBMYv5hMpTJtoXSwJLaZ82P8ES5`. Live browser checks matched the rotating 17 links against the actual Studio registry destinations. The owner reported signup; the targeted read at 15:01 Oslo found no active account row for the controlled address. [Current release evidence and rollback](GO_LIVE_EXECUTION.md)

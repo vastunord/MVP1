@@ -1,5 +1,9 @@
 # Environment variable inventory
 
+## Production merchant recheck · 29 November 2026
+
+The isolated CLI verified the project and Pro team. `CRON_SECRET` is present and sensitive. No Production keys in the `VIPPS`, `STRIPE`, `BILLING` or `MNML_RETAIL` families were returned. `AUTH_ACCESS_MODE` was absent from project-level Production variables. Customer payment activation and the engineering campaign are separate. [Required merchant bindings](v8-release/BILLING_ACCEPTANCE.md)
+
 The Production-only `NeonCodexAdmin` update at 13:40 UTC passed a fresh authenticated project read. The build used the protected connection for the existing `vastunord_prod_migrator` and separately verified the pooled restricted runtime connection. The migration ran without a local credential export. This supersedes the earlier HTTP 401 finding.
 
 On 29 November the V8.2 Production build received the protected `NeonCodexAdmin` binding. Its lookup of the pinned Neon project returned HTTP 401. No credentials were exported. The release command masks this binding in serving Functions. Vercel confirmed `CRON_SECRET` in Production for protected reconciliation. Credential presence alone does not verify a scheduled job or merchant.

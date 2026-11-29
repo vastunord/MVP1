@@ -1,5 +1,7 @@
 # V8.1 acceptance and resume record · 29 November 2026
 
+**Personal account release, 16:31 Oslo.** Production serves `f6f7c82` with nine verified migrations. Verified local personal account and private ownership checks, 17 live Studio routes, two live visitor consultations during the release, private API denials and the real empty Film channel. The owner deferred live onboarding. A signed-in Production render and live merchant settlement remain unobserved. [Detailed acceptance](PERSONAL_ACCOUNT_RELEASE.md) · [Deployment](../GO_LIVE_EXECUTION.md)
+
 **Latest evidence at 15:02 Oslo.** The updated protected operator passed and eight reviewed migrations are live. The public photographic banner, all 17 rotating choices and destinations, and gated private access passed on Production at source `3491271`. Signup and Google initiation are available. The controlled Production identity and a paid private render remain unverified. [Current release record](../GO_LIVE_EXECUTION.md)
 
 ## V8.2 continuation · 29 November
