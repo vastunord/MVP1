@@ -28,6 +28,7 @@
 .room-drawer summary::after {
   content: "+";
   font-size: 1.12rem;
+  flex-shrink: 0;
 }
 .room-drawer[open] > summary::after {
   content: "−";
@@ -40,6 +41,7 @@
 }
 .room-section-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--border);
@@ -64,6 +66,9 @@
   min-height: 2rem;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .room-check {
   display: flex;
@@ -91,7 +96,9 @@
   color: white;
   font-size: var(--size-helper);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.45;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .studio-choices > div {
   display: grid;
@@ -155,10 +162,12 @@
 }
 .choice-label {
   padding: 0.35rem 0.4rem;
-  line-height: 1.25;
+  line-height: 1.4;
   font-size: var(--size-helper);
   hyphens: auto;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
   color: white;
 }
 .choices-compact > div {
@@ -169,6 +178,7 @@
   align-content: center;
   padding-inline: 0.22rem 1.5rem;
   min-height: 44px;
+  max-width: 100%;
 }
 .choices-compact .studio-choice:has(:checked)::after {
   top: 50%;
@@ -201,8 +211,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
 }
 .choices-level .choice-label {
-  white-space: nowrap;
-  overflow-wrap: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .choices-level .choice-art {
   height: 2.1rem;

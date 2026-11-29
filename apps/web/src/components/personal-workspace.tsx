@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { findTool } from "@vastunord/contracts/tools";
 import type { Locale } from "@/lib/i18n";
@@ -16,6 +16,331 @@ import type { AccountChanges } from "@/lib/account-preferences";
 type Identity = Prisma.UserGetPayload<{ select: typeof identityFields }>;
 type Space = NonNullable<Awaited<ReturnType<typeof personalWorkspace>>>;
 type Balance = Awaited<ReturnType<typeof personalAllowance>>;
+type ProfileSection = "details" | "preferences";
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("");
+}
+
+function ProfileImageChoice({
+  field,
+  user,
+  assets,
+  en,
+  date,
+}: {
+  field: "profilePhotoId" | "profileCoverId";
+  user: Identity;
+  assets: Space["assets"];
+  en: boolean;
+  date: (value: Date) => string;
+}) {
+  const [selected, setSelected] = useState(user[field] ?? "");
+  const currentImage = user[field];
+  const photo = field === "profilePhotoId";
+  const available = assets.filter((asset) =>
+    ["image/jpeg", "image/png", "image/webp"].includes(asset.mimeType),
+  );
+  return (
+    <div className="ac-image-choice">
+      <div
+        className={
+          photo
+            ? "ac-image-preview ac-image-preview-avatar"
+            : "ac-image-preview"
+        }
+        aria-hidden="true"
+      >
+        {selected ? (
+          <PrivateImage id={selected} alt="" />
+        ) : photo ? (
+          initials(user.name)
+        ) : (
+          <span>VN</span>
+        )}
+      </div>
+      <label>
+        {photo
+          ? en
+            ? "Profile photo"
+            : "Profilbilde"
+          : en
+            ? "Cover image"
+            : "Forsidebilde"}
+        <select
+          name={field}
+          value={selected}
+          onChange={(event) => setSelected(event.target.value)}
+        >
+          <option value="">
+            {photo
+              ? en
+                ? "Use initials"
+                : "Bruk initialer"
+              : en
+                ? "Use Studio cover"
+                : "Bruk Studio-forside"}
+          </option>
+          {currentImage && !available.some((asset) => asset.id === currentImage) && (
+            <option value={currentImage}>
+              {en ? "Current private image" : "Gjeldende privat bilde"}
+            </option>
+          )}
+          {available.map((asset, index) => (
+            <option key={asset.id} value={asset.id}>
+              {asset.project?.name} · {date(asset.createdAt)} ·{" "}
+              {en ? "Image" : "Bilde"} {index + 1}
+            </option>
+          ))}
+        </select>
+        <small>
+          {en
+            ? "Choose an image saved in your private workspace."
+            : "Velg et bilde lagret i ditt private arbeidsområde."}
+        </small>
+      </label>
+    </div>
+  );
+}
+
+function ProfileDetailsEditor({
+  user,
+  space,
+  en,
+  date,
+  saving,
+  onSave,
+  onCancel,
+}: {
+  user: Identity;
+  space: Space;
+  en: boolean;
+  date: (value: Date) => string;
+  saving: boolean;
+  onSave: (values: AccountChanges, section: ProfileSection) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [bio, setBio] = useState(user.bio ?? "");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    void onSave(
+      {
+        name: String(data.get("name") ?? ""),
+        bio,
+        profilePhotoId: String(data.get("profilePhotoId") ?? ""),
+        profileCoverId: String(data.get("profileCoverId") ?? ""),
+      },
+      "details",
+    );
+  }
+  return (
+    <form
+      className="auth-form ac-profile-form"
+      onSubmit={submit}
+      aria-label={
+        en ? "Edit personal information" : "Rediger personopplysninger"
+      }
+    >
+      <fieldset disabled={saving}>
+        <label>
+          {en ? "Name" : "Navn"}
+          <input
+            ref={input}
+            name="name"
+            defaultValue={user.name}
+            autoComplete="name"
+            minLength={2}
+            maxLength={100}
+            required
+          />
+        </label>
+        <label>
+          {en ? "About me" : "Om meg"}
+          <textarea
+            name="bio"
+            value={bio}
+            onChange={(event) => setBio(event.target.value)}
+            maxLength={280}
+            rows={3}
+            aria-describedby="ac-bio-help"
+          />
+        </label>
+        <div id="ac-bio-help" className="ac-field-help">
+          <span>
+            {en
+              ? "An optional introduction for your private workspace."
+              : "En valgfri introduksjon til ditt private arbeidsområde."}
+          </span>
+          <span>{bio.length}/280</span>
+        </div>
+        <div className="ac-image-fields">
+          {(["profilePhotoId", "profileCoverId"] as const).map((field) => (
+            <ProfileImageChoice
+              key={field}
+              field={field}
+              user={user}
+              assets={space.assets}
+              en={en}
+              date={date}
+            />
+          ))}
+        </div>
+        <p className="ac-help">
+          {en
+            ? "Need another image? Save it in Studio, then return here to choose it."
+            : "Trenger du et annet bilde? Lagre det i Studio, og kom tilbake hit for å velge det."}{" "}
+          <Link href="/app/tools/room-reimagination#source-image">
+            {en
+              ? "Open image upload in Studio"
+              : "Åpne bildeopplasting i Studio"}
+          </Link>
+        </p>
+        <div className="ac-form-actions">
+          <button className="button ac-primary" type="submit">
+            {saving
+              ? en
+                ? "Saving…"
+                : "Lagrer…"
+              : en
+                ? "Save profile"
+                : "Lagre profil"}
+          </button>
+          <button type="button" onClick={onCancel}>
+            {en ? "Cancel" : "Avbryt"}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
+
+function PreferencesEditor({
+  user,
+  locale,
+  en,
+  saving,
+  onSave,
+  onCancel,
+}: {
+  user: Identity;
+  locale: Locale;
+  en: boolean;
+  saving: boolean;
+  onSave: (values: AccountChanges, section: ProfileSection) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const input = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    void onSave(
+      {
+        preferredLocale: data.get(
+          "locale",
+        ) as AccountChanges["preferredLocale"],
+        preferredTheme: data.get("theme") as AccountChanges["preferredTheme"],
+        showRenderUpdates: data.has("renders"),
+        showCreditUpdates: data.has("credits"),
+      },
+      "preferences",
+    );
+  }
+  return (
+    <form
+      className="auth-form ac-profile-form"
+      onSubmit={submit}
+      aria-label={en ? "Edit preferences" : "Rediger innstillinger"}
+    >
+      <fieldset disabled={saving}>
+        <div className="ac-form-grid">
+          <label>
+            {en ? "Language" : "Språk"}
+            <select
+              ref={input}
+              name="locale"
+              defaultValue={user.preferredLocale ?? locale}
+            >
+              <option value="nb-NO">Norsk bokmål</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label>
+            {en ? "Appearance" : "Utseende"}
+            <select name="theme" defaultValue={user.preferredTheme ?? "system"}>
+              <option value="system">
+                {en ? "Follow device" : "Følg enheten"}
+              </option>
+              <option value="light">{en ? "Light" : "Lyst"}</option>
+              <option value="dark">{en ? "Dark" : "Mørkt"}</option>
+            </select>
+          </label>
+        </div>
+        <p className="ac-help">
+          {en
+            ? "Choose which updates appear on your dashboard."
+            : "Velg hvilke oppdateringer som vises i oversikten din."}
+        </p>
+        <label className="ac-check">
+          <input
+            type="checkbox"
+            name="renders"
+            defaultChecked={user.showRenderUpdates}
+          />
+          <span>
+            {en ? "Render updates" : "Jobboppdateringer"}
+            <small>
+              {en
+                ? "See changes to your image jobs."
+                : "Se endringer i bildejobbene dine."}
+            </small>
+          </span>
+        </label>
+        <label className="ac-check">
+          <input
+            type="checkbox"
+            name="credits"
+            defaultChecked={user.showCreditUpdates}
+          />
+          <span>
+            {en ? "Allowance notices" : "Kvotevarsler"}
+            <small>
+              {en
+                ? "See notices about your available allowance."
+                : "Se varsler om tilgjengelig kvote."}
+            </small>
+          </span>
+        </label>
+        <div className="ac-form-actions">
+          <button className="button ac-primary" type="submit">
+            {saving
+              ? en
+                ? "Saving…"
+                : "Lagrer…"
+              : en
+                ? "Save preferences"
+                : "Lagre innstillinger"}
+          </button>
+          <button type="button" onClick={onCancel}>
+            {en ? "Cancel" : "Avbryt"}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}
 export function resultHref(projectId: string, jobId: string) {
   return (
     "/app/renders?" + new URLSearchParams({ project: projectId, render: jobId })
@@ -104,18 +429,47 @@ export function PersonalWorkspace({
   const en = locale === "en",
     t = (nb: string, eng: string) => (en ? eng : nb);
   const router = useRouter();
-  const [edit, setEdit] = useState(false),
+  const [edit, setEdit] = useState<ProfileSection | null>(null),
     [saving, setSaving] = useState(false),
-    [notice, setNotice] = useState(""),
+    [notice, setNotice] = useState<{
+      text: string;
+      error?: boolean;
+      section?: ProfileSection;
+    } | null>(null),
     [query, setQuery] = useState("");
+  const detailsButton = useRef<HTMLButtonElement>(null);
+  const preferencesButton = useRef<HTMLButtonElement>(null);
+  const previousEdit = useRef<ProfileSection | null>(null);
+  useEffect(() => {
+    if (!edit && previousEdit.current) {
+      (previousEdit.current === "details"
+        ? detailsButton
+        : preferencesButton
+      ).current?.focus();
+    }
+    previousEdit.current = edit;
+  }, [edit]);
   const date = (value: Date) =>
     new Intl.DateTimeFormat(locale, {
       dateStyle: "medium",
       timeZone: "Europe/Oslo",
     }).format(new Date(value));
-  async function change(values: AccountChanges | { markRead: true }) {
+  function editSection(section: ProfileSection) {
+    setNotice(null);
+    setEdit(section);
+  }
+  function closeEditor(section: ProfileSection) {
+    if (edit !== section) return;
+    setEdit(null);
+    setNotice(null);
+  }
+  async function change(
+    values: AccountChanges | { markRead: true },
+    section?: ProfileSection,
+  ) {
+    if (saving) return;
     setSaving(true);
-    setNotice("");
+    setNotice(null);
     try {
       const response = await fetch("/api/account", {
         method: "PATCH",
@@ -125,36 +479,45 @@ export function PersonalWorkspace({
       if (!response.ok) throw Error();
       if ("preferredTheme" in values && values.preferredTheme)
         document.documentElement.dataset.theme = values.preferredTheme;
-      setEdit(false);
-      setNotice(t("Lagret.", "Saved."));
+      setEdit(null);
+      setNotice({
+        text: t("Endringene er lagret.", "Changes saved."),
+        section,
+      });
       router.refresh();
     } catch {
-      setNotice(
-        t("Kunne ikke lagre. Prøv igjen.", "Could not save. Please try again."),
-      );
+      setNotice({
+        text: t(
+          "Kunne ikke lagre. Endringene dine er beholdt her. Prøv igjen.",
+          "Could not save. Your changes are still here. Please try again.",
+        ),
+        error: true,
+        section,
+      });
     } finally {
       setSaving(false);
     }
-  }
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const d = new FormData(event.currentTarget);
-    void change({
-      name: String(d.get("name")),
-      bio: String(d.get("bio")),
-      profilePhotoId: String(d.get("profilePhotoId") ?? ""),
-      profileCoverId: String(d.get("profileCoverId") ?? ""),
-      preferredLocale: d.get("locale") as AccountChanges["preferredLocale"],
-      preferredTheme: d.get("theme") as AccountChanges["preferredTheme"],
-      showRenderUpdates: d.has("renders"),
-      showCreditUpdates: d.has("credits"),
-    });
   }
   const matches = (s: string) =>
     s.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const assets = space.assets.filter((a) => matches(a.project?.name ?? ""));
   const agreement = user.billingAgreements[0],
     period = agreement?.charges[0];
+  const googleConnected = user.accounts.some(
+    (account) => account.providerId === "google",
+  );
+  const passwordConnected = user.accounts.some(
+    (account) => account.providerId === "credential",
+  );
+  const feedback = (section?: ProfileSection) =>
+    notice && notice.section === section ? (
+      <p
+        className={"ac-feedback" + (notice.error ? " ac-feedback-error" : "")}
+        role={notice.error ? "alert" : "status"}
+      >
+        {notice.text}
+      </p>
+    ) : null;
   const paid = Boolean(
     period &&
     period.state === "PAID" &&
@@ -164,72 +527,83 @@ export function PersonalWorkspace({
     period.periodEnd > new Date(),
   );
   return (
-    <article className="ac-workspace">
-      <header className="ac-cover">
-        {profile && user.profileCoverId && (
-          <div className="ac-cover-photo">
-            <PrivateImage
-              id={user.profileCoverId}
-              alt={t("Mitt forsidebilde", "My cover image")}
-            />
+    <article
+      className={"ac-workspace" + (profile ? " ac-profile" : " ac-dashboard")}
+    >
+      <header className={"ac-cover" + (profile ? " ac-profile-cover" : "")}>
+        {profile && (
+          <div className="ac-cover-visual">
+            {user.profileCoverId && (
+              <PrivateImage
+                id={user.profileCoverId}
+                alt={t("Mitt forsidebilde", "My cover image")}
+              />
+            )}
+            <span className="ac-cover-label">
+              {t("Ditt private Studio", "Your private Studio")}
+            </span>
           </div>
         )}
-        <div className="ac-initials" aria-hidden="true">
-          {user.profilePhotoId ? (
-            <PrivateImage id={user.profilePhotoId} alt="" />
-          ) : (
-            user.name
-              .split(/\s+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((n) => n[0])
-              .join("")
-          )}
+        <div className="ac-identity-row">
+          <div className="ac-initials" aria-hidden="true">
+            {user.profilePhotoId ? (
+              <PrivateImage id={user.profilePhotoId} alt="" />
+            ) : (
+              initials(user.name)
+            )}
+          </div>
+          <div className="ac-identity">
+            <p className="eyebrow">
+              {profile
+                ? t("Min profil", "My profile")
+                : t("Mitt arbeidsområde", "My workspace")}
+            </p>
+            <h1>{user.name}</h1>
+            <p className="ac-identity-meta">
+              {space.name} <span aria-hidden="true">·</span>{" "}
+              {t("Medlem siden", "Member since")} {date(user.createdAt)}
+            </p>
+            {!profile && (
+              <p className="ac-identity-email">
+                {user.email}{" "}
+                <span className="ac-status">
+                  {user.emailVerified
+                    ? t("Bekreftet", "Verified")
+                    : t("Ubekreftet", "Unverified")}
+                </span>
+              </p>
+            )}
+          </div>
+          <div className="ac-header-actions">
+            {profile ? (
+              <button
+                className="button ac-primary"
+                type="button"
+                onClick={() => editSection("details")}
+                aria-expanded={edit === "details"}
+                aria-controls="personal-information"
+                disabled={saving || edit !== null}
+              >
+                {t("Rediger profil", "Edit profile")}
+              </button>
+            ) : (
+              <>
+                <Link className="button ac-primary" href="/app/">
+                  {t("Åpne Studio", "Open Studio")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+                <Link href="/app/profile">
+                  {t("Se profil", "View profile")}
+                </Link>
+              </>
+            )}
+          </div>
         </div>
-        <div>
-          <p className="eyebrow">
-            {profile ? t("Privat profil", "Private profile") : space.name}
-          </p>
-          <h1>{user.name}</h1>
-          <p>
-            {user.email} ·{" "}
-            {user.emailVerified
-              ? t("Bekreftet", "Verified")
-              : t("Ubekreftet", "Unverified")}
-          </p>
-          {profile && (
-            <>
-              <p>{user.bio}</p>
-              <small>
-                {t("Medlem siden", "Member since")} {date(user.createdAt)} ·{" "}
-                {user.accounts.some((a) => a.providerId === "google")
-                  ? t("Google tilkoblet", "Google connected")
-                  : t("Google ikke tilkoblet", "Google unlinked")}
-                {user.accounts.some((a) => a.providerId === "credential")
-                  ? " · " + t("E-post og passord", "Email and password")
-                  : ""}
-              </small>
-            </>
-          )}
-        </div>
-        {profile ? (
-          <button
-            type="button"
-            onClick={() => setEdit((v) => !v)}
-            aria-expanded={edit}
-          >
-            {t("Rediger profil", "Edit profile")}
-          </button>
-        ) : (
-          <Link
-            className="button"
-            href="/app/tools/room-reimagination#source-image"
-          >
-            {t("Åpne Studio", "Open Studio")}
-          </Link>
-        )}
       </header>
-      <nav className="ac-links" aria-label={t("Min konto", "My account")}>
+      <nav
+        className="ac-links ac-section-nav"
+        aria-label={t("Min konto", "My account")}
+      >
         {[
           ["/app/dashboard", t("Oversikt", "Overview")],
           ["/app/profile", t("Min profil", "My profile")],
@@ -237,104 +611,285 @@ export function PersonalWorkspace({
           ["/app/billing", t("Fakturering", "Billing")],
           ["/app/settings", t("Sikkerhet", "Security")],
         ].map(([url, title]) => (
-          <Link key={url} href={url}>
+          <Link
+            key={url}
+            href={url}
+            aria-current={
+              url === (profile ? "/app/profile" : "/app/dashboard")
+                ? "page"
+                : undefined
+            }
+          >
             {title}
           </Link>
         ))}
       </nav>
-      {profile && edit && (
-        <form className="ac-card auth-form" onSubmit={save}>
-          <label>
-            {t("Navn", "Name")}
-            <input
-              name="name"
-              defaultValue={user.name}
-              minLength={2}
-              maxLength={100}
-              required
-            />
-          </label>
-          <label>
-            {t("Om meg", "About me")}
-            <textarea
-              name="bio"
-              defaultValue={user.bio ?? ""}
-              maxLength={280}
-            />
-          </label>
-          {(["profilePhotoId", "profileCoverId"] as const).map((field) => (
-            <label key={field}>
-              {field === "profilePhotoId"
-                ? t("Profilbilde", "Profile photo")
-                : t("Forsidebilde", "Cover image")}
-              <select name={field} defaultValue={user[field] ?? ""}>
-                <option value="">{t("Bruk standard", "Use default")}</option>
-                {user[field] &&
-                  !space.assets.some((a) => a.id === user[field]) && (
-                    <option value={user[field]}>
-                      {t("Gjeldende bilde", "Current image")}
-                    </option>
-                  )}
-                {space.assets
-                  .filter((a) =>
-                    ["image/jpeg", "image/png", "image/webp"].includes(
-                      a.mimeType,
-                    ),
-                  )
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.project?.name} · {date(a.createdAt)} · {a.id.slice(-6)}
-                    </option>
+      {profile && (
+        <div className="ac-profile-layout">
+          <div className="ac-profile-main">
+            <section
+              className="ac-card"
+              id="personal-information"
+              aria-labelledby="personal-information-title"
+            >
+              <div className="ac-section-heading">
+                <div>
+                  <p className="eyebrow">{t("Profil", "Profile")}</p>
+                  <h2 id="personal-information-title">
+                    {t("Personopplysninger", "Personal information")}
+                  </h2>
+                </div>
+                <button
+                  ref={detailsButton}
+                  type="button"
+                  onClick={() => editSection("details")}
+                  disabled={saving || edit !== null}
+                  aria-expanded={edit === "details"}
+                >
+                  {t("Rediger opplysninger", "Edit details")}
+                </button>
+              </div>
+              {edit === "details" ? (
+                <ProfileDetailsEditor
+                  user={user}
+                  space={space}
+                  en={en}
+                  date={date}
+                  saving={saving}
+                  onSave={change}
+                  onCancel={() => closeEditor("details")}
+                />
+              ) : (
+                <dl className="ac-details">
+                  <div>
+                    <dt>{t("Navn", "Name")}</dt>
+                    <dd>{user.name}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("E-post", "Email")}</dt>
+                    <dd>
+                      <span>{user.email}</span>
+                      <span className="ac-status">
+                        {user.emailVerified
+                          ? t("Bekreftet", "Verified")
+                          : t("Ubekreftet", "Unverified")}
+                      </span>
+                    </dd>
+                  </div>
+                  <div className="ac-details-wide">
+                    <dt>{t("Om meg", "About me")}</dt>
+                    <dd>
+                      {user.bio || (
+                        <span className="ac-muted">
+                          {t(
+                            "Legg til en kort introduksjon når du ønsker.",
+                            "Add a short introduction whenever you like.",
+                          )}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              {feedback("details")}
+              <p className="ac-privacy-note">
+                {t(
+                  "Profilen, prosjektene og bildene dine er private.",
+                  "Your profile, projects and images are private.",
+                )}
+              </p>
+            </section>
+            <section
+              className="ac-card"
+              id="profile-preferences"
+              aria-labelledby="profile-preferences-title"
+            >
+              <div className="ac-section-heading">
+                <div>
+                  <p className="eyebrow">Studio</p>
+                  <h2 id="profile-preferences-title">
+                    {t("Dine innstillinger", "Your preferences")}
+                  </h2>
+                </div>
+                <button
+                  ref={preferencesButton}
+                  type="button"
+                  onClick={() => editSection("preferences")}
+                  disabled={saving || edit !== null}
+                  aria-expanded={edit === "preferences"}
+                >
+                  {t("Rediger innstillinger", "Edit preferences")}
+                </button>
+              </div>
+              {edit === "preferences" ? (
+                <PreferencesEditor
+                  user={user}
+                  locale={locale}
+                  en={en}
+                  saving={saving}
+                  onSave={change}
+                  onCancel={() => closeEditor("preferences")}
+                />
+              ) : (
+                <>
+                  <dl className="ac-details">
+                    <div>
+                      <dt>{t("Språk", "Language")}</dt>
+                      <dd>
+                        {(user.preferredLocale ?? locale) === "en"
+                          ? "English"
+                          : "Norsk bokmål"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("Utseende", "Appearance")}</dt>
+                      <dd>
+                        {user.preferredTheme === "light"
+                          ? t("Lyst", "Light")
+                          : user.preferredTheme === "dark"
+                            ? t("Mørkt", "Dark")
+                            : t("Følg enheten", "Follow device")}
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="ac-preference-row">
+                    <span>
+                      {t(
+                        "Jobboppdateringer i oversikten",
+                        "Render updates on dashboard",
+                      )}
+                    </span>
+                    <span className="ac-status">
+                      {user.showRenderUpdates ? t("På", "On") : t("Av", "Off")}
+                    </span>
+                  </div>
+                  <div className="ac-preference-row">
+                    <span>
+                      {t(
+                        "Kvotevarsler i oversikten",
+                        "Allowance notices on dashboard",
+                      )}
+                    </span>
+                    <span className="ac-status">
+                      {user.showCreditUpdates ? t("På", "On") : t("Av", "Off")}
+                    </span>
+                  </div>
+                </>
+              )}
+              {feedback("preferences")}
+            </section>
+          </div>
+          <aside
+            className="ac-profile-aside"
+            aria-label={t("Konto og arbeidsområde", "Account and workspace")}
+          >
+            <section
+              className="ac-card"
+              aria-labelledby="profile-security-title"
+            >
+              <p className="eyebrow">{t("Kontotilgang", "Account access")}</p>
+              <h2 id="profile-security-title">
+                {t("Innlogging og sikkerhet", "Sign-in and security")}
+              </h2>
+              <dl className="ac-access-methods">
+                <div>
+                  <dt>Google</dt>
+                  <dd>
+                    {googleConnected
+                      ? t("Tilkoblet", "Connected")
+                      : t("Ikke tilkoblet", "Not connected")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("E-post og passord", "Email and password")}</dt>
+                  <dd>
+                    {passwordConnected
+                      ? t("Aktivert", "Enabled")
+                      : t("Ikke aktivert", "Not enabled")}
+                  </dd>
+                </div>
+              </dl>
+              <Link className="ac-text-link" href="/app/settings">
+                {t("Administrer sikkerhet", "Manage security")}{" "}
+                <span aria-hidden="true">↗</span>
+              </Link>
+              <p className="ac-help">
+                {t(
+                  "Administrer innlogging, aktive økter og kontodata.",
+                  "Manage sign-in, sessions and account data.",
+                )}
+              </p>
+            </section>
+            <section
+              className="ac-card"
+              aria-labelledby="profile-workspace-title"
+            >
+              <p className="eyebrow">{t("Ditt arbeid", "Your work")}</p>
+              <h2 id="profile-workspace-title">{space.name}</h2>
+              <div className="ac-resource-links">
+                <Link href="/app/dashboard">
+                  {t("Åpne oversikten", "Open dashboard")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+                <Link href="/app/projects">
+                  {t("Dine prosjekter", "Your projects")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+                <a href="#private-library">
+                  {t("Ditt private bibliotek", "Your private library")}{" "}
+                  <span aria-hidden="true">↓</span>
+                </a>
+              </div>
+              {space.projects.length > 0 && (
+                <div className="ac-recent-projects">
+                  <h3>{t("Siste prosjekter", "Recent projects")}</h3>
+                  {space.projects.slice(0, 3).map((project) => (
+                    <Link
+                      className="ac-project-link"
+                      key={project.id}
+                      href={"/app/projects/" + encodeURIComponent(project.id)}
+                    >
+                      {project.assets[0] && (
+                        <PrivateImage id={project.assets[0].id} alt="" />
+                      )}
+                      <span>
+                        <strong>{project.name}</strong>
+                        <small>{date(project.updatedAt)}</small>
+                      </span>
+                      <span aria-hidden="true">↗</span>
+                    </Link>
                   ))}
-              </select>
-            </label>
-          ))}
-          <Link href="/app/tools/room-reimagination#source-image">
-            {t("Last opp et privat bilde", "Upload a private image")}
-          </Link>
-          <label>
-            {t("Språk", "Language")}
-            <select name="locale" defaultValue={user.preferredLocale ?? locale}>
-              <option value="nb-NO">Norsk bokmål</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-          <label>
-            {t("Utseende", "Appearance")}
-            <select name="theme" defaultValue={user.preferredTheme ?? "system"}>
-              <option value="system">System</option>
-              <option value="light">{t("Lyst", "Light")}</option>
-              <option value="dark">{t("Mørkt", "Dark")}</option>
-            </select>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              name="renders"
-              defaultChecked={user.showRenderUpdates}
-            />
-            {t(
-              "Vis jobboppdateringer i oversikten",
-              "Show render updates on my dashboard",
-            )}
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              name="credits"
-              defaultChecked={user.showCreditUpdates}
-            />
-            {t(
-              "Vis kvotevarsler i oversikten",
-              "Show allowance notices on my dashboard",
-            )}
-          </label>
-          <button className="button" disabled={saving}>
-            {t("Lagre", "Save")}
-          </button>
-        </form>
+                </div>
+              )}
+            </section>
+            <section
+              className="ac-card ac-help-card"
+              aria-labelledby="profile-help-title"
+            >
+              <h2 id="profile-help-title">
+                {t("Hjelp til neste steg", "Help with your next step")}
+              </h2>
+              <p>
+                {t(
+                  "Finn designråd eller få hjelp med kontoen din.",
+                  "Find design guidance or get help with your account.",
+                )}
+              </p>
+              <div className="ac-resource-links">
+                <Link href="/app/knowledge">
+                  {t("Kunnskapsbase", "Knowledge hub")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+                <Link href={en ? "/en/contact" : "/contact"}>
+                  {t("Kontakt brukerstøtte", "Contact support")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+            </section>
+          </aside>
+        </div>
       )}
-      <p role="status">{notice}</p>
+      {feedback()}
       {!profile && (
         <>
           <AllowanceSummary balance={balance} en={en} />
@@ -431,45 +986,98 @@ export function PersonalWorkspace({
           </section>
         </>
       )}
-      <section className="ac-card">
-        <h2>{t("Mitt private bibliotek", "My private library")}</h2>
-        <label>
+      <section
+        className="ac-card ac-library-section"
+        id="private-library"
+        aria-labelledby="private-library-title"
+      >
+        <div className="ac-section-heading">
+          <div>
+            <p className="eyebrow">{t("Lagret arbeid", "Saved work")}</p>
+            <h2 id="private-library-title">
+              {t("Mitt private bibliotek", "My private library")}
+            </h2>
+            <p className="ac-help">
+              {t(
+                "Bilder og resultater fra dine egne prosjekter.",
+                "Images and results from your own projects.",
+              )}
+            </p>
+          </div>
+          <Link className="ac-text-link" href="/app/projects">
+            {t("Se prosjekter", "View projects")}{" "}
+            <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+        <label className="ac-library-filter">
           {t("Filtrer etter prosjekt", "Filter by project")}{" "}
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("Søk i lagrede bilder…", "Search saved images…")}
           />
         </label>
         {assets.length === 0 && (
-          <p>
-            {query
-              ? t("Ingen treff.", "No matches.")
-              : t("Ingen lagrede bilder ennå.", "No saved images yet.")}
-          </p>
+          <div className="ac-library-empty">
+            <p>
+              {query
+                ? t("Ingen treff.", "No matches.")
+                : t("Ingen lagrede bilder ennå.", "No saved images yet.")}
+            </p>
+            {query ? (
+              <button type="button" onClick={() => setQuery("")}>
+                {t("Tøm filteret", "Clear filter")}
+              </button>
+            ) : (
+              <Link className="ac-text-link" href="/app/">
+                {t("Start i Studio", "Start in Studio")}{" "}
+                <span aria-hidden="true">↗</span>
+              </Link>
+            )}
+          </div>
         )}
         <div className="ac-library">
           {assets.map((a) => {
             const job = space.jobs.find((j) => j.outputAssetId === a.id);
             return (
               <figure key={a.id}>
-                <PrivateImage id={a.id} alt={a.project?.name ?? ""} />
+                {a.mimeType.startsWith("image/") ? (
+                  <PrivateImage id={a.id} alt={a.project?.name ?? ""} />
+                ) : (
+                  <div className="ac-file-placeholder">
+                    {a.mimeType.startsWith("video/")
+                      ? t("Video", "Video")
+                      : t("Fil", "File")}
+                  </div>
+                )}
                 <figcaption>
-                  {a.project?.name} · {date(a.createdAt)}
-                  <br />
-                  {job && (
-                    <Link href={resultHref(job.projectId, job.id)}>
-                      {t("Sammenlign", "Compare")} ·{" "}
+                  {a.projectId ? (
+                    <Link
+                      className="ac-library-project"
+                      href={"/app/projects/" + encodeURIComponent(a.projectId)}
+                    >
+                      {a.project?.name ?? t("Lagret bilde", "Saved image")}
                     </Link>
+                  ) : (
+                    <strong>{t("Lagret bilde", "Saved image")}</strong>
                   )}
-                  <a
-                    download
-                    href={
-                      "/api/assets/" + encodeURIComponent(a.id) + "/download"
-                    }
-                  >
-                    {t("Last ned", "Download")}
-                  </a>
+                  <small>{date(a.createdAt)}</small>
+                  <div className="ac-library-actions">
+                    {job && (
+                      <Link href={resultHref(job.projectId, job.id)}>
+                        {t("Sammenlign", "Compare")}
+                      </Link>
+                    )}
+                    <a
+                      download
+                      href={
+                        "/api/assets/" + encodeURIComponent(a.id) + "/download"
+                      }
+                    >
+                      {t("Last ned", "Download")}
+                    </a>
+                  </div>
                 </figcaption>
               </figure>
             );

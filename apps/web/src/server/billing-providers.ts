@@ -6,6 +6,7 @@ import {
   type Gateway,
   type Plan,
 } from "./billing-policy.ts";
+import { providerBillingDocuments, type ProviderBillingDocuments } from "../lib/provider-billing-documents.ts";
 
 const stripeApiVersion = "2024-06-20";
 
@@ -27,6 +28,7 @@ export type Agreement = {
 };
 export type Payment = {
   receiptUrl?: string;
+  documents?: ProviderBillingDocuments;
   ref: string;
   amount: number;
   captured: number;
@@ -228,6 +230,7 @@ export async function createCheckout(agreement: Agreement, client: Client) {
     "POST",
     {
       mode: "subscription",
+      billing_address_collection: "required",
       success_url: returnTo,
       cancel_url: returnTo,
       client_reference_id: agreement.id,
@@ -286,6 +289,7 @@ export async function vippsPayment(
 type StripeInvoice = {
   customer: string;
   hosted_invoice_url?: string;
+  invoice_pdf?: string;
   id: string;
   livemode: boolean;
   subscription: string;
@@ -330,6 +334,7 @@ export async function stripePayment(
   let captured = 0,
     refunded = 0,
     disputed = false;
+  let chargeReceipt: unknown;
   if (inv.charge) {
     const ch = await client<{
       id: string;
@@ -341,6 +346,7 @@ export async function stripePayment(
       amount_refunded: number;
       currency: string;
       invoice: string;
+      receipt_url?: string;
     }>("charges/" + segment(inv.charge));
     if (
       !ch.livemode ||
@@ -354,6 +360,7 @@ export async function stripePayment(
     if (ch.paid) {
       captured = ch.amount_captured;
       refunded = ch.amount_refunded;
+      chargeReceipt = ch.receipt_url;
     }
   }
   if (captured && (inv.status !== "paid" || inv.amount_paid !== captured))
@@ -371,10 +378,16 @@ export async function stripePayment(
     ["uncollectible", "void"].includes(inv.status) ||
       (inv.status === "open" && inv.attempt_count > 0),
   );
+  const documents = providerBillingDocuments({
+    invoice: inv.hosted_invoice_url,
+    invoicePdf: inv.invoice_pdf,
+    receipt: captured === inv.total && inv.status === "paid" && !disputed ? chargeReceipt : undefined,
+  });
   return {
     ref,
     amount: inv.total,
     receiptUrl: inv.hosted_invoice_url && /^https:\/\/invoice\.stripe\.com\/[^\s]+$/.test(inv.hosted_invoice_url) ? inv.hosted_invoice_url : undefined,
+    ...(Object.keys(documents).length ? { documents } : {}),
     captured,
     refunded,
     state: disputed && state === "PAID" ? "FAILED" : state,

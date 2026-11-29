@@ -1,5 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { canonicalAccountNavigation } from "./lib/auth-navigation";
+
 export function proxy(request: NextRequest) {
+  const canonical = canonicalAccountNavigation(request.nextUrl, request.method);
+  if (canonical) {
+    const response = NextResponse.redirect(canonical, 307);
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
   const path = request.nextUrl.pathname;
   const locale =
     path === "/en" || path.startsWith("/en/")

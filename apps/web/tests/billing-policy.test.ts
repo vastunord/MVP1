@@ -211,6 +211,9 @@ test("checkout validates merchant and approved price before issuing a hosted red
         recurring: { interval: "month", interval_count: 1 },
       });
     assert.equal(new Headers(init?.headers).get("Idempotency-Key"), "fixture");
+    const fields = new URLSearchParams(String(init?.body));
+    assert.equal(fields.get("billing_address_collection"), "required");
+    assert.equal(fields.get("customer_email"), null, "hosted Checkout collects the buyer's email instead of substituting merchant contact details");
     return Response.json({
       id: "cs_live_fixture",
       livemode: true,

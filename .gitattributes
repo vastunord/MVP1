@@ -1,1 +1,4 @@
 apps/web/prisma/migrations/*/migration.sql text eol=lf
+
+# PDFs contain compressed font/image data and must keep their original bytes.
+*.pdf binary

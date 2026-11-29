@@ -1,6 +1,16 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
+import {
+  conversationHistory,
+  finishPranaExchange,
+  pranaConversationLimits,
+  startPranaExchange,
+  type PranaExchange,
+} from "@/lib/prana-conversation";
+
+class ConsultationFailure extends Error {}
 
 export function PranaConsultation({
   locale,
@@ -11,107 +21,309 @@ export function PranaConsultation({
 }) {
   const en = locale === "en";
   const id = useId();
-  const pending = useRef<AbortController | null>(null);
+  const pending = useRef<{ controller: AbortController; id: string } | null>(
+    null,
+  );
+  const input = useRef<HTMLTextAreaElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const followNewest = useRef(true);
+  const nextId = useRef(0);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState("");
-  const [error, setError] = useState("");
-  useEffect(() => () => pending.current?.abort(), []);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (pending.current || !enabled || question.trim().length < 3) return;
+  const [exchanges, setExchanges] = useState<PranaExchange[]>([]);
+  const hasContext = exchanges.some(
+    (exchange) => exchange.state === "answered",
+  );
+  useEffect(
+    () => () => {
+      pending.current?.controller.abort();
+      pending.current = null;
+    },
+    [],
+  );
+  useEffect(() => {
+    if (followNewest.current && log.current)
+      log.current.scrollTop = log.current.scrollHeight;
+  }, [exchanges]);
+
+  function stop() {
+    const active = pending.current;
+    if (!active) return;
+    active.controller.abort();
+    pending.current = null;
+    setBusy(false);
+    setExchanges((current) =>
+      finishPranaExchange(current, active.id, { state: "cancelled" }),
+    );
+    input.current?.focus();
+  }
+
+  async function sendQuestion(text: string, retryId?: string) {
+    const history = conversationHistory(exchanges, {
+      question: text.trim(),
+      language: locale,
+    });
+    if (
+      pending.current ||
+      !enabled ||
+      text.trim().length < (history.length ? 1 : 3)
+    )
+      return;
     const controller = new AbortController();
-    pending.current = controller;
+    const exchangeId = retryId ?? `${id}-${++nextId.current}`;
+    pending.current = { controller, id: exchangeId };
+    followNewest.current = true;
     setBusy(true);
-    setError("");
-    setAnswer("");
+    if (!retryId) setQuestion("");
+    setExchanges((current) =>
+      startPranaExchange(current, exchangeId, text.trim()),
+    );
     try {
       const response = await fetch("/api/prana", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: question.trim(), language: locale }),
+        body: JSON.stringify({
+          question: text.trim(),
+          language: locale,
+          history,
+        }),
         signal: controller.signal,
       });
-      if (response.status === 401 || response.status === 403) {
-        setError(en
-          ? "Open Prana on the Vastu Nord website and try again."
-          : "Åpne Prana på nettstedet til Vastu Nord og prøv igjen.");
+      if (
+        controller.signal.aborted ||
+        pending.current?.controller !== controller
+      )
         return;
-      }
-      if (response.status === 429) {
-        setError(
+      if (response.status === 401 || response.status === 403)
+        throw new ConsultationFailure(
           en
-            ? "Prana is at capacity. Try again shortly or open Quick Tips."
-            : "Prana har stor pågang. Prøv igjen snart, eller åpne Quick Tips.",
+            ? "Open Prana on the Vastu Nord website and try again."
+            : "Åpne Prana på nettstedet til Vastu Nord og prøv igjen.",
         );
-        return;
-      }
-      if (!response.ok) throw new Error("Unavailable");
+      if (response.status === 429)
+        throw new ConsultationFailure(
+          en
+            ? "Prana is at capacity. Try again shortly or explore Quick Tips."
+            : "Prana har stor pågang. Prøv igjen snart, eller utforsk Quick Tips.",
+        );
+      if (!response.ok) throw new Error();
       const data = await response.json();
-      if (typeof data.answer !== "string" || !data.answer)
-        throw new Error("Unavailable");
-      setAnswer(data.answer);
-    } catch {
-      if (!controller.signal.aborted)
-        setError(
-          en
-            ? "Prana couldn’t answer this time. Please try again later."
-            : "Prana kunne ikke svare denne gangen. Prøv igjen senere.",
+      if (
+        controller.signal.aborted ||
+        pending.current?.controller !== controller
+      )
+        return;
+      if (
+        typeof data.answer !== "string" ||
+        !data.answer.trim() ||
+        data.answer.length > pranaConversationLimits.answerCharacters
+      )
+        throw new Error();
+      setExchanges((current) =>
+        finishPranaExchange(current, exchangeId, {
+          state: "answered",
+          answer: data.answer,
+        }),
+      );
+    } catch (error) {
+      if (
+        !controller.signal.aborted &&
+        pending.current?.controller === controller
+      ) {
+        setExchanges((current) =>
+          finishPranaExchange(current, exchangeId, {
+            state: "failed",
+            error:
+              error instanceof ConsultationFailure
+                ? error.message
+                : en
+                  ? "Prana couldn’t answer this time. Please try again later."
+                  : "Prana kunne ikke svare denne gangen. Prøv igjen senere.",
+          }),
         );
+      }
     } finally {
-      pending.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      if (pending.current?.controller === controller) {
+        pending.current = null;
+        setBusy(false);
+      }
     }
   }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void sendQuestion(question);
+  }
+
+  function restart() {
+    stop();
+    setExchanges([]);
+    setQuestion("");
+    input.current?.focus();
+  }
+
   return (
-    <>
-      <h2>{en ? "Ask Prana" : "Spør Prana"}</h2>
-      <p>
+    <div className="prana-conversation">
+      <div className="prana-consultation-title">
+        <Image
+          src="/brand/prana.svg"
+          alt=""
+          aria-hidden="true"
+          width={74}
+          height={74}
+        />
+        <div>
+          <span className="prana-eyebrow">Vastu Nord</span>
+          <h2>{en ? "Ask Prana" : "Spør Prana"}</h2>
+        </div>
+      </div>
+      <p className="prana-intro">
         {en
-          ? "Ask a question about interiors, homes or real estate."
-          : "Still et spørsmål om interiør, bolig eller eiendom."}
+          ? "A conversation about your space. Ask a question, then explore the next step together."
+          : "En samtale om rommet ditt. Still et spørsmål, og utforsk neste steg sammen."}
       </p>
       {enabled ? (
-        <form onSubmit={submit} className="prana-question">
-          <label htmlFor={id}>{en ? "Your question" : "Ditt spørsmål"}</label>
-          <textarea
-            id={id}
-            required
-            minLength={3}
-            maxLength={600}
-            rows={3}
-            aria-describedby={id + "-privacy"}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder={
-              en
-                ? "How can I bring daylight into a narrow hall?"
-                : "Hvordan kan jeg få mer dagslys inn i en smal gang?"
-            }
-          />
-          <small id={id + "-privacy"}>
-            {en
-              ? "Your question goes to Groq. Leave out addresses and personal details."
-              : "Spørsmålet sendes til Groq. Utelat adresser og personopplysninger."}
-          </small>
-          <button
-            className="prana-action"
-            type="submit"
-            disabled={busy || question.trim().length < 3}
+        <>
+          {exchanges.length > 0 && (
+            <div className="prana-conversation-tools">
+              <span>{en ? "Your conversation" : "Din samtale"}</span>
+              <button
+                type="button"
+                className="prana-text-link"
+                onClick={restart}
+              >
+                {en ? "New conversation" : "Ny samtale"}
+              </button>
+            </div>
+          )}
+          <div
+            ref={log}
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            aria-label={en ? "Conversation with Prana" : "Samtale med Prana"}
+            className="prana-conversation-log"
+            tabIndex={exchanges.length ? 0 : undefined}
+            onScroll={(event) => {
+              const element = event.currentTarget;
+              followNewest.current =
+                element.scrollHeight -
+                  element.scrollTop -
+                  element.clientHeight <
+                40;
+            }}
           >
-            {busy
-              ? en
-                ? "Thinking…"
-                : "Tenker …"
-              : en
-                ? "Ask Prana"
-                : "Spør Prana"}
-          </button>
-          <div aria-live="polite">
-            {answer && <p className="prana-answer">{answer}</p>}
-            {error && <p>{error}</p>}
+            {exchanges.map((exchange, index) => (
+              <div className="prana-exchange" key={exchange.id}>
+                <div className="prana-message prana-message-user">
+                  <span className="prana-message-author">
+                    {en ? "You" : "Du"}
+                  </span>
+                  <p>{exchange.question}</p>
+                </div>
+                <div className="prana-message prana-message-assistant">
+                  <span className="prana-message-author">Prana</span>
+                  {exchange.state === "answered" ? (
+                    <p>{exchange.answer}</p>
+                  ) : exchange.state === "pending" ? (
+                    <p className="prana-thinking">
+                      {en ? "Thinking…" : "Tenker …"}
+                    </p>
+                  ) : (
+                    <p>
+                      {exchange.state === "cancelled"
+                        ? en
+                          ? "Response stopped."
+                          : "Svaret ble stoppet."
+                        : exchange.error}
+                    </p>
+                  )}
+                  {(exchange.state === "failed" ||
+                    exchange.state === "cancelled") &&
+                    index === exchanges.length - 1 && (
+                      <button
+                        className="prana-text-link"
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void sendQuestion(exchange.question, exchange.id)
+                        }
+                      >
+                        {en ? "Retry this question" : "Prøv spørsmålet igjen"}
+                      </button>
+                    )}
+                </div>
+              </div>
+            ))}
           </div>
-        </form>
+          <form onSubmit={submit} className="prana-question">
+            <label htmlFor={id}>
+              {hasContext
+                ? en
+                  ? "Continue the conversation"
+                  : "Fortsett samtalen"
+                : en
+                  ? "Your question"
+                  : "Ditt spørsmål"}
+            </label>
+            <textarea
+              ref={input}
+              id={id}
+              required
+              minLength={hasContext ? 1 : 3}
+              maxLength={pranaConversationLimits.questionCharacters}
+              rows={3}
+              aria-describedby={id + "-privacy"}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder={
+                hasContext
+                  ? en
+                    ? "Tell Prana a little more, or ask a follow-up…"
+                    : "Fortell Prana litt mer, eller still et oppfølgingsspørsmål …"
+                  : en
+                    ? "How can I bring daylight into a narrow hall?"
+                    : "Hvordan kan jeg få mer dagslys inn i en smal gang?"
+              }
+            />
+            <div className="prana-composer-actions">
+              <button
+                className="prana-action"
+                type="submit"
+                disabled={busy || question.trim().length < (hasContext ? 1 : 3)}
+              >
+                <span>
+                  {busy
+                    ? en
+                      ? "Thinking…"
+                      : "Tenker …"
+                    : hasContext
+                      ? en
+                        ? "Send follow-up"
+                        : "Send oppfølgingsspørsmål"
+                      : en
+                        ? "Ask Prana"
+                        : "Spør Prana"}
+                </span>
+                <span aria-hidden="true">↗</span>
+              </button>
+              {busy && (
+                <button
+                  className="prana-text-link"
+                  type="button"
+                  onClick={stop}
+                >
+                  {en ? "Stop" : "Stopp"}
+                </button>
+              )}
+            </div>
+            <small id={id + "-privacy"}>
+              {en
+                ? "Your question and up to three recent exchanges go to Groq for context. Closing this panel clears its chat history. Leave out addresses and personal details."
+                : "Spørsmålet og opptil tre nylige utvekslinger sendes til Groq for sammenheng. Samtalehistorikken tømmes når du lukker panelet. Utelat adresser og personopplysninger."}
+            </small>
+          </form>
+        </>
       ) : (
         <p>
           {en
@@ -119,6 +331,6 @@ export function PranaConsultation({
             : "Direktesvar er ikke tilgjengelige nå. Du finner Quick Tips nedenfor."}
         </p>
       )}
-    </>
+    </div>
   );
 }

@@ -311,203 +311,458 @@ export function AccountScreen({
   enabled,
   googleLink,
   initialName,
+  initialEmail,
+  emailVerified,
+  hasPassword,
 }: {
   locale: Locale;
   enabled: boolean;
   googleLink?: "linked" | "available";
   initialName?: string;
+  initialEmail?: string;
+  emailVerified?: boolean;
+  hasPassword?: boolean;
 }) {
   const en = locale === "en";
+  const t = (nb: string, english: string) => (en ? english : nb);
   const router = useRouter();
-  const [message, setMessage] = useState("");
-  const [linking, setLinking] = useState(false);
+  const [message, setMessage] = useState<{
+    text: string;
+    error?: boolean;
+  } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
   const linkFailed = useSearchParams().get("google") === "incomplete";
-  async function connectGoogle() {
-    setLinking(true);
-    setMessage("");
+  async function runAction(kind: string, action: () => Promise<void>) {
+    if (pending) return;
+    setPending(kind);
+    setMessage(null);
     try {
-      const result = await authClient.linkSocial({
-        provider: "google", callbackURL: "/app/settings", errorCallbackURL: "/app/settings?google=incomplete",
-      });
-      if (result.error) throw new Error();
+      await action();
     } catch {
-      setMessage(en ? "Google could not be connected. Sign in again and retry." : "Google kunne ikke kobles til. Logg inn igjen og prøv på nytt.");
+      setMessage({
+        text: t(
+          "Handlingen kunne ikke fullføres. Prøv igjen.",
+          "This action could not be completed. Please try again.",
+        ),
+        error: true,
+      });
     } finally {
-      setLinking(false);
+      setPending(null);
     }
   }
-  async function updateName(event: FormEvent<HTMLFormElement>) {
+  function connectGoogle() {
+    void runAction("google", async () => {
+      const result = await authClient.linkSocial({
+        provider: "google",
+        callbackURL: "/app/settings",
+        errorCallbackURL: "/app/settings?google=incomplete",
+      });
+      if (result.error)
+        setMessage({
+          text: t(
+            "Google kunne ikke kobles til. Logg inn igjen og prøv på nytt.",
+            "Google could not be connected. Sign in again and retry.",
+          ),
+          error: true,
+        });
+    });
+  }
+  function updateName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = String(
       new FormData(event.currentTarget).get("name") || "",
     ).trim();
-    const result = await authClient.updateUser({ name });
-    setMessage(
-      result.error
-        ? en
-          ? "Name could not be updated."
-          : "Navnet kunne ikke oppdateres."
-        : en
-          ? "Name updated."
-          : "Navnet er oppdatert.",
-    );
+    void runAction("name", async () => {
+      const result = await authClient.updateUser({ name });
+      setMessage({
+        text: result.error
+          ? t("Navnet kunne ikke oppdateres.", "Name could not be updated.")
+          : t("Navnet er oppdatert.", "Name updated."),
+        error: Boolean(result.error),
+      });
+      if (!result.error) router.refresh();
+    });
   }
-  async function changePassword(event: FormEvent<HTMLFormElement>) {
+  function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const result = await authClient.changePassword({
-      currentPassword: String(data.get("currentPassword")),
-      newPassword: String(data.get("newPassword")),
-      revokeOtherSessions: true,
+    void runAction("password", async () => {
+      const result = await authClient.changePassword({
+        currentPassword: String(data.get("currentPassword")),
+        newPassword: String(data.get("newPassword")),
+        revokeOtherSessions: true,
+      });
+      setMessage({
+        text: result.error
+          ? t("Passordet kunne ikke endres.", "Password could not be changed.")
+          : t(
+              "Passordet er endret; andre økter ble avsluttet.",
+              "Password changed; other sessions were revoked.",
+            ),
+        error: Boolean(result.error),
+      });
+      if (!result.error) form.reset();
     });
-    setMessage(
-      result.error
-        ? en
-          ? "Password could not be changed."
-          : "Passordet kunne ikke endres."
-        : en
-          ? "Password changed; other sessions were revoked."
-          : "Passordet er endret; andre økter ble avsluttet.",
-    );
-    if (!result.error) form.reset();
   }
-  async function requestDeletion() {
-    const response = await fetch("/api/account/deletion-request", {
-      method: "POST",
+  function requestDeletion() {
+    void runAction("deletion", async () => {
+      const response = await fetch("/api/account/deletion-request", {
+        method: "POST",
+      });
+      if (response.status === 403) {
+        setMessage({
+          text: t(
+            "Logg ut og inn igjen før du ber om sletting.",
+            "Sign out and sign in again before requesting deletion.",
+          ),
+          error: true,
+        });
+        return;
+      }
+      if (response.ok) {
+        try {
+          clearMayaDrafts(sessionStorage);
+        } catch {
+          /* Storage may be unavailable. */
+        }
+      }
+      setMessage({
+        text: response.ok
+          ? t(
+              "Forespørselen er registrert. Den gjennomgås før sletting.",
+              "Request recorded. Support will review it before any deletion.",
+            )
+          : t(
+              "Forespørselen kunne ikke registreres.",
+              "Request could not be recorded.",
+            ),
+        error: !response.ok,
+      });
     });
-    if (response.status === 403) {
-      setMessage(en ? "Sign out and sign in again before requesting deletion." : "Logg ut og inn igjen før du ber om sletting.");
-      return;
-    }
-    if (response.ok) {
-      try { clearMayaDrafts(sessionStorage); } catch { /* Storage may be unavailable. */ }
-    }
-    setMessage(
-      response.ok
-        ? en
-          ? "Request recorded. Support will review it before any deletion."
-          : "Forespørselen er registrert. Den gjennomgås før sletting."
-        : en
-          ? "Request could not be recorded."
-          : "Forespørselen kunne ikke registreres.",
-    );
+  }
+  function signOut(everywhere: boolean) {
+    void runAction(everywhere ? "sessions" : "signout", async () => {
+      const result = everywhere
+        ? await authClient.revokeSessions()
+        : await authClient.signOut();
+      if (result.error) {
+        setMessage({
+          text: t(
+            "Utloggingen mislyktes. Prøv igjen.",
+            "Sign-out failed. Try again.",
+          ),
+          error: true,
+        });
+        return;
+      }
+      try {
+        clearMayaDrafts(sessionStorage);
+      } catch {
+        /* Storage may be unavailable. */
+      }
+      router.replace(en ? "/en" : "/");
+      router.refresh();
+    });
   }
   return (
-    <>
-      <p className="eyebrow">VASTU NORD STUDIO</p>
-      <h1>{en ? "Account settings" : "Kontoinnstillinger"}</h1>
-      <section className="empty-section">
-        {!enabled ? (
+    <article className="ac-workspace ac-security">
+      <header className="ac-card ac-security-header">
+        <p className="eyebrow">
+          {t("Din private konto", "Your private account")}
+        </p>
+        <h1>{t("Kontoinnstillinger", "Account settings")}</h1>
+        <p>
+          {t(
+            "Administrer innlogging, aktive økter og kontodata på ett sted.",
+            "Manage sign-in, sessions and account data in one place.",
+          )}
+        </p>
+      </header>
+      <nav
+        className="ac-links ac-section-nav"
+        aria-label={t("Min konto", "My account")}
+      >
+        <Link href="/app/dashboard">{t("Oversikt", "Overview")}</Link>
+        <Link href="/app/profile">{t("Min profil", "My profile")}</Link>
+        <Link href="/app/profile#profile-preferences">
+          {t("Innstillinger", "Preferences")}
+        </Link>
+        <Link href="/app/settings" aria-current="page">
+          {t("Sikkerhet", "Security")}
+        </Link>
+      </nav>
+      {message && (
+        <p
+          className={
+            "ac-feedback" + (message.error ? " ac-feedback-error" : "")
+          }
+          role={message.error ? "alert" : "status"}
+        >
+          {message.text}
+        </p>
+      )}
+      {!enabled ? (
+        <section className="ac-card">
           <p>
-            {en
-              ? "Account services are not configured."
-              : "Kontotjenester er ikke konfigurert."}
-          </p>
-        ) : (
-          <>
-            <p>
-              {en
-                ? "Your account and projects are private."
-                : "Kontoen og prosjektene dine er private."}
-            </p>
-            {googleLink === "linked" && <p>{en ? "Google is connected." : "Google er tilkoblet."}</p>}
-            {googleLink === "available" && (
-              <>
-                <button type="button" className="button" disabled={linking} onClick={connectGoogle}>
-                  {en ? "Connect Google" : "Koble til Google"}
-                </button>
-                {linkFailed && <p role="alert">{en ? "Google was not connected. Use the same verified email as your Studio account." : "Google ble ikke tilkoblet. Bruk samme bekreftede e-post som Studio-kontoen."}</p>}
-              </>
+            {t(
+              "Kontotjenester er ikke konfigurert.",
+              "Account services are not configured.",
             )}
-            <form className="auth-form" onSubmit={updateName}>
-              <label>
-                {en ? "Display name" : "Visningsnavn"}
-                <input
-                  name="name"
-                  defaultValue={initialName}
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  autoComplete="name"
-                />
-              </label>
-              <button className="button">
-                {en ? "Update name" : "Oppdater navn"}
-              </button>
-            </form>
-            <details>
-              <summary>{en ? "Change password" : "Endre passord"}</summary>
-              <form className="auth-form" onSubmit={changePassword}>
-                <label>
-                  {en ? "Current password" : "Nåværende passord"}
-                  <input
-                    name="currentPassword"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                  />
-                </label>
-                <label>
-                  {en
-                    ? "New password (at least 12 characters)"
-                    : "Nytt passord (minst 12 tegn)"}
-                  <input
-                    name="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={12}
-                    required
-                  />
-                </label>
-                <button className="button">
-                  {en ? "Change password" : "Endre passord"}
-                </button>
-              </form>
-            </details>
-            <a href="/api/account/export" download className="button">{en ? "Download my account data" : "Last ned kontodataene mine"}</a>
-            <button className="button" onClick={async () => {
-              const result = await authClient.revokeSessions();
-              if (result.error) {
-                setMessage(en ? "Sessions could not be closed." : "Øktene kunne ikke avsluttes.");
-                return;
-              }
-              try { clearMayaDrafts(sessionStorage); } catch { /* Storage may be unavailable. */ }
-              router.replace("/");
-              router.refresh();
-            }}>{en ? "Sign out on all devices" : "Logg ut på alle enheter"}</button>
-            <button
-              className="button"
-              onClick={async () => {
-                const result = await authClient.signOut();
-                if (result.error) {
-                  setMessage(en ? "Sign-out failed. Try again." : "Utloggingen mislyktes. Prøv igjen.");
-                  return;
-                }
-                try { clearMayaDrafts(sessionStorage); } catch { /* Storage may be unavailable. */ }
-                router.push("/");
-                router.refresh();
-              }}
+          </p>
+        </section>
+      ) : (
+        <>
+          <div className="ac-security-grid">
+            <section
+              className="ac-card"
+              aria-labelledby="account-identity-title"
             >
-              {en ? "Sign out" : "Logg ut"}
-            </button>
-            <details>
+              <p className="eyebrow">
+                {t("Personopplysninger", "Personal information")}
+              </p>
+              <h2 id="account-identity-title">
+                {t("Din konto", "Your account")}
+              </h2>
+              {initialEmail && (
+                <dl className="ac-details">
+                  <div className="ac-details-wide">
+                    <dt>{t("E-post", "Email")}</dt>
+                    <dd>
+                      {initialEmail}
+                      {emailVerified !== undefined && (
+                        <span className="ac-status">
+                          {emailVerified
+                            ? t("Bekreftet", "Verified")
+                            : t("Ubekreftet", "Unverified")}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              <form className="auth-form ac-profile-form" onSubmit={updateName}>
+                <label>
+                  {t("Visningsnavn", "Display name")}
+                  <input
+                    name="name"
+                    defaultValue={initialName}
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    autoComplete="name"
+                    disabled={Boolean(pending)}
+                  />
+                </label>
+                <div className="ac-form-actions">
+                  <button className="button" disabled={Boolean(pending)}>
+                    {pending === "name"
+                      ? t("Lagrer…", "Saving…")
+                      : t("Oppdater navn", "Update name")}
+                  </button>
+                  <Link href="/app/profile">
+                    {t("Rediger hele profilen", "Edit full profile")}{" "}
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </div>
+              </form>
+              <p className="ac-privacy-note">
+                {t(
+                  "Kontoen og prosjektene dine er private.",
+                  "Your account and projects are private.",
+                )}
+              </p>
+            </section>
+            <section className="ac-card" aria-labelledby="account-signin-title">
+              <p className="eyebrow">{t("Tilgang", "Access")}</p>
+              <h2 id="account-signin-title">
+                {t("Innloggingsmetoder", "Sign-in methods")}
+              </h2>
+              {googleLink && (
+                <div className="ac-signin-method">
+                  <div>
+                    <strong>Google</strong>
+                    <p>
+                      {googleLink === "linked"
+                        ? t("Google er tilkoblet.", "Google is connected.")
+                        : t(
+                            "Koble til med samme bekreftede e-post som Studio-kontoen din.",
+                            "Connect using the same verified email as your Studio account.",
+                          )}
+                    </p>
+                  </div>
+                  {googleLink === "available" ? (
+                    <button
+                      type="button"
+                      disabled={Boolean(pending)}
+                      onClick={connectGoogle}
+                    >
+                      {pending === "google"
+                        ? t("Kobler til…", "Connecting…")
+                        : t("Koble til Google", "Connect Google")}
+                    </button>
+                  ) : (
+                    <span className="ac-status">
+                      {t("Tilkoblet", "Connected")}
+                    </span>
+                  )}
+                </div>
+              )}
+              {linkFailed && (
+                <p role="alert" className="ac-feedback ac-feedback-error">
+                  {t(
+                    "Google ble ikke tilkoblet. Bruk samme bekreftede e-post som Studio-kontoen.",
+                    "Google was not connected. Use the same verified email as your Studio account.",
+                  )}
+                </p>
+              )}
+              {hasPassword === false ? (
+                <div className="ac-signin-method">
+                  <div>
+                    <strong>
+                      {t("E-post og passord", "Email and password")}
+                    </strong>
+                    <p>
+                      {t(
+                        "Passordinnlogging er ikke aktivert for denne kontoen.",
+                        "Password sign-in is not enabled for this account.",
+                      )}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <details className="ac-security-disclosure">
+                  <summary>{t("Endre passord", "Change password")}</summary>
+                  <p className="ac-help">
+                    {t(
+                      "Andre økter avsluttes når du endrer passordet.",
+                      "Changing your password signs out your other sessions.",
+                    )}
+                  </p>
+                  <form
+                    className="auth-form ac-profile-form"
+                    onSubmit={changePassword}
+                  >
+                    <label>
+                      {t("Nåværende passord", "Current password")}
+                      <input
+                        name="currentPassword"
+                        type="password"
+                        autoComplete="current-password"
+                        required
+                        disabled={Boolean(pending)}
+                      />
+                    </label>
+                    <label>
+                      {t(
+                        "Nytt passord (minst 12 tegn)",
+                        "New password (at least 12 characters)",
+                      )}
+                      <input
+                        name="newPassword"
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={12}
+                        required
+                        disabled={Boolean(pending)}
+                      />
+                    </label>
+                    <button className="button" disabled={Boolean(pending)}>
+                      {pending === "password"
+                        ? t("Oppdaterer…", "Updating…")
+                        : t("Endre passord", "Change password")}
+                    </button>
+                  </form>
+                </details>
+              )}
+            </section>
+            <section
+              className="ac-card"
+              aria-labelledby="account-sessions-title"
+            >
+              <p className="eyebrow">{t("Sikkerhet", "Security")}</p>
+              <h2 id="account-sessions-title">
+                {t("Innloggede økter", "Signed-in sessions")}
+              </h2>
+              <p className="ac-help">
+                {t(
+                  "Logg ut på denne enheten, eller avslutt øktene på alle enhetene dine.",
+                  "Sign out on this device, or close the sessions on all your devices.",
+                )}
+              </p>
+              <div className="ac-form-actions">
+                <button
+                  type="button"
+                  disabled={Boolean(pending)}
+                  onClick={() => signOut(false)}
+                >
+                  {pending === "signout"
+                    ? t("Logger ut…", "Signing out…")
+                    : t("Logg ut", "Sign out")}
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(pending)}
+                  onClick={() => signOut(true)}
+                >
+                  {pending === "sessions"
+                    ? t("Avslutter økter…", "Closing sessions…")
+                    : t("Logg ut på alle enheter", "Sign out on all devices")}
+                </button>
+              </div>
+            </section>
+            <section className="ac-card" aria-labelledby="account-data-title">
+              <p className="eyebrow">{t("Personvern", "Privacy")}</p>
+              <h2 id="account-data-title">
+                {t("Dine kontodata", "Your account data")}
+              </h2>
+              <p className="ac-help">
+                {t(
+                  "Last ned en kopi av kontodataene dine. Bilder lastes ned fra ditt private bibliotek.",
+                  "Download a copy of your account data. Images can be downloaded from your private library.",
+                )}
+              </p>
+              <div className="ac-form-actions">
+                <a href="/api/account/export" download className="button">
+                  {t("Last ned kontodataene mine", "Download my account data")}
+                </a>
+                <Link href="/app/profile#private-library">
+                  {t("Åpne privat bibliotek", "Open private library")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+            </section>
+          </div>
+          <section className="ac-card ac-sensitive-actions">
+            <details className="ac-security-disclosure">
               <summary>
-                {en ? "Request account deletion" : "Be om kontosletting"}
+                {t("Be om kontosletting", "Request account deletion")}
               </summary>
               <p>
-                {en
-                  ? "Requesting deletion closes your sessions immediately. Support will process the erasure of your data."
-                  : "Når du ber om sletting, avsluttes alle øktene dine. Brukerstøtte følger opp slettingen av dataene dine."}
+                {t(
+                  "Når du ber om sletting, avsluttes alle øktene dine. Brukerstøtte følger opp slettingen av dataene dine.",
+                  "Requesting deletion closes your sessions immediately. Support will process the erasure of your data.",
+                )}
               </p>
-              <button className="button" onClick={() => void requestDeletion()}>
-                {en ? "Send request" : "Send forespørsel"}
+              <button
+                type="button"
+                disabled={Boolean(pending)}
+                onClick={requestDeletion}
+              >
+                {pending === "deletion"
+                  ? t("Sender…", "Sending…")
+                  : t("Send forespørsel", "Send request")}
               </button>
             </details>
-          </>
-        )}
-        {message && <p role="status">{message}</p>}
-      </section>
-    </>
+          </section>
+          <p className="ac-help">
+            {t("Trenger du hjelp med kontoen?", "Need help with your account?")}{" "}
+            <Link href={en ? "/en/contact" : "/contact"}>
+              {t("Kontakt brukerstøtte", "Contact support")}
+            </Link>
+          </p>
+        </>
+      )}
+    </article>
   );
 }

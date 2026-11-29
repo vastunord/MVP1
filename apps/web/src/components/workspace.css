@@ -20,7 +20,7 @@
 .vn-side nav {
   display: block;
 }
-.vn-side .vn-nav-copy { display: grid; gap: .15rem; }
+.vn-side .vn-nav-copy { display: grid; gap: .15rem; min-width:0; overflow-wrap:anywhere; hyphens:auto; }
 .vn-nav-copy small { font-weight: 400; font-size: var(--size-helper); line-height: 1.4; color: var(--muted); }
 .vn-side .vn-nav-group svg { flex-shrink: 0; }
 .vn-gallery-studio { display: grid; gap: .8rem; padding-block: 1rem .25rem; }
@@ -111,11 +111,12 @@
   margin: 0 0 24px;
 }
 .vn-pagehead h1 {
-  font-size: clamp(2.05rem, 3.45vw, 3.65rem);
-  line-height: 1.02;
+  font-size: clamp(1.65rem, 2.6vw, 2.5rem);
+  line-height: 1.16;
   letter-spacing: -0.025em;
   max-width: 23ch;
   margin: 7px 0 12px;
+  overflow-wrap: anywhere;
 }
 .vn-pagehead p,
 .vn-discover p {
@@ -548,7 +549,7 @@
 }
 .vn-private-renders { margin: 1.5rem 0 3rem; }
 .vn-private-renders [role="group"] { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
-.vn-private-render-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+.vn-private-render-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 1rem; }
 .vn-private-render-grid button { display: grid; gap: .5rem; text-align: left; }
 .vn-private-render-grid img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
 .vn-private-result { margin-top: 1.5rem; max-width: 900px; }
@@ -564,3 +565,21 @@
   .vn-focused-editor > .vn-side { display: none; }
   .vn-editor-navigation { display: inline-flex; margin-inline-end: 1rem; }
 }
+
+/* Shared Studio text reflows inside its own grid or flex column. */
+.vn-main>h1,.vn-main .xp-heading h1 {font-size:clamp(1.65rem,2.6vw,2.5rem);line-height:1.16;max-width:100%;overflow-wrap:anywhere;}
+.vn-main .vn-section-title h2,.vn-main .xp-workspace h2 {font-size:clamp(1.2rem,1.8vw,1.65rem);line-height:1.3;}
+.vn-workspace :is(.vn-pagehead,.vn-section-title,.vn-workspace-bar,.vn-shortcuts> a,.vn-study-text,.vn-directory,.vn-search-results),
+.vn-workspace :is(.xp-heading,.xp-panel,.xp-account-card,.xp-guide,.xp-scenarios button) {min-width:0;}
+.vn-workspace :is(.vn-pagehead,.vn-section-title,.vn-study-text,.vn-empty,.vn-settings,.xp-heading,.xp-panel,.xp-account-card,.xp-guide) :is(h1,h2,h3,p,button,a,summary) {overflow-wrap:anywhere;}
+.vn-shortcuts>a>span {min-width:0;overflow-wrap:anywhere;}
+.vn-shortcuts>a>span:last-child {flex-shrink:0;}
+.vn-workspace-bar>span {min-width:0;overflow-wrap:anywhere;}
+.vn-workspace .vn-related>a {max-width:100%;overflow-wrap:anywhere;}
+.vn-search-results a {min-width:0;flex-wrap:wrap;}
+.vn-search-results a>span {min-width:0;flex:1 1 12rem;overflow-wrap:anywhere;}
+.vn-search-results a>small {min-width:0;flex:0 1 15rem;overflow-wrap:anywhere;}
+.vn-workspace :is(.vn-private-files,.vn-private-render-grid) :is(button,figcaption,small,p) {max-width:100%;overflow-wrap:anywhere;white-space:normal;}
+.vn-workspace .auth-form,.vn-workspace .auth-form label {min-width:0;}
+.vn-workspace .auth-form :is(input,select,textarea) {min-width:0;max-width:100%;}
+@media(max-width:600px) {.vn-directory input,.vn-workspace .auth-form :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {font-size:1rem;}}

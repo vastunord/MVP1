@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { productionAccountOrigin } from "@/lib/auth-navigation";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { studioAuthQuery, studioReturn } from "@/lib/studio-return";
 import type { OAuthProvider } from "@/server/auth-readiness";
@@ -63,9 +64,15 @@ export function AuthScreen({
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
+  const [needsCanonicalOrigin, setNeedsCanonicalOrigin] = useState(false);
   function checkAuthError(error: { code?: string; status?: number } | null) {
     if (!error) return;
     setNeedsVerification(error.code === "EMAIL_NOT_VERIFIED");
+    const wrongOrigin = ["INVALID_ORIGIN", "INVALID_CALLBACK_URL", "INVALID_REDIRECT_URL", "INVALID_ERROR_CALLBACK_URL", "INVALID_NEW_USER_CALLBACK_URL"].includes(error.code ?? "");
+    setNeedsCanonicalOrigin(wrongOrigin);
+    if (wrongOrigin) throw new Error(en
+      ? "Open Vastu Nord's main address to sign in or recover your account."
+      : "Åpne Vastu Nords hovedadresse for å logge inn eller gjenopprette kontoen din.");
     const failures: Record<string, [string, string]> = {
       ACCEPTANCE_INVITATION_REQUIRED: ["This test is available to invited participants.", "Denne testen er tilgjengelig for inviterte deltakere."],
       INVALID_EMAIL_OR_PASSWORD: ["The email or password is incorrect.", "E-postadressen eller passordet er feil."],
@@ -98,6 +105,7 @@ export function AuthScreen({
     setPending(true);
     setError("");
     setNeedsVerification(false);
+    setNeedsCanonicalOrigin(false);
     setMessage("");
     const data = new FormData(event.currentTarget);
     const name = String(data.get("name") || "");
@@ -129,7 +137,7 @@ export function AuthScreen({
       } else if (mode === "forgot-password") {
         const result = await authClient.requestPasswordReset({
           email: address,
-          redirectTo: window.location.origin + href("/reset-password"),
+          redirectTo: href("/reset-password"),
           fetchOptions: { headers: { "x-vn-locale": locale } },
         });
         checkAuthError(result.error);
@@ -323,6 +331,11 @@ export function AuthScreen({
         </form>
         {message && <p role="status">{message}</p>}
         {error && <p role="alert">{error}</p>}
+        {needsCanonicalOrigin && (
+          <p><a href={productionAccountOrigin + href(mode === "forgot-password" ? "/forgot-password" : "/login")}>
+            {en ? "Continue at vastunord-web.vercel.app" : "Fortsett på vastunord-web.vercel.app"}
+          </a></p>
+        )}
         {mode === "login" && (
           <>
             {needsVerification &&
@@ -364,13 +377,16 @@ export function AuthScreen({
             onClick={async () => {
               setPending(true);
               setError("");
+              setNeedsCanonicalOrigin(false);
               try {
                 const result = await authClient.signIn.social({
                   provider, callbackURL: workspaceEntry, errorCallbackURL: href("/login?oauth=incomplete"),
                 });
-                if (result.error) throw new Error();
-              } catch {
-                setError(en ? "Sign-in could not be started. Please try again." : "Innloggingen kunne ikke startes. Prøv igjen.");
+                checkAuthError(result.error);
+              } catch (failure) {
+                setError(failure instanceof Error && failure.message
+                  ? failure.message
+                  : en ? "Sign-in could not be started. Please try again." : "Innloggingen kunne ikke startes. Prøv igjen.");
               } finally {
                 setPending(false);
               }

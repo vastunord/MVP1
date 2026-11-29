@@ -7,9 +7,10 @@ import { useState, type CSSProperties } from "react";
 import type { ToolDefinition } from "@vastunord/contracts/tools";
 import { messages, type Locale } from "@/lib/i18n";
 import { translated, type StudioSample } from "@/lib/workspace-catalog";
-import { toolExample } from "@/lib/tool-example";
+import { comparisonExamples } from "@/lib/tool-example";
 import { TransformationReveal } from "./transformation-reveal";
 import { canvasDescription, toolDescription } from "./tool-presentation";
+import "./comparison-examples.css";
 
 export function StudioCanvas({
   tool,
@@ -36,6 +37,7 @@ export function StudioCanvas({
     t = messages(locale);
   const [compare, setCompare] = useState(false);
   const [position, setPosition] = useState(50);
+  const [exampleSelection, setExampleSelection] = useState<{ context: string; id: string } | null>(null);
   const source =
     preview ||
     (sample
@@ -43,7 +45,9 @@ export function StudioCanvas({
         ? sample.image
         : "/reference/" + sample.image
       : "/media/canvas/" + tool.id + ".webp");
-  const example = toolExample(tool.id, en, sample?.id);
+  const examples = comparisonExamples(tool.id, en, sample?.id);
+  const exampleContext = tool.id + ":" + (sample?.id ?? "");
+  const example = examples.find((item) => exampleSelection?.context === exampleContext && item.id === exampleSelection.id) ?? examples[0];
   const canCompare = output
     ? Boolean(preview) && outputMedia !== "video"
     : !preview && Boolean(example);
@@ -67,7 +71,7 @@ export function StudioCanvas({
         <figcaption>{en ? "Choose a source photo to preview manual adjustments." : "Velg et kildebilde for å forhåndsvise justeringene."}</figcaption>
         <button type="button" className="button" disabled>{en ? "Apply adjustments and download" : "Bruk justeringer og last ned"}</button>
       </figure>) : <figure className="canvas-figure">
-        {comparing && !output && example ? <TransformationReveal pair={example} locale={locale}/> : <div
+        {comparing && !output && example ? <TransformationReveal key={example.id} pair={example} locale={locale}/> : <div
           className={
             "sample-stage " +
             (preview || output
@@ -180,6 +184,34 @@ export function StudioCanvas({
           )}
         </figcaption>
       </figure>}
+      {!manual && comparing && !output && !preview && example && (
+        <section className="comparison-examples" aria-label={en ? "Before and after examples" : "Før- og ettereksempler"}>
+          <div className="comparison-example-heading">
+            <div>
+              <h2>{example.title}</h2>
+              <p>{en ? "Explore the reference collection. Choosing an example does not change your project photo or use credits." : "Utforsk eksempelsamlingen. Et eksempel endrer ikke prosjektbildet ditt og bruker ingen kreditter."}</p>
+            </div>
+            <span>{examples.findIndex((item) => item.id === example.id) + 1} / {examples.length}</span>
+          </div>
+          <details>
+            <summary>{en ? `Choose from all ${examples.length} examples` : `Velg blant alle ${examples.length} eksempler`}</summary>
+            <div className="comparison-example-grid">
+              {examples.map((item) => (
+                <button key={item.id} type="button" aria-pressed={example.id === item.id}
+                  onClick={() => setExampleSelection({ context: exampleContext, id: item.id })}>
+                  <span className="comparison-example-thumbnails" aria-hidden="true">
+                    {(["before", "after"] as const).map((side) => <span key={side}>
+                      <Image src={item[side]} alt="" fill unoptimized loading="lazy" sizes="100px" />
+                      <small>{side === "before" ? en ? "Before" : "Før" : en ? "After" : "Etter"}</small>
+                    </span>)}
+                  </span>
+                  <span>{item.title}</span>
+                </button>
+              ))}
+            </div>
+          </details>
+        </section>
+      )}
       {tool.id === "pool-redesign" && <PoolPlan values={values} english={en}/>}
       {tool.id === "sky-transformation" && <figure><div aria-hidden="true" style={{height:70,...skyWash(values)}}/><figcaption>{en?"Sky preview":"Forhåndsvisning av himmelen"} · {[values.time, values.weather, String(values.clouds)+"%", String(values.saturation)+"%"].join(" · ")}</figcaption></figure>}
       {["lighting-reimagination","seasonal-transformation","sky-transformation","perspective-correction"].includes(tool.id) && !output && !comparing && <p className="inspector-help">{en?"Local appearance preview. Your source image is preserved.":"Lokal forhåndsvisning. Originalbildet beholdes."}</p>}

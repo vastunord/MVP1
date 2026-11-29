@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AccountUsage } from "./account-usage";
+import { StripeTestPanel } from "./stripe-test-panel";
+import { BillingDocumentLookup } from "./provider-billing-documents";
 import type { Locale } from "@/lib/i18n";
 
 type Account = {
@@ -162,6 +164,7 @@ export function BillingAccount({
             "The action could not be confirmed. Check the status before trying again.",
           )}
       </div>
+      {!wallet && <StripeTestPanel locale={locale} />}
       {status === "ready" && (
         <>
           {wallet && <AccountUsage locale={locale} revision={revision}/>}
@@ -303,7 +306,9 @@ export function BillingAccount({
                   {format(c.captured - c.refunded)}
                   {c.refunded>0 && <> · {t("Refundert","Refunded")} {format(c.refunded)}</>}
                   {!wallet && c.reference && <> · {c.reference}</>}
-                  {!wallet && c.receipt && <a href={c.receipt} referrerPolicy="no-referrer"> {t("Kvittering","Receipt")}</a>}
+                  {!wallet && (c.provider === "stripe"
+                    ? <BillingDocumentLookup chargeId={c.id} locale={locale} legacyInvoice={c.receipt} />
+                    : <span> · {t("Dokumenter er ikke tilgjengelige for denne betalingen.", "Documents are not available for this payment.")}</span>)}
                   {wallet && (
                     <>
                       {" "}

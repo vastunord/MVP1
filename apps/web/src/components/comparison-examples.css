@@ -1,0 +1,25 @@
+.comparison-examples {
+  min-width: 0;
+  margin: 14px 0 20px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--glass-surface, var(--surface));
+  backdrop-filter: blur(20px);
+}
+.comparison-example-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.comparison-example-heading > div { min-width: 0; }
+.comparison-example-heading h2 { margin: 0; font-size: clamp(1rem, 1.1vw, 1.15rem); line-height: 1.4; overflow-wrap: anywhere; }
+.comparison-example-heading p { margin: 6px 0 12px; font-size: .8rem; line-height: 1.6; }
+.comparison-example-heading > span { flex: 0 0 auto; font-size: .75rem; padding: 5px 9px; border: 1px solid var(--border); border-radius: 99px; }
+.comparison-examples summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+.comparison-example-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 10px; padding: 8px 2px 2px; }
+.comparison-example-grid > button { min-width: 0; padding: 6px; text-align: start; border: 1px solid var(--border); border-radius: 13px; background: transparent; color: inherit; display: flex; flex-direction: column; gap: 8px; }
+.comparison-example-grid > button[aria-pressed="true"] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.comparison-example-grid > button > span:last-child { font-size: .75rem; line-height: 1.5; padding: 0 4px 4px; overflow-wrap: anywhere; }
+.comparison-example-thumbnails { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 100%; }
+.comparison-example-thumbnails > span { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; }
+.comparison-example-thumbnails img { object-fit: cover; }
+.comparison-example-thumbnails small { position: absolute; inset: auto 3px 3px auto; color: #fff; background: #002b3de6; border-radius: 5px; padding: 2px 5px; font-size: .6rem; line-height: 1.5; }
+.comparison-examples :is(button, summary):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+@media (prefers-reduced-transparency: reduce) { .comparison-examples { backdrop-filter: none; background: var(--surface); } }

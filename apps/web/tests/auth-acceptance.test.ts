@@ -57,6 +57,19 @@ test("real Better Auth handlers enforce invitation, email verification, explicit
   const get = (path: string, cookie = "") => auth.handler(new Request(productionAuthOrigin + "/api/auth/" + path, { headers: { Cookie: cookie } }));
   const password = randomBytes(18).toString("hex");
   const signup = { name: "Acceptance fixture", email, password, callbackURL: "/login?verified=1" };
+  const deploymentOrigin = "https://vastunord-a7qh789pn-vastu-nord.vercel.app";
+  for (const [path, body] of [
+    ["sign-up/email", signup],
+    ["sign-in/email", { email, password }],
+    ["request-password-reset", { email, redirectTo: deploymentOrigin + "/en/reset-password" }],
+  ] as const) {
+    const rejectedOrigin = await auth.handler(new Request(deploymentOrigin + "/api/auth/" + path, {
+      method: "POST", headers: { Origin: deploymentOrigin, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    }));
+    assert.equal(rejectedOrigin.status, 403, `${path} must reject the deployment origin or recovery destination`);
+  }
+  assert.equal(records.User.length, 0);
+  assert.equal(sent.length, 0, "untrusted-origin requests must not send mail");
   const foreign = { ...signup, email: "fixture@example.invalid" };
   for (const path of ["sign-up/email", "sign-in/email", "send-verification-email", "request-password-reset"]) {
     assert.equal((await post(path, foreign)).status, 403, path);
@@ -89,17 +102,27 @@ test("real Better Auth handlers enforce invitation, email verification, explicit
   assert.deepEqual(new Set(next.searchParams.get("scope")?.split(" ")), new Set(["openid", "profile", "email"]));
   assert.equal((await post("sign-out", {}, cookie)).status, 200);
   assert.equal(await (await get("get-session", cookie)).json(), null);
-  const recovery = await post("request-password-reset", { email, redirectTo: productionAuthOrigin + "/en/reset-password" });
+  const beforeRecovery = await post("sign-in/email", { email, password });
+  const beforeRecoveryCookie = beforeRecovery.headers.getSetCookie().map((entry) => entry.split(";")[0]).join("; ");
+  assert.equal(beforeRecovery.status, 200);
+  const sentBeforeRecovery = sent.length;
+  const foreignRecovery = await post("request-password-reset", { email, redirectTo: deploymentOrigin + "/en/reset-password" });
+  assert.equal(foreignRecovery.status, 403, "recovery must not redirect to a deployment hostname");
+  assert.equal(sent.length, sentBeforeRecovery);
+  const recovery = await post("request-password-reset", { email, redirectTo: "/en/reset-password?returnTo=%2Fapp%2Fprofile" });
   assert.equal(recovery.status, 200);
   const reset = sent.find((entry) => entry.kind === "reset");
   assert.ok(reset);
   assert.equal(reset.address, email);
+  assert.equal(new URL(reset.url).origin, productionAuthOrigin);
   const follow = await auth.handler(new Request(reset.url));
   assert.equal(follow.status, 302);
   const destination = new URL(follow.headers.get("location")!, productionAuthOrigin);
   assert.equal(destination.pathname, "/en/reset-password");
+  assert.equal(destination.searchParams.get("returnTo"), "/app/profile");
   const replacement = randomBytes(18).toString("hex");
   assert.equal((await post("reset-password", { token: destination.searchParams.get("token"), newPassword: replacement })).status, 200);
+  assert.equal(await (await get("get-session", beforeRecoveryCookie)).json(), null, "password recovery revokes existing sessions");
   assert.equal((await post("sign-in/email", { email, password })).status, 401);
   assert.equal((await post("sign-in/email", { email, password: replacement })).status, 200);
   assert.equal(records.User.length, 1);

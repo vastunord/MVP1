@@ -12,19 +12,15 @@ for (const [lang, theme, width] of [
     const en = lang === "en";
     await page.setViewportSize({ width, height: 850 });
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-    await page.addInitScript((theme) => {
-      document.documentElement.dataset.theme = theme;
-    }, theme);
-    let mutations = 0;
-    await page.route("**/api/account", async (r) => {
-      expect(r.request().method()).toBe("PATCH");
-      expect(r.request().postDataJSON().name).toBe("Anna Nord");
-      mutations++;
-      await r.fulfill({ json: { ok: true } });
+    const mutations: Record<string, unknown>[] = [];
+    await page.route("**/api/account", async (route) => {
+      expect(route.request().method()).toBe("PATCH");
+      mutations.push(route.request().postDataJSON());
+      await route.fulfill({ json: { ok: true } });
     });
-    await page.route("**/api/billing", (r) => {
-      expect(r.request().method()).toBe("GET");
-      return r.fulfill({
+    await page.route("**/api/billing", (route) => {
+      expect(route.request().method()).toBe("GET");
+      return route.fulfill({
         json: {
           providers: [],
           plan: null,
@@ -34,8 +30,8 @@ for (const [lang, theme, width] of [
         },
       });
     });
-    await page.route("**/api/account/usage?**", (r) =>
-      r.fulfill({
+    await page.route("**/api/account/usage?**", (route) =>
+      route.fulfill({
         json: {
           allowance: {
             paid: { allocated: 3, available: 2, used: 1, held: 0 },
@@ -51,6 +47,7 @@ for (const [lang, theme, width] of [
       await page.goto(
         "/personal?" + new URLSearchParams({ lang, theme, mode }),
       );
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     }
     await visit("dashboard");
     await expect(
@@ -62,19 +59,116 @@ for (const [lang, theme, width] of [
       }),
     ).toBeVisible();
     await visit("profile");
-    await page
-      .getByRole("button", { name: en ? "Edit profile" : "Rediger profil" })
-      .click();
     await expect(
-      page.getByRole("textbox", { name: en ? "Name" : "Navn", exact: true }),
-    ).toHaveValue("Anna Nord");
+      page.getByRole("heading", {
+        name: en ? "Personal information" : "Personopplysninger",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("anna@example.invalid", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: en ? "My account" : "Min konto" })
+        .getByRole("link", { name: en ? "My profile" : "Min profil" }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.getByRole("link", {
+        name: en ? /Manage security/ : /Administrer sikkerhet/,
+      }),
+    ).toHaveAttribute("href", "/app/settings");
+    await page
+      .getByRole("button", {
+        name: en ? "Edit profile" : "Rediger profil",
+        exact: true,
+      })
+      .click();
+    const name = page.getByRole("textbox", {
+      name: en ? "Name" : "Navn",
+      exact: true,
+    });
+    await expect(name).toHaveValue("Anna Nord");
+    await expect(name).toBeFocused();
     await expect(
       page.getByRole("textbox", { name: en ? "About me" : "Om meg" }),
     ).toHaveValue("A reading room");
     await page
-      .getByRole("button", { name: en ? "Save" : "Lagre", exact: true })
+      .getByRole("button", {
+        name: en ? "Save profile" : "Lagre profil",
+        exact: true,
+      })
       .click();
-    await expect.poll(() => mutations).toBe(1);
+    await expect.poll(() => mutations.length).toBe(1);
+    expect(mutations[0]).toEqual({
+      name: "Anna Nord",
+      bio: "A reading room",
+      profilePhotoId: "",
+      profileCoverId: "",
+    });
+    await expect(page.getByRole("status")).toContainText(
+      en ? "Changes saved." : "Endringene er lagret.",
+    );
+
+    await page
+      .getByRole("button", {
+        name: en ? "Edit preferences" : "Rediger innstillinger",
+        exact: true,
+      })
+      .click();
+    await page
+      .getByRole("combobox", {
+        name: en ? "Appearance" : "Utseende",
+        exact: true,
+      })
+      .selectOption("system");
+    await page
+      .getByRole("checkbox", {
+        name: en ? /Render updates/ : /Jobboppdateringer/,
+      })
+      .uncheck();
+    await page
+      .getByRole("button", {
+        name: en ? "Save preferences" : "Lagre innstillinger",
+        exact: true,
+      })
+      .click();
+    await expect.poll(() => mutations.length).toBe(2);
+    expect(mutations[1]).toEqual({
+      preferredLocale: en ? "en" : "nb-NO",
+      preferredTheme: "system",
+      showRenderUpdates: false,
+      showCreditUpdates: true,
+    });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+
+    await page
+      .getByRole("button", {
+        name: en ? "Edit details" : "Rediger opplysninger",
+        exact: true,
+      })
+      .click();
+    await name.fill("Unsubmitted change");
+    await page
+      .getByRole("button", { name: en ? "Cancel" : "Avbryt", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", {
+        name: en ? "Edit details" : "Rediger opplysninger",
+        exact: true,
+      }),
+    ).toBeFocused();
+    expect(mutations).toHaveLength(2);
+    await expect(
+      page.getByRole("heading", { name: "Anna Nord" }),
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      )
+      .toBe(true);
+
     await visit("billing");
     const trigger = page.getByRole("button", {
       name: en ? "View plans" : "Vis abonnement",
@@ -94,6 +188,125 @@ for (const [lang, theme, width] of [
         ),
       )
       .toBe(true);
-    expect(mutations).toBe(1);
+    expect(mutations).toHaveLength(2);
   });
 }
+
+test("profile retains entered values after failure and retries only the edited section", async ({
+  page,
+}) => {
+  const writes: unknown[] = [];
+  await page.route("**/api/account", async (route) => {
+    writes.push(route.request().postDataJSON());
+    await route.fulfill({ status: writes.length === 1 ? 503 : 200, json: {} });
+  });
+  await page.goto("/personal?mode=profile&lang=en&theme=light");
+  await page.getByRole("button", { name: "Edit profile", exact: true }).click();
+  const name = page.getByRole("textbox", { name: "Name", exact: true });
+  await name.fill("Anna Nord Updated");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Your changes are still here",
+  );
+  await expect(name).toHaveValue("Anna Nord Updated");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Changes saved");
+  expect(writes).toEqual([
+    {
+      name: "Anna Nord Updated",
+      bio: "A reading room",
+      profilePhotoId: "",
+      profileCoverId: "",
+    },
+    {
+      name: "Anna Nord Updated",
+      bio: "A reading room",
+      profilePhotoId: "",
+      profileCoverId: "",
+    },
+  ]);
+});
+
+for (const width of [375, 1280]) {
+  test(`owned cover keeps avatar and identity stable · ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.route("**/api/assets/owned-profile-image/download", (route) =>
+      route.fulfill({
+        contentType: "image/png",
+        body: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "base64",
+        ),
+      }),
+    );
+    await page.goto("/personal?mode=profile&lang=en&theme=light&media=1");
+    await expect(
+      page.getByRole("img", { name: "My cover image" }),
+    ).toBeVisible();
+    const avatar = await page
+      .locator(".ac-identity-row .ac-initials")
+      .boundingBox();
+    const identity = await page.locator(".ac-identity").boundingBox();
+    expect(avatar).not.toBeNull();
+    expect(identity).not.toBeNull();
+    expect(avatar!.width).toBeLessThan(100);
+    expect(identity!.width).toBeGreaterThan(avatar!.width);
+    await expect(
+      page.getByRole("link", { name: /Reading room/ }).first(),
+    ).toHaveAttribute("href", "/app/projects/reading-room");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      )
+      .toBe(true);
+    await page.goto(
+      "/personal?mode=profile&lang=en&theme=light&media=1&account=second",
+    );
+    await expect(page.getByRole("heading", { name: "Nora Sør" })).toBeVisible();
+    await expect(page.getByText("anna@example.invalid")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Reading room/ })).toHaveCount(
+      0,
+    );
+  });
+}
+
+test("security shows the actual sign-in method and preserves private account actions", async ({
+  page,
+}) => {
+  await page.goto("/personal?mode=security-google&lang=en&theme=light");
+  await expect(
+    page.getByRole("heading", { name: "Account settings" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("anna@example.invalid", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Google is connected.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Password sign-in is not enabled for this account.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Change password", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("link", { name: "Download my account data" }),
+  ).toHaveAttribute("href", "/api/account/export");
+  await expect(
+    page.getByRole("button", { name: "Sign out on all devices" }),
+  ).toBeVisible();
+  await page.goto("/personal?mode=security&lang=en&theme=light");
+  await page
+    .locator("summary")
+    .filter({ hasText: /^Change password$/ })
+    .click();
+  await expect(
+    page.getByLabel("Current password", { exact: true }),
+  ).toBeVisible();
+});

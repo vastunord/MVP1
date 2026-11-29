@@ -10,7 +10,9 @@
   color: var(--muted);
 }
 .studio-library .section-heading h1 {
-  font-size: clamp(2.2rem, 4vw, 3.6rem);
+  font-size: clamp(1.65rem, 2.6vw, 2.5rem);
+  line-height: 1.16;
+  overflow-wrap: anywhere;
   margin: 0.4rem 0;
 }
 .studio-library .section-heading p {
@@ -62,6 +64,7 @@
 }
 .studio-tool-count {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.65rem;
   align-items: baseline;
   font-size: 1.2rem;
@@ -99,11 +102,14 @@
   align-items: flex-start;
   flex-direction: column;
   padding: 0.85rem 0.5rem 0.4rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .studio-library .tool-card-copy h3 {
   font-size: 1rem;
   margin: 0;
   letter-spacing: -0.025em;
+  line-height: 1.4;
 }
 .studio-library .tool-card-copy p {
   margin: 0.4rem 0 1rem;
@@ -281,11 +287,12 @@
   min-width: 0;
 }
 .canvas-heading h1 {
-  font-size: clamp(1.9rem, 3.4vw, 3.35rem);
-  line-height: 1.04;
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  line-height: 1.16;
   margin: 0.45rem 0 0.65rem;
   letter-spacing: -0.025em;
   max-width: none;
+  overflow-wrap: anywhere;
 }
 .canvas-heading .studio-kicker {
   color: #fff;
@@ -505,6 +512,40 @@
 .prompt-tools {display:flex;align-items:center;justify-content:space-between;gap:.5rem;}
 .prompt-tools button {border:1px solid currentColor;border-radius:1.25rem;padding:.4rem .7rem;background:transparent;color:inherit;font:inherit;font-size: var(--size-helper);cursor:pointer;}
 @media(max-width:620px){
-  .switcher-current {display:none}
+  .editor-topbar .studio-tool-switcher {flex-basis:100%;}
+  .studio-tool-switcher summary {width:100%;flex-wrap:wrap;}
+  .studio-tool-switcher summary::after {order:1;margin-inline-start:auto;}
+  .switcher-current {order:2;flex-basis:100%;padding:.4rem 0 0;border-inline-start:0;border-block-start:1px solid var(--border);}
   .studio-tool-switcher nav {width:min(21rem,82vw);grid-template-columns:1fr;}
+}
+
+/* Fit real workflow names and translated controls without clipping their text. */
+.studio-library :is(.section-heading,.library-toolbar,.tool-card),
+.studio-editor :is(.studio-workbench,.inspector,.inspector-scroll,.studio-prompt,.room-reference,.upload-box,.studio-tool-switcher) {min-width:0;max-width:100%;}
+.studio-library .filters button,.editor-topbar :is(a,button),.inspector button {max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.45;}
+.studio-library .tool-card-copy :is(h3,p,small,span) {max-width:100%;}
+.studio-library .tool-card-copy>span {flex-wrap:wrap;}
+.editor-topbar .studio-tool-switcher {min-width:0;}
+.studio-tool-switcher summary>span {min-width:0;overflow-wrap:anywhere;}
+.studio-tool-switcher summary::after,.studio-tool-switcher .switcher-glyph {flex-shrink:0;}
+.studio-tool-switcher nav :is(section,a,span) {min-width:0;overflow-wrap:anywhere;}
+.studio-tool-switcher nav img {flex-shrink:0;}
+.studio-tool-switcher nav a {font-size:var(--size-label);line-height:1.4;}
+.studio-tool-switcher .maya-search {grid-column:1/-1;}
+.inspector :is(p,legend,summary,label,.saved-settings) {overflow-wrap:anywhere;}
+.inspector :is(select,textarea,input:not([type=checkbox]):not([type=radio])) {min-width:0;max-width:100%;}
+.inspector :is(input[type=text],input[type=search],select) {min-height:44px;}
+.inspector input[type=file] {font-size:var(--size-helper);}
+.inspector .field>label {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.35rem .65rem;}
+.inspector .field output {float:none;flex:none;margin-inline-start:auto;white-space:nowrap;}
+.inspector :is(.check,.room-check,.profile-operation) {min-width:0;align-items:flex-start;line-height:1.5;}
+.inspector :is(.check,.room-check,.profile-operation) input[type=checkbox] {flex:0 0 auto;margin-top:.15rem;}
+.inspector :is(.design-card-group,.clutter-choices,.surface-choices) :is(label,span) {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.prompt-tools {flex-wrap:wrap;}
+.prompt-tools button {flex:1 1 9rem;}
+.prompt-tools small {flex-shrink:0;white-space:nowrap;line-height:1.5;}
+.studio-canvas .canvas-heading p {font-size:clamp(.875rem,1vw,.96rem);line-height:1.6;overflow-wrap:anywhere;}
+.studio-canvas :is(.sample-caption,.selected-study) {overflow-wrap:anywhere;}
+@media(max-width:600px) {
+  .studio-library .tool-search input,.inspector :is(textarea,select,input[type=text],input[type=search]) {font-size:1rem;}
 }

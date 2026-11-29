@@ -12,6 +12,7 @@ import {
   validQuestion,
 } from "./prana";
 import { guides } from "../components/workspace-experience-data";
+import { parsePranaHistory } from "../lib/prana-conversation";
 
 function reply(data: unknown, status = 200) {
   return Response.json(data, {
@@ -40,15 +41,25 @@ export async function answerTextRequest(
     return reply({ status: "invalid" }, 400);
   }
   const { question, language } = body;
+  const history = parsePranaHistory(body.history);
   if (
-    !validQuestion(question, mode === "improve" ? 4000 : 600) ||
+    !history ||
+    (mode === "improve" && history.length > 0) ||
+    !validQuestion(
+      question,
+      mode === "improve" ? 4000 : 600,
+      history.length ? 1 : 3,
+    ) ||
     (language !== "en" && language !== "nb-NO")
   )
     return reply({ status: "invalid" }, 400);
   try {
     const production = isProduction();
     let userId: string | undefined;
-    if (production && (mode === "improve" || getSessionCookie(request.headers))) {
+    if (
+      production &&
+      (mode === "improve" || getSessionCookie(request.headers))
+    ) {
       const context = await requestContext(request);
       if (context.response) return context.response;
       userId = context.userId;
@@ -56,8 +67,18 @@ export async function answerTextRequest(
     }
     const abuse = obviousMisuse(question);
     if (production && !abuse) {
-      const client = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "shared";
-      if (!await reserveConsultation(visitorQuotaStore(), client, process.env.BETTER_AUTH_SECRET ?? "", Date.now(), userId))
+      const client =
+        request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+        "shared";
+      if (
+        !(await reserveConsultation(
+          visitorQuotaStore(),
+          client,
+          process.env.BETTER_AUTH_SECRET ?? "",
+          Date.now(),
+          userId,
+        ))
+      )
         return reply({ status: "limited" }, 429);
     }
     const result = abuse
@@ -66,6 +87,8 @@ export async function answerTextRequest(
           question: question.trim(),
           language,
           key: settings.key,
+          history,
+          signal: request.signal,
           mode: mode === "improve" ? "improve" : undefined,
           notes:
             mode === "consult"

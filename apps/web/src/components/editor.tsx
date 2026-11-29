@@ -448,7 +448,7 @@ export function Editor({
                   {enhance ? english ? "Upscale the source" : "Oppskaler kildebildet" : english ? "Guide the design with a reference" : "Bruk en stilreferanse"}
                 </label>}
                 <StudioChoices
-                  label="Prajñā"
+                  label="Model"
                   value={activePrajnaProfile(tool.id, engine, workflow) ?? ""}
                   choices={prajnaProfiles.map(profile => ({
                     value: profile.id,

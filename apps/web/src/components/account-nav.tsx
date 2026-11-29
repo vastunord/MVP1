@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { findTool } from "@vastunord/contracts/tools";
 import type { personalAllowance } from "@/server/personal-account";
 import { resultHref, stateLabel } from "./personal-workspace";
 
 export function AccountNav({ en }: { en: boolean }) {
+  const pathname = usePathname();
   const [balance, setBalance] = useState<Awaited<
     ReturnType<typeof personalAllowance>
   > | null>();
@@ -38,7 +40,10 @@ export function AccountNav({ en }: { en: boolean }) {
       className="ac-links ac-nav"
       aria-label={en ? "Personal account" : "Personlig konto"}
     >
-      <Link href="/app/credits">
+      <Link
+        href="/app/credits"
+        aria-current={pathname === "/app/credits" ? "page" : undefined}
+      >
         {balance
           ? (balance.test
               ? balance.test.available + " " + (en ? "test" : "test") + " · "
@@ -54,9 +59,19 @@ export function AccountNav({ en }: { en: boolean }) {
               ? "Wallet …"
               : "Kreditter …"}
       </Link>
-      <Link href="/app/billing">{en ? "Billing" : "Fakturering"}</Link>
+      <Link
+        href="/app/billing"
+        aria-current={pathname === "/app/billing" ? "page" : undefined}
+      >
+        {en ? "Billing" : "Fakturering"}
+      </Link>
       <Link href="/app/dashboard#updates">{en ? "Updates" : "Varsler"}</Link>
-      <Link href="/app/profile">{en ? "Profile" : "Profil"}</Link>
+      <Link
+        href="/app/profile"
+        aria-current={pathname === "/app/profile" ? "page" : undefined}
+      >
+        {en ? "Profile" : "Profil"}
+      </Link>
     </nav>
   );
 }

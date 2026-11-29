@@ -88,6 +88,7 @@ export default async function Page({
   const isProfile = path.length === 1 && path[0] === "profile";
   let personalContent;
   let profileName: string | undefined;
+  let accountIdentity: { email: string; emailVerified: boolean; hasPassword: boolean } | undefined;
   const isLibrary =
     path.length === 0 ||
     (path.length === 1 && ["library", "studio", "tools"].includes(path[0]));
@@ -149,7 +150,16 @@ export default async function Page({
       try {
         const preferences = await db.user.findUnique({
           where: { id: userId, deletionRequestedAt: null },
-          select: { name: true, preferredLocale: true, preferredTheme: true },
+          select: {
+            name: true,
+            preferredLocale: true,
+            preferredTheme: true,
+            ...(path[0] === "settings" ? {
+              email: true,
+              emailVerified: true,
+              accounts: { select: { providerId: true } },
+            } : {}),
+          },
         });
         if (!preferences) redirect(publicHref("/login" + loginIntent, locale));
         if (
@@ -164,6 +174,13 @@ export default async function Page({
         )
           theme = preferences.preferredTheme;
         profileName = preferences?.name;
+        if (path[0] === "settings" && preferences) {
+          accountIdentity = {
+            email: preferences.email,
+            emailVerified: preferences.emailVerified,
+            hasPassword: preferences.accounts.some((account) => account.providerId === "credential"),
+          };
+        }
         if (isDashboard || isProfile) {
           const details = await db
             .$transaction(
@@ -370,6 +387,9 @@ export default async function Page({
           enabled={authEnabled}
           googleLink={googleLink}
           initialName={profileName}
+          initialEmail={accountIdentity?.email}
+          emailVerified={accountIdentity?.emailVerified}
+          hasPassword={accountIdentity?.hasPassword}
         />
         <SettingsLinks locale={locale} />
         {path[1] === "notifications" || path[1] === "exports" ? (
