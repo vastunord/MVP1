@@ -7,9 +7,16 @@ import { authBaseUrl, oauthConfiguration } from "./auth-readiness";
 import { acceptanceIdentityPolicy } from "./auth-acceptance";
 
 const baseURL = authBaseUrl();
+const database = createDatabase();
 
 export const auth = betterAuth({
-  database: prismaAdapter(createDatabase(), { provider: "postgresql" }),
+  database: prismaAdapter(database, { provider: "postgresql" }),
+  databaseHooks: {
+    session: { create: { async before(session) {
+      const active = await database.user.count({ where: { id: session.userId, deletionRequestedAt: null } });
+      return active === 1 ? { data: session } : false;
+    } } },
+  },
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL,
   emailAndPassword: {

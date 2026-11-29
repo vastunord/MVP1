@@ -120,12 +120,13 @@ export function StudioShell({
   const groups = en
     ? ["Studio", "Resources", "Account"]
     : ["Studio", "Ressurser", "Konto"];
+  const catalogRoot = ["/app", "/app/", "/app/tools", "/app/studio"].includes(path);
   const active =
     destinations.find((d) => d.href === path) ??
-    (path.startsWith("/app/tools/")
+    (catalogRoot || path.startsWith("/app/tools/")
       ? destinations.find((d) => d.href === "/app/library")
       : destinations.find(
-          (d) => d.href !== "/app" && path.startsWith(d.href + "/"),
+          (d) => path.startsWith(d.href + "/"),
         ));
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -150,7 +151,7 @@ export function StudioShell({
                 .map((d) => (
                   <Link
                     key={d.href}
-                    aria-current={d.href === active?.href ? (d.href === path ? "page" : "location") : undefined}
+                    aria-current={d.href === active?.href ? (d.href === path || catalogRoot ? "page" : "location") : undefined}
                     href={d.href}
                     aria-label={translated(d.title, locale)}
                     aria-describedby={"nav-" + d.icon + "-" + d.href.split("/").pop()}
@@ -170,7 +171,7 @@ export function StudioShell({
           <span>
             {editing && <button type="button" className="vn-editor-navigation" aria-controls="studio-navigation" aria-expanded={showNavigation} onClick={() => setShowNavigation(open => !open)}>{en ? "Navigation" : "Navigasjon"}</button>}
             <Link href="/app">Studio</Link>
-            {active && active.href !== "/app" && <> / {translated(active.title, locale)}</>}
+            {active && !catalogRoot && <> / {translated(active.title, locale)}</>}
           </span>
           <button
             className="vn-search-button"

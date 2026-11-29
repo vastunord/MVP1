@@ -57,39 +57,12 @@ export function Section({
   );
 }
 
-export function FAQ({
-  items,
-  title,
-}: {
-  items: readonly (readonly [string, string])[];
-  title: string;
-}) {
-  return (
-    <Section>
-      <div className="mk-faq">
-        <div>
-          <p className="mk-label">FAQ</p>
-          <h2>{title}</h2>
-        </div>
-        <div>
-          {items.map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
-      </div>
-    </Section>
-  );
-}
-
 export function Closing({ locale, title, photo }: { locale: Locale; title: string; photo: string }) {
   return (
     <section className="mk-closing" style={{ "--closing-photo": `url("/reference/editorial/${photo}.webp")` } as CSSProperties}>
       <div className="mk-wrap">
         <h2>{title}</h2>
-        <Action href="/app/library">
+        <Action href="/app/">
           {locale === "en" ? "Open Studio" : "Åpne Studio"}
         </Action>
       </div>

@@ -8,7 +8,7 @@ import {
   jobIdPattern,
 } from "@/server/mnml";
 import { startJob, syncJob, projectJobs } from "@/server/studio-jobs";
-import { controlledRenderingAllowanceReady } from "@/lib/studio-test-access";
+import { existingRenderFunding, renderFunding } from "@/server/retail-render-budget";
 import { verifyTestRenderQuote } from "@/server/mnml-test-quote";
 
 export const runtime = "nodejs";
@@ -57,11 +57,18 @@ async function handle(request: Request, write: boolean) {
         { headers: privateHeaders },
       );
     }
-    if (!(await controlledRenderingAllowanceReady(ctx.db, ctx.userId)))
-      throw new RenderError(503, "New rendering is unavailable");
     const brief = parseRender(input);
+    // An existing reservation can be reopened after the final available slot was consumed.
+    // The dispatch claim still checks the active authorization and is one-shot.
+    const existing = await existingRenderFunding(ctx.db,ctx.userId,brief.projectId,brief.id);
+    const funding = existing ?? await renderFunding(ctx.db, ctx.userId);
+    if (!funding)
+      throw new RenderError(503, "New rendering is unavailable");
+    if(process.env.MNML_SUBMISSION_ENABLED!=="true" ||
+      (funding.source==="retail" && (process.env.BILLING_PAID_USAGE_ENABLED!=="true" || process.env.MNML_RETAIL_BUDGET_ID!==funding.id)) ||
+      (funding.source==="acceptance" && process.env.MNML_TEST_CAMPAIGN_ID!==funding.id))throw new RenderError(503,"New rendering is unavailable");
     const quoteMicrousd = await verifyTestRenderQuote(provider!.key);
-    return Response.json(await startJob(ctx.db, { ...provider!, campaignId: process.env.MNML_TEST_CAMPAIGN_ID!, quoteMicrousd }, actor, brief), {
+    return Response.json(await startJob(ctx.db, { ...provider!, fundingSource: funding.source, campaignId: funding.id, quoteMicrousd }, actor, brief), {
       status: 202,
       headers: privateHeaders,
     });

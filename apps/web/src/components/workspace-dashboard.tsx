@@ -33,7 +33,7 @@ export function Dashboard({
               ? "Explore materials, light and layout in Studio."
               : "Utforsk materialer, lys og planløsning i Studio."}
           </p>
-          <Link className="vn-hero-link" href="/app/tools/room-reimagination">
+          <Link className="vn-hero-link" href="/app/">
             {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
           </Link>
         </div>
@@ -55,7 +55,7 @@ export function Dashboard({
             ],
             [
               "tools",
-              "/app/library",
+              "/app/",
               en ? "Open Studio" : "Åpne Studio",
               en ? "Explore all 17 workflows" : "Utforsk alle 17 arbeidsflyter",
             ],
@@ -187,7 +187,7 @@ export function StudyDetail({
         <Link href="/app/projects">
           {en ? "All projects" : "Alle prosjekter"}
         </Link>
-        <Link href="/app/tools/room-reimagination">
+        <Link href="/app/">
           {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
         </Link>
       </div>

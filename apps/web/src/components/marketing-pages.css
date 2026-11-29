@@ -24,8 +24,6 @@
 .mp-backdrop img,
 .mp-hero-photo img,
 .mp-feature-row img,
-.mp-triptych img,
-.mp-variant img,
 .mp-read-image img {
   display: block;
   width: 100%;
@@ -96,21 +94,16 @@
   border-radius: 1.15rem;
 }
 .mp-cards,
-.mp-questions,
-.mp-workflow,
-.mp-triptych,
 .mp-plans,
 .mp-topics {
   display: grid;
   gap: clamp(0.8rem, 1.6vw, 1.5rem);
   margin-top: clamp(1.5rem, 3vw, 2.8rem);
 }
-.mp-cards,
-.mp-triptych {
+.mp-cards {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .mp-cards article,
-.mp-questions p,
 .mp-topics a {
   border: 1px solid color-mix(in srgb, currentColor 19%, transparent);
   padding: clamp(1.2rem, 2.5vw, 2.5rem);
@@ -120,12 +113,10 @@
   background: color-mix(in srgb, var(--surface) 65%, transparent);
 }
 .mp-cards p,
-.mp-workflow p,
 .mp-contact-paths p {
   margin: 0;
 }
-.mp-cards h3,
-.mp-workflow h3 {
+.mp-cards h3 {
   font-size: clamp(1.18rem, 2vw, 1.55rem);
   margin: 0 0 0.55rem;
 }
@@ -133,74 +124,14 @@
 .mp-topics a:hover {
   text-decoration: underline;
 }
-.mp-questions,
-.mp-workflow,
 .mp-topics {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.mp-questions p {
-  font-size: clamp(1.08rem, 1.5vw, 1.4rem);
-  font-weight: var(--weight-ui);
-  margin: 0;
-}
-.mp-workflow {
-  padding: 0;
-  list-style: none;
-}
-.mp-workflow li {
-  border-top: 2px solid var(--sage);
-  padding: 1rem 0.4rem 0.5rem 0;
-}
-.mp-workflow span {
-  display: block;
-  margin-bottom: 1.4rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.mp-triptych figure {
-  position: relative;
-  margin: 0;
-  border-radius: 1rem;
-  overflow: hidden;
-}
-.mp-triptych img {
-  aspect-ratio: 1.35;
-}
-.mp-triptych figcaption {
-  position: absolute;
-  bottom: 0.8rem;
-  left: 0.8rem;
-  background: var(--navy);
-  color: var(--on-brand);
-  border-radius: 9rem;
-  font-size: var(--size-helper);
-  padding: 0.36rem 0.8rem;
-}
-.mp-variant {
-  height: clamp(14rem, 31vw, 29rem);
-  overflow: hidden;
-  border-radius: 1rem;
-}
 .mp-link-row,
-.mp-pills,
 .mp-section-line {
   display: flex;
   flex-wrap: wrap;
   gap: 0.7rem;
-}
-.mp-pills {
-  margin-top: 1rem;
-}
-.mp-pills button {
-  padding: 0.5rem 1rem;
-  min-height: 44px;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 99rem;
-}
-.mp-pills button[aria-pressed="true"] {
-  background: var(--navy);
-  color: var(--on-brand);
 }
 .mp-plans {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -220,28 +151,7 @@
   letter-spacing: -0.025em;
   margin: 0.4rem 0 1.5rem;
 }
-.mp-status {
-  display: inline-block;
-  margin-top: 0.4rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid currentColor;
-  border-radius: 99rem;
-  font-size: 0.9rem;
-}
-.mp-table {
-  width: 100%;
-  border-spacing: 0;
-  table-layout: fixed;
-}
-.mp-table th,
-.mp-table td {
-  padding: clamp(0.6rem, 1.4vw, 1.4rem);
-  text-align: left;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-  overflow-wrap: anywhere;
-}
 .mp-search,
-.mp-contact-form label,
 .mp-section-line label {
   display: grid;
   gap: 0.4rem;
@@ -332,30 +242,10 @@
   margin-top: 0.6rem;
 }
 .mp-form-grid {
-  align-items: start;
-}
-.mp-contact-form {
-  display: grid;
-  gap: 1rem;
-  padding: clamp(1rem, 2.5vw, 2rem);
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  min-width: 0;
-}
-.mp-contact-form legend {
-  padding-inline: 0.45rem;
-  font-weight: 600;
-}
-.mp-contact-form input,
-.mp-contact-form textarea {
-  width: 100%;
-  border: 1px solid var(--border);
+  display: block;
+  max-width: 52rem;
 }
 @media (max-width: 900px) {
-  .mp-questions,
-  .mp-workflow,
   .mp-topics,
   .mp-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -381,20 +271,9 @@
   .mp-reads .mp-read:first-child {
     grid-row: auto;
   }
-  .mp-triptych,
   .mp-cards,
   .mp-plans {
     grid-template-columns: 1fr;
-  }
-  .mp-triptych figure img {
-    height: 12rem;
-  }
-  .mp-questions p,
-  .mp-workflow p {
-    font-size: 0.95rem;
-  }
-  .mp-workflow li {
-    min-width: 0;
   }
 }
 .mp-permalink {

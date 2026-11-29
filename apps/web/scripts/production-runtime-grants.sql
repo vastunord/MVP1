@@ -1,4 +1,4 @@
--- Executed as the application object owner after verifying the six migration checksums.
+-- Executed as the application object owner after verifying all migration checksums.
 -- Campaign administration and migration history are outside the web runtime.
 GRANT SELECT, INSERT, UPDATE ON "User", "Account" TO vastunord_prod_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "Session", "Verification", "RateLimit" TO vastunord_prod_runtime;

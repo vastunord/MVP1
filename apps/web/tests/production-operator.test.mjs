@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { runOperator, pinnedPassword } from "../scripts/neon-production-release.mjs";
+
+const env = { VN_NEON_OPERATOR:"apply-reviewed", APP_ENV:"production", VERCEL_ENV:"production",
+  VERCEL_PROJECT_ID:"prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0", NeonCodexAdmin:"fixture-token" };
+const project = "morning-morning-84319525", branch = "br-wild-unit-bhin6sli", endpoint = "ep-shiny-block-bhmlplzm";
+const uri = "postgresql://vastunord_prod_migrator:fixture@" + endpoint + ".c-10.eu-central-1.aws.neon.tech/neondb?sslmode=require";
+const recovery = { id:"br-royal-mode-bh8zoq0h",current_state:"ready",project_id:project,parent_id:branch,parent_lsn:"0/1C57580" };
+function api(point) {
+  return async (url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer fixture-token");
+    const path = new URL(url).pathname;
+    if (path.endsWith(project)) return Response.json({project:{id:project,region_id:"aws-eu-central-1"}});
+    if (path.endsWith(branch)) return Response.json({branch:{id:branch,name:"production",project_id:project}});
+    if (path.endsWith(recovery.id)) return Response.json({branch:point});
+    if (path.endsWith(endpoint)) return Response.json({endpoint:{id:endpoint,project_id:project,branch_id:branch,type:"read_write"}});
+    assert.equal(new URL(url).searchParams.get("role_name"),"vastunord_prod_migrator");
+    return Response.json({uri});
+  };
+}
+test("protected runner binds the existing migrator to the verified project and recovery point",async()=>{
+  const stages=[];
+  await runOperator(env,api(recovery),(mode,password)=>{assert.equal(password,"fixture");stages.push(mode)});
+  assert.deepEqual(stages,["--status","--apply","--runtime-grants","--status"]);
+  for (const change of [{parent_id:"other"},{current_state:"error"}])
+    await assert.rejects(runOperator(env,api({...recovery,...change}),()=>assert.fail("Unexpected DDL")), /Unexpected branch/);
+  await assert.rejects(runOperator(env,async()=>new Response(null,{status:403})),/project HTTP 403/);
+  for (const value of [uri.replace("migrator","runtime"),uri.replace(endpoint,endpoint+"-pooler"),uri.replace("neondb?","other?")])
+    assert.throws(()=>pinnedPassword(value));
+});

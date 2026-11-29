@@ -1,5 +1,7 @@
 # Maya 7 verification — 27 November 2026
 
+29 November V8.1 preserves the 17 editor routes and adds server-validated Prajñā profiles. [Visual and capability tests](GLASS_IDENTITY_ACCEPTANCE.md) · [Production acceptance](v8-release/V8_1_ACCEPTANCE.md)
+
 ## 28 November · Designer Studio and independent workspace release
 
 All 17 editors have reference captures. The local candidate adds bespoke forms, bounded controls, session-scoped placement and private-workspace return handling. See the [desktop comparisons](evidence/designer-parity/DESKTOP_COMPARISON.md) and [journey matrix](JOURNEY_PARITY_MATRIX.md). Provider accuracy, exact visual alignment and the Production private-render journey have separate acceptance gates.

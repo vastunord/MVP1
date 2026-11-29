@@ -10,7 +10,8 @@ import type { StudyCard } from "@/lib/visual-studies";
 import { StudyPagination, studyPageSize } from "./study-pagination";
 import { TopicChoices } from "./topic-choices";
 import { KnowledgeReturn } from "./knowledge-return";
-import { Action, Closing, FAQ, Photo, Section } from "./marketing-elements";
+import { Action, Closing, Photo, Section } from "./marketing-elements";
+import { MarketingStudies, FaqLink } from "./marketing-studies";
 import "./marketing-pages.css";
 
 type T = (nb: string, en: string) => string;
@@ -69,83 +70,6 @@ function Cards({
     </div>
   );
 }
-function Workflow({ t }: { t: T }) {
-  return (
-    <Section>
-      <h2>{t("Fra idé til valg", "From idea to decision")}</h2>
-      <ol className="mp-workflow">
-        {[
-          [
-            t("Velg rom", "Choose your space"),
-            t(
-              "Begynn med rommet og det du ønsker å beholde.",
-              "Start with the room and what you want to keep.",
-            ),
-          ],
-          [
-            t("Prøv en retning", "Explore a direction"),
-            t(
-              "Velg lys, materialer og stil i Studio.",
-              "Choose light, materials and style in Studio.",
-            ),
-          ],
-          [
-            t("Sammenlign", "Compare"),
-            t(
-              "Se etter forskjellene i alternativene.",
-              "Look for the differences between alternatives.",
-            ),
-          ],
-          [
-            t("Ta et valg", "Make a decision"),
-            t(
-              "Ta ideene med til neste samtale om rommet.",
-              "Bring your ideas into the next conversation about the room.",
-            ),
-          ],
-        ].map(([title, body], i) => (
-          <li key={title}>
-            <span>{String(i + 1).padStart(2, "0")}</span>
-            <h3>{title}</h3>
-            <p>{body}</p>
-          </li>
-        ))}
-      </ol>
-    </Section>
-  );
-}
-function Audience({ t }: { t: T }) {
-  return (
-    <Section tone="sand">
-      <h2>{t("Hvem er det for?", "Who is it for?")}</h2>
-      <Cards
-        items={[
-          {
-            title: t("Boligeiere", "Homeowners"),
-            body: t(
-              "Utforsk nye muligheter for rommene du bor i.",
-              "Explore possibilities for the spaces you live in.",
-            ),
-          },
-          {
-            title: t("Designere", "Designers"),
-            body: t(
-              "Gi en visuell retning til en samtale med kunden.",
-              "Give a client conversation a visual starting point.",
-            ),
-          },
-          {
-            title: t("Eiendomsrådgivere", "Property professionals"),
-            body: t(
-              "Vis hvordan en bolig kan innredes.",
-              "Explore how a property could be furnished.",
-            ),
-          },
-        ]}
-      />
-    </Section>
-  );
-}
 function About({ locale, t }: PageContext) {
   return (
     <>
@@ -163,44 +87,14 @@ function About({ locale, t }: PageContext) {
         photo="editorial/about-hero"
       >
         <div className="mp-link-row">
-          <Action href="/app/library">
+          <Action href="/app/">
             {t("Åpne Studio", "Open Studio")}
           </Action>
-          <Action href="#decisions" secondary>
+          <Action href="#audiences" secondary>
             {t("Se eksempler", "See examples")}
           </Action>
         </div>
       </Hero>
-      <Section id="decisions">
-        <h2>
-          {t(
-            "Designvalg skal ikke føles som et sprang i blinde.",
-            "Design shouldn’t feel like a leap of faith.",
-          )}
-        </h2>
-        <p>
-          {t(
-            "Før du velger et materiale eller flytter et møbel, melder spørsmålene seg.",
-            "Before you choose a finish or move the furniture, the questions begin.",
-          )}
-        </p>
-        <div className="mp-questions">
-          {[
-            t("Hvordan vil det se ut her?", "What would it look like here?"),
-            t("Hvilken stil passer rommet?", "Which style suits this room?"),
-            t(
-              "Hva skjer hvis vi endrer lyset?",
-              "What if we change the light?",
-            ),
-            t(
-              "Hvilket alternativ skal vi velge?",
-              "Which option should we choose?",
-            ),
-          ].map((s) => (
-            <p key={s}>{s}</p>
-          ))}
-        </div>
-      </Section>
       <Section tone="dark">
         <div className="mp-feature-row">
           <Photo name="editorial/about-study" />
@@ -222,8 +116,7 @@ function About({ locale, t }: PageContext) {
           </div>
         </div>
       </Section>
-      <Workflow t={t} />
-      <Audience t={t} />
+      <MarketingStudies group="audiences" locale={locale} />
       <Closing
         photo="about-close"
         locale={locale}
@@ -236,59 +129,6 @@ function About({ locale, t }: PageContext) {
   );
 }
 function Features({ locale, t }: PageContext) {
-  const [variant, setVariant] = useState(0);
-  const tools = [
-    [
-      t("En ny romfølelse", "Reimagine a room"),
-      "room-reimagination",
-      t(
-        "Utforsk flere innredningsretninger.",
-        "Explore different design directions.",
-      ),
-    ],
-    [
-      t("Andre møbler", "Refresh furniture"),
-      "furniture-refresh",
-      t(
-        "Studer form, plassering og proporsjoner.",
-        "Study shape, position and proportion.",
-      ),
-    ],
-    [
-      t("Nye materialer", "Refine materials"),
-      "material-refinement",
-      t("Sammenlign tekstur og farge.", "Compare textures and finishes."),
-    ],
-    [
-      t("Et annet lys", "Change the light"),
-      "lighting-reimagination",
-      t(
-        "Utforsk stemningen fra dag til kveld.",
-        "Explore the mood from day to evening.",
-      ),
-    ],
-    [
-      t("Personlig dekor", "Restyle the details"),
-      "decor-redefinition",
-      t(
-        "Se hvilken forskjell detaljene gjør.",
-        "Consider the difference details make.",
-      ),
-    ],
-    [
-      t("Møbler et tomt rom", "Stage an empty room"),
-      "virtual-home-staging",
-      t(
-        "Undersøk hvordan rommet kan brukes.",
-        "Explore how a space could be used.",
-      ),
-    ],
-  ];
-  const variants = [
-    [t("Dagslys", "Daylight"), "editorial/feature-triptych-light"],
-    [t("Kveldslys", "Evening light"), "editorial/feature-triptych-mood"],
-    [t("Salvietoner", "Sage tones"), "editorial/feature-triptych-soft"],
-  ];
   return (
     <>
       <Hero
@@ -305,10 +145,10 @@ function Features({ locale, t }: PageContext) {
         photo="editorial/feature-hero"
       >
         <div className="mp-link-row">
-          <Action href="/app/tools/room-reimagination">
+          <Action href="/app/">
             {t("Åpne Studio", "Open Studio")}
           </Action>
-          <Action href="#variations" secondary>
+          <Action href="#explore" secondary>
             {t("Se eksempler", "See examples")}
           </Action>
         </div>
@@ -332,35 +172,7 @@ function Features({ locale, t }: PageContext) {
           <Photo name="editorial/feature-materials" />
         </div>
       </Section>
-      <Section tone="dark">
-        <p className="mp-kicker">{t("Muligheter", "Possibilities")}</p>
-        <h2>
-          {t("Tre stuer. Tre retninger.", "Three living rooms. Three directions.")}
-        </h2>
-        <div className="mp-triptych">
-          {variants.map(([title, name]) => (
-            <figure key={name}>
-              <Photo name={name} />
-              <figcaption>{title}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </Section>
-      <Section>
-        <h2>
-          {t(
-            "Seks måter å utforske stuen på",
-            "Six ways to explore your living room",
-          )}
-        </h2>
-        <Cards
-          items={tools.map(([title, slug, body]) => ({
-            title,
-            body,
-            href: `/app/tools/${slug}`,
-          }))}
-        />
-      </Section>
+      <MarketingStudies group="explore" locale={locale} />
       <Section tone="sand">
         <div className="mp-feature-row">
           <Photo name="editorial/feature-application" />
@@ -380,180 +192,14 @@ function Features({ locale, t }: PageContext) {
           </div>
         </div>
       </Section>
-      <Workflow t={t} />
-      <Audience t={t} />
-      <Section id="variations">
-        <h2>{t("Sammenlign uttrykk", "Compare directions")}</h2>
-        <div className="mp-variant">
-          <Photo name="editorial/feature-variant" className={["mk-tone-daylight", "mk-tone-evening", "mk-tone-moss"][variant]} />
-        </div>
-        <div
-          className="mp-pills"
-          role="group"
-          aria-label={t("Eksempelvarianter", "Example variants")}
-        >
-          {variants.map(([label], i) => (
-            <button
-              key={label}
-              aria-pressed={i === variant}
-              onClick={() => setVariant(i)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </Section>
-      <FAQ
-        title={t("Vanlige spørsmål", "Frequently asked questions")}
-        items={[
-          [
-            t("Kan jeg prøve ulike uttrykk?", "Can I explore different looks?"),
-            t(
-              "Ja. Åpne Studio og sammenlign de tilgjengelige eksemplene.",
-              "Yes. Open Studio and compare the available examples.",
-            ),
-          ],
-          [
-            t("Kan jeg laste opp et bilde?", "Can I upload a photograph?"),
-            t(
-              "Private opplastinger er slått av i den offentlige demonstrasjonen.",
-              "Private uploads are disabled in the public demonstration.",
-            ),
-          ],
-        ]}
-      />
-      <Section tone="sand">
-        <h2>{t("Relaterte arbeidsflyter", "Related workflows")}</h2>
-        <div className="mp-link-row">
-          {tools.slice(1, 4).map(([name, slug]) => (
-            <Action key={slug} href={`/app/tools/${slug}`} secondary>
-              {name}
-            </Action>
-          ))}
-        </div>
-      </Section>
+      <MarketingStudies group="steps" locale={locale} />
+      <FaqLink locale={locale} />
       <Closing
         photo="feature-close"
         locale={locale}
         title={t(
           "Se på stuen med nye øyne.",
           "See your living room in a new light.",
-        )}
-      />
-    </>
-  );
-}
-function Pricing({ locale, t }: PageContext) {
-  return (
-    <>
-      <Hero
-        caption={t("Abonnement", "Plans")}
-        title={t(
-          "Velg tilgangen som passer deg.",
-          "Find the plan that fits your space.",
-        )}
-        body={t(
-          "Utforsk planoversikten. Denne demonstrasjonen er åpen for utprøving uten kjøp eller abonnement.",
-          "Explore the plan overview. This demonstration is open for testing without a purchase or subscription.",
-        )}
-        photo="editorial/pricing-hero"
-      >
-        <Action href="#plans">{t("Se planene", "View plans")}</Action>
-      </Hero>
-      <Section id="plans">
-        <h2>{t("Planoversikt", "Plan overview")}</h2>
-        <div className="mp-plans">
-          {["Free", "Pro"].map((name, i) => (
-            <article key={name}>
-              <p className="mp-kicker">
-                {i
-                  ? t("Utvidet tilgang", "Extended access")
-                  : t("Utforsk", "Explore")}
-              </p>
-              <h3>{name}</h3>
-              <p>
-                {i
-                  ? t(
-                      "Betalte abonnement er ikke tilgjengelige i demonstrasjonen. Fremtidige planer og vilkår er ikke avklart.",
-                      "Paid subscriptions are unavailable in this demonstration. Future plans and terms have not been confirmed.",
-                    )
-                  : t(
-                      "Bli kjent med de 17 arbeidsflytene og utforsk eksempelrom i Studio.",
-                      "Browse the 17 workflows and explore sample rooms in Studio.",
-                    )}
-              </p>
-              {i ? (
-                <span className="mp-status">
-                  {t("Abonnement utilgjengelig", "Subscriptions unavailable")}
-                </span>
-              ) : (
-                <Action href="/app/library">
-                  {t("Åpne Studio", "Open Studio")}
-                </Action>
-              )}
-            </article>
-          ))}
-        </div>
-      </Section>
-      <Section tone="sand">
-        <h2>{t("Sammenlign tilgang", "Compare access")}</h2>
-        <table className="mp-table">
-          <thead>
-            <tr>
-              <th>{t("Funksjon", "Feature")}</th>
-              <th>Free</th>
-              <th>Pro</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              [
-                "Studio",
-                t("Åpent i demo", "Demo access"),
-              ],
-              [
-                t("Generering", "Generation"),
-                t("Utilgjengelig", "Unavailable"),
-              ],
-              [
-                t("Kjøp av kreditter", "Credit purchases"),
-                t("Utilgjengelig", "Unavailable"),
-              ],
-            ].map(([name, state]) => (
-              <tr key={name}>
-                <th>{name}</th>
-                <td>{state}</td>
-                <td>{t("Uavklart", "Unconfirmed")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Section>
-      <FAQ
-        title={t("Vanlige spørsmål", "Frequently asked questions")}
-        items={[
-          [
-            t("Må jeg oppgi kortdetaljer?", "Do I need a payment card?"),
-            t(
-              "Demonstrasjonen er tilgjengelig uten betalingsinformasjon.",
-              "You can explore the demonstration without entering payment information.",
-            ),
-          ],
-          [
-            t("Kan jeg kjøpe kreditter?", "Can I buy credits?"),
-            t(
-              "Kredittkjøp og betaling er slått av.",
-              "Credit purchases and payments are disabled.",
-            ),
-          ],
-        ]}
-      />
-      <Closing
-        photo="pricing-close"
-        locale={locale}
-        title={t(
-          "Ditt neste interiørprosjekt",
-          "Your next interior project",
         )}
       />
     </>
@@ -749,8 +395,8 @@ function Contact({ locale, t }: PageContext) {
             <h2>{t("Send en melding", "Send a message")}</h2>
             <p>
               {t(
-                "Kontaktskjemaet er stengt i demonstrasjonen. Send oss gjerne en e-post, eller les guidene.",
-                "The contact form is closed in this demonstration. You can email us or browse the guides.",
+                "Send en e-post med en kort beskrivelse, eller les guidene.",
+                "Email a short description of your question or browse the guides.",
               )}
             </p>
             <p><a href={`mailto:contact@vastu.no?subject=${encodeURIComponent(paths[subject][0])}`}>contact@vastu.no</a></p>
@@ -758,52 +404,9 @@ function Contact({ locale, t }: PageContext) {
               {t("Se ressursene", "Browse resources")}
             </Action>
           </div>
-          <fieldset disabled className="mp-contact-form">
-            <legend>{t("Kontaktskjema", "Contact form")}</legend>
-            <label>
-              {t("Navn", "Name")}
-              <input type="text" />
-            </label>
-            <label>
-              {t("E-post", "Email")}
-              <input type="email" />
-            </label>
-            <label>
-              {t("Emne", "Subject")}
-              <input readOnly value={paths[subject][0]} />
-            </label>
-            <label>
-              {t("Melding", "Message")}
-              <textarea rows={4} />
-            </label>
-            <button type="button" className="button" disabled>
-              {t("Innsending utilgjengelig", "Sending unavailable")}
-            </button>
-          </fieldset>
         </div>
       </Section>
-      <FAQ
-        title={t("Raske svar", "Quick answers")}
-        items={[
-          [
-            t("Hvor finner jeg arbeidsflytene?", "Where can I find the workflows?"),
-            t(
-              "Velg «Åpne Studio» i hovedmenyen for å se alle de 17 arbeidsflytene.",
-              "Choose “Open Studio” in the main navigation to see all 17 workflows.",
-            ),
-          ],
-          [
-            t(
-              "Kan jeg sende inn prosjektbilder her?",
-              "Can I send project photos here?",
-            ),
-            t(
-              "Demonstrasjonen tar ikke imot prosjektbilder eller meldinger via skjemaet. Du kan kontakte oss på e-post.",
-              "This demonstration does not accept project photos or messages through the form. You can contact us by email.",
-            ),
-          ],
-        ]}
-      />
+      <FaqLink locale={locale} />
       <Closing
         photo="contact-close"
         locale={locale}
@@ -876,7 +479,6 @@ export function MarketingPages({
   const views: Record<string, (props: PageContext) => ReactNode> = {
     about: About,
     features: Features,
-    pricing: Pricing,
     contact: Contact,
   };
   const View = views[page];

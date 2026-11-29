@@ -11,13 +11,12 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { destinations, translated } from "@/lib/workspace-catalog";
-import { Dialog } from "./ui";
 import "./header-v7.css";
 
 export type Theme = "light" | "dark" | "system";
 type HeaderLink = { href: string; label: string };
 const schemeQuery = "(prefers-color-scheme: dark)";
-const toolEntry = "/app/tools/room-reimagination";
+const toolEntry = "/app/";
 
 function subscribeToScheme(notify: () => void) {
   const query = window.matchMedia(schemeQuery);
@@ -138,7 +137,6 @@ export function Header({
   locale,
   theme,
   workspace = false,
-  authReady = false,
   signedIn = false,
 }: {
   locale: Locale;
@@ -192,7 +190,7 @@ export function Header({
   }));
   const primaryLinks = workspace
     ? studioLinks.filter((d) =>
-        ["/app", "/app/library", "/app/renders", "/app/knowledge"].includes(
+        ["/app/dashboard", "/app/library", "/app/renders", "/app/knowledge"].includes(
           d.href,
         ),
       )
@@ -202,13 +200,13 @@ export function Header({
     : { href: publicHref("/login", locale), label: t.login };
   const compactLinks = workspace
     ? studioLinks.filter((d) => d.href !== account.href)
-    : [...marketingLinks, { href: "/app/library", label: t.open }];
+    : [...marketingLinks, { href: "/app", label: t.open }];
   function link(item: HeaderLink) {
     const active =
       path === item.href ||
       (item.href !== "/app" && path.startsWith(item.href + "/")) ||
       (item.href === "/app/library" && path.startsWith("/app/tools/")) ||
-      (item.href === "/app" && path === "/app/dashboard");
+      (item.href === "/app/library" && path === "/app");
     return (
       <Link
         key={item.href}
@@ -330,19 +328,6 @@ export function Header({
           </nav>
         </div>
       </header>
-      <div className="notice">
-        <span>{t.foundation}</span>
-        <Dialog label={t.info} close={t.close}>
-          <p>
-            {authReady
-              ? en
-                ? "Accounts and private projects are available for testing. AI generation is disabled."
-                : "Kontoer og private prosjekter er tilgjengelige for testing. AI-generering er deaktivert."
-              : t.status}
-          </p>
-          <p>{t.privacy}</p>
-        </Dialog>
-      </div>
     </>
   );
 }

@@ -23,7 +23,6 @@ if (process.env.VERCEL_ENV === "production") {
     "AUTH_ENABLED",
     "MEDIA_UPLOADS_ENABLED",
     "MEDIA_RECONCILIATION_ENABLED",
-    "PRANA_ENABLED",
     "MNML_RENDERING_ENABLED",
     "NEWSLETTER_ENABLED",
   ].some((key) => process.env[key] === "true");

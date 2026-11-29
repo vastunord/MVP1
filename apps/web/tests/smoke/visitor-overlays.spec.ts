@@ -158,7 +158,7 @@ test("existing dialogs, signup, privacy reading and Studio editing never get an 
   await page.clock.install();
   await page.goto("/en");
   await page.getByRole("button", { name: "Reject optional" }).click();
-  await page.getByRole("button", { name: "About this preview" }).click();
+  await page.getByRole("button", { name: "Cookie settings", exact: true }).click();
   await page.clock.fastForward(45_000);
   await expect(page.locator("dialog[open]")).toHaveCount(1);
   await expect(

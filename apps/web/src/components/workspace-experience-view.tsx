@@ -9,6 +9,7 @@ import { knowledgeSearch, knowledgeTopics, quickTipTopic, readKnowledgeState, ty
 import { marketingResources } from "@/lib/marketing-resources";
 import type { StudyCard } from "@/lib/visual-studies";
 import { StudyPagination, studyPageSize } from "./study-pagination";
+import { BillingAccount } from "./billing-account";
 import { TopicChoices } from "./topic-choices";
 import "./visual-study.css";
 import type { ExperienceRoute } from "./workspace-experience";
@@ -390,94 +391,6 @@ function Budget({ t, locale }: ViewProps & { locale: Locale }) {
   );
 }
 
-function AccountPreview({ t, wallet }: ViewProps & { wallet: boolean }) {
-  const [filter, setFilter] = useState(0);
-  const filters = [
-    ["Alle", "All"],
-    ["Tildelt", "Granted"],
-    ["Brukt", "Used"],
-  ] as const;
-  return (
-    <>
-      <Heading
-        title={
-          wallet
-            ? t("Kredittoversikt", "Credit wallet")
-            : t("Fakturering", "Billing")
-        }
-        description={t(
-          "Betaling og kredittbruk er slått av i demonstrasjonen.",
-          "Payments and credit usage are disabled in this demonstration.",
-        )}
-      />
-      <div className="xp-account">
-        <section className="xp-account-card">
-          <span>
-            {wallet
-              ? t("Tilgjengelig saldo", "Available balance")
-              : t("Abonnement", "Subscription")}
-          </span>
-          <h2>{t("Utilgjengelig", "Unavailable")}</h2>
-          <p>
-            {wallet
-              ? t(
-                  "Her vil du kunne følge tildeling og bruk av kreditter.",
-                  "Credit grants and usage will appear here.",
-                )
-              : t(
-                  "Abonnement og fakturaer vises her når fakturering er tilgjengelig.",
-                  "Subscriptions and invoices will appear here when billing is available.",
-                )}
-          </p>
-          <Link href={wallet ? "/app/billing" : "/app/credits"}>
-            {wallet
-              ? t("Se fakturering", "Billing overview")
-              : t("Se kredittoversikt", "View wallet")}{" "}
-            <span aria-hidden="true">→</span>
-          </Link>
-        </section>
-        <section className="xp-panel">
-          <h2>
-            {wallet
-              ? t("Kredittaktivitet", "Credit activity")
-              : t("Fakturaer", "Invoices")}
-          </h2>
-          {wallet && (
-            <div
-              className="xp-pills"
-              role="group"
-              aria-label={t("Aktivitetstype", "Activity type")}
-            >
-              {filters.map((f, i) => (
-                <button
-                  key={f[1]}
-                  type="button"
-                  onClick={() => setFilter(i)}
-                  aria-pressed={i === filter}
-                >
-                  {t(f[0], f[1])}
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="xp-empty">
-            {wallet
-              ? [
-                  t(
-                    "Ingen transaksjoner å vise.",
-                    "No transactions to display.",
-                  ),
-                  t("Ingen tildelinger å vise.", "No grants to display."),
-                  t("Ingen belastninger å vise.", "No debits to display."),
-                ][filter]
-              : t("Ingen fakturaer å vise.", "No invoices to display.")}
-          </p>
-        </section>
-      </div>
-    </>
-  );
-}
-
 export function ExperienceView({
   section,
   locale,
@@ -501,7 +414,7 @@ export function ExperienceView({
       break;
     case "billing":
     case "credits":
-      body = <AccountPreview t={t} wallet={section === "credits"} />;
+      body = <BillingAccount locale={locale} wallet={section === "credits"} />;
       break;
   }
   return <div className="xp-workspace">{body}</div>;

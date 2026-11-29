@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { settleRetailSupply } from "./retail-render-budget.ts";
 
 type ProviderStatement = {
   id: string;
@@ -31,10 +32,11 @@ export async function applyRenderStatement(
       (statement.refunded_usd != null && refund === undefined)) {
     // Preserve the accepted provider ID even if its accounting cannot yet
     // be verified. Recovery must read that same job rather than submit again.
-    await tx.testRenderAttempt.updateMany({
+    const marked=await tx.testRenderAttempt.updateMany({
       where: { id },
       data: { state: "UNCERTAIN", settledMicrousd: null },
     });
+    if(!marked.count)await settleRetailSupply(tx,id,-1,0);
     return;
   }
   const gross = Math.max(micros(job.charged) ?? -1, charge ?? -1);
@@ -44,7 +46,10 @@ export async function applyRenderStatement(
     refundedUsd: refunded / 1_000_000,
   } });
   const attempt = await tx.testRenderAttempt.findUnique({ where: { id } });
-  if (!attempt) return; // Legacy render, outside the controlled campaign.
+  if (!attempt) {
+    await settleRetailSupply(tx,id,gross,refunded);
+    return;
+  }
   const valid = gross >= 0 && gross <= attempt.reservedMicrousd && refunded <= gross;
   await tx.testRenderAttempt.update({ where: { id }, data: {
     state: valid ? (refunded > 0 ? "REFUNDED" : "SETTLED") : "UNCERTAIN",

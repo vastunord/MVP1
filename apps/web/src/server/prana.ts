@@ -15,7 +15,7 @@ export function pranaSettings(env: Environment) {
     (env.VERCEL_ENV && env.VERCEL_ENV !== stage) ||
     (stage === "preview" && env.VERCEL_ENV !== "preview") ||
     (stage === "production" &&
-      (env.VERCEL_ENV !== "production" || env.AUTH_ENABLED !== "true" ||
+      (env.VERCEL_ENV !== "production" ||
         env.PRANA_ENABLED !== "true"))
   )
     return null;
@@ -113,7 +113,8 @@ function readAnswer(value: unknown, language: PranaLanguage): Consultation {
   }).segment(answer);
   if (
     Array.from(segments).length > 3 ||
-    answer.split(/\s+/u).length > 75 ||
+    answer.split(/\s+/u).length > 65 ||
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(answer) ||
     /https?:\/\/|www\.|[<>]/iu.test(answer) ||
     obviousMisuse(answer)
   )
@@ -122,6 +123,30 @@ function readAnswer(value: unknown, language: PranaLanguage): Consultation {
 }
 
 export class GroqLimitReached extends Error {}
+
+async function readCompletion(response: Response) {
+  const limit = 32_768;
+  if (Number(response.headers.get("content-length")) > limit || !response.body)
+    throw Error("Invalid provider response");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      length += part.value.byteLength;
+      if (length > limit) {
+        await reader.cancel();
+        throw Error("Invalid provider response");
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));
+}
 
 export async function askPrana(
   input: {
@@ -185,7 +210,7 @@ export async function askPrana(
   );
   if (response.status === 429) throw new GroqLimitReached();
   if (!response.ok) throw new Error("Consultation unavailable");
-  const result = await response.json();
+  const result = await readCompletion(response);
   const choice = result?.choices?.[0];
   if (choice?.message?.refusal || choice?.finish_reason === "content_filter")
     return pranaRedirect("unsafe", input.language);

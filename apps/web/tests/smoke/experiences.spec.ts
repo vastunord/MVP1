@@ -65,6 +65,7 @@ test("sample budget and wallet work without payments", async ({ page }) => {
   await expect(firstAmount).not.toHaveText(before!);
   await page.goto("/app/billing");
   await main.getByRole("link", { name: "Se kredittoversikt" }).click();
-  await main.getByRole("button", { name: "Brukt", exact: true }).click();
-  await expect(main.getByText("Ingen belastninger å vise.")).toBeVisible();
+  await expect(main.getByRole("heading", {name:"Bruksoversikt"})).toBeVisible();
+  await expect(main.getByRole("status")).toHaveText(/Logg inn|utilgjengelige/);
+  await expect(main.getByRole("button", {name:/Vipps|Stripe/})).toHaveCount(0);
 });

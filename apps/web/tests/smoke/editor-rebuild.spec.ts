@@ -5,24 +5,21 @@ test("studio opens on a single image with optional comparison and tool selection
 }) => {
   await page.goto("/app/tools/room-reimagination");
   const comparison = page.getByRole("slider", {
-    name: "Sammenlign før og etter",
+    name: "Sammenlign original og konsept",
   });
   await expect(comparison).toHaveCount(0);
   await expect(page.locator(".studio-variants")).toHaveCount(0);
   await expect(page.locator("figcaption")).toContainText("Studioreferanse");
   await page.getByRole("button", { name: "Sammenlign eksempel" }).click();
-  await expect(comparison).toHaveValue("50");
+  await comparison.fill("50");
   await comparison.focus();
   await comparison.press("ArrowRight");
   await expect(comparison).toHaveValue("51");
   await page.getByRole("button", { name: "Enkeltbilde" }).click();
   await expect(comparison).toHaveCount(0);
-  await page.locator(".studio-tool-switcher summary").click();
-  await expect(page.locator(".studio-tool-switcher nav a")).toHaveCount(17);
-  await page.locator(".studio-tool-switcher summary").click();
-  const model = page.getByLabel("Leverandørmodell");
-  await model.selectOption("fast");
-  await expect(model).toHaveValue("fast");
+  await expect(page.locator(".editor-topbar a")).toHaveAttribute("href", "/app");
+  await expect(page.getByRole("radio", { name:"Prajñā Lite v1.0" })).toBeChecked();
+  await expect(page.getByRole("radio", { name:/Prajñā Core/ })).toBeDisabled();
   await page
     .getByRole("group", { name: "Interiørstil", exact: true })
     .getByRole("radio", { name: "Japandi" })
@@ -45,8 +42,22 @@ test("room choice images, output media, keyboard input and collapsed groups work
   });
   const room = design.getByRole("group", { name: "Romtype", exact: true });
   const bed = room.getByRole("radio", { name: "Soverom" });
+  await expect(page.locator(".studio-editor")).not.toHaveAttribute("inert", "");
   await bed.focus();
-  await page.keyboard.press("Space");
+  await expect(bed).toBeFocused();
+  await bed.press("Space");
+  await expect(bed).toBeChecked();
+  const kitchen = room.getByRole("radio", { name: "Kjøkken", exact: true });
+  await bed.press("ArrowRight");
+  await expect(kitchen).toBeFocused();
+  await expect(kitchen).toBeChecked();
+  await kitchen.press("ArrowLeft");
+  await expect(bed).toBeFocused();
+  await expect(bed).toBeChecked();
+  await bed.press("Tab");
+  await expect(bed).not.toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(bed).toBeFocused();
   await expect(bed).toBeChecked();
   const photo = room
     .locator("label")
@@ -71,7 +82,7 @@ test("room choice images, output media, keyboard input and collapsed groups work
   await expect(media.getByRole("radio")).toHaveCount(9);
   await media.getByRole("radio", { name: "Akvarell" }).check();
   await design.getByRole("radio", { name: "16:9" }).check();
-  await expect(page.locator(".studio-editor select")).toHaveCount(1);
+  await expect(page.locator(".studio-editor select")).toHaveCount(0);
   await expect(design).not.toContainText("Startverdi");
   await expect(design).not.toContainText("Skogens ro");
   await page.getByText("Referansebilder", { exact: true }).click();

@@ -1,90 +1,52 @@
-import { expect, test } from "@playwright/test";
+import { visualEvidence } from "./visual-evidence";
+import { test, expect } from "@playwright/test";
 
-for (const item of [
-  { route: "/en", name: "Compare before and after" },
-  { route: "/", name: "Sammenlign før og etter" },
-]) {
-  test(`hero comparison keyboard extremes and reduced motion: ${item.route}`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.clock.install();
-    await page.goto(item.route);
-    const stage = page.locator(".photo-hero-stage");
-    const slider = stage.getByRole("slider", { name: item.name });
-    await expect(slider).toBeVisible();
-    const scene = await stage.getAttribute("data-scene");
+for (const width of [390, 768, 1280, 1440]) {
+  test(`signature reveal is synchronized and stable at ${width}px`, async ({page}, testInfo) => {
+    const en = width === 1280 || width === 390;
+    await page.setViewportSize({width, height:900});
+    await page.emulateMedia({colorScheme: width === 768 || width === 1280 ? "dark" : "light", reducedMotion:"no-preference"});
+    await page.goto(en ? "/en" : "/");
+    const reveal = page.locator(".photo-hero .transformation-reveal");
+    const slider = reveal.getByRole("slider");
+    const original = reveal.locator(".reveal-original");
+    const concept = reveal.locator(".reveal-concept");
+    await expect(reveal.getByRole("button")).toBeEnabled();
+    await reveal.evaluate(el=>Promise.all(Array.from(el.querySelectorAll("img"),i=>i.decode())));
     await slider.focus();
     await slider.press("End");
-    await expect(slider).toHaveValue("100");
-    await expect(stage).toHaveCSS("--comparison-split", "100%");
-    await page.clock.fastForward(30000);
-    await expect(slider).toHaveValue("100");
-    await expect(stage).toHaveAttribute("data-scene", scene!);
-    await slider.press("Home");
+    const a = (await original.boundingBox())!;
+    const b = (await concept.boundingBox())!;
+    if (width>600) { expect(b.width/a.width).toBeCloseTo(2,1); expect(b.x).toBeGreaterThan(a.x+a.width); }
+    else { expect(b.y).toBeGreaterThan(a.y); }
+    for (const value of [0,25,50,75,100]) {
+      await slider.fill(String(value));
+      await expect(original).toHaveCSS("opacity",String(value/100));
+      await expect(reveal.locator(".reveal-result")).toHaveCSS("clip-path",`inset(0px ${100-value}% 0px 0px)`);
+      if (width === 1280) await visualEvidence(testInfo,"progress-"+value,await reveal.screenshot());
+    }
+    await expect(original.locator(".reveal-photo")).toHaveCSS("filter","blur(0px)");
+    const replay = reveal.getByRole("button",{name: en ? "Replay" : "Spill igjen"});
+    await replay.press("Enter");
     await expect(slider).toHaveValue("0");
-    await expect(stage).toHaveCSS("--comparison-split", "0%");
-    await slider.press("ArrowRight");
-    await expect(slider).toHaveValue("1");
+    await slider.press("End");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await visualEvidence(testInfo,"signature-"+width,await reveal.screenshot());
   });
 }
 
-test("homepage comparison remains keyboard-operable while Prana is open", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => {
-    localStorage.setItem("vn-cookie-choices", JSON.stringify({ version: 1, decidedAt: new Date().toISOString(), statistics: false, marketing: false }));
-    localStorage.setItem("vn-newsletter-display", JSON.stringify({ version: 1, state: "confirmed" }));
-  });
+test("reduced motion opens directly on a sharp pair and anonymous Studio lists all workflows", async ({page}) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/en");
-  await page.getByRole("button", { name: "Open Prana assistant", exact: true }).click();
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
-  await expect(panel).toBeVisible();
-  const slider = page.locator(".photo-hero-stage").getByRole("slider", { name: "Compare before and after" });
-  await slider.focus();
-  await slider.press("Home");
-  await slider.press("ArrowRight");
-  await expect(slider).toHaveValue("1");
-  await expect(panel).toBeVisible();
-});
-
-test("all eleven reveals advance from the original to the result, then wrap", async ({ page }) => {
-  test.setTimeout(100_000);
-  const { homeComparisons } = await import("../../src/lib/home-comparisons");
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript(() => {
-    localStorage.setItem("vn-cookie-choices", JSON.stringify({ version: 1, decidedAt: new Date().toISOString(), statistics: false, marketing: false }));
-    localStorage.setItem("vn-newsletter-display", JSON.stringify({ version: 1, state: "confirmed" }));
-  });
-  const baseline = new Date("2026-11-28T12:00:00Z");
-  await page.clock.install({ time: baseline });
-  await page.clock.pauseAt(new Date(baseline.getTime() + 1000));
-  await page.goto("/en");
-  const stage = page.locator(".photo-hero-stage");
-  const range = stage.getByRole("slider");
-  await expect(page.getByRole("button", { name: "Pause slideshow" })).toBeVisible();
-  await stage.scrollIntoViewIfNeeded();
-  for (const [i, pair] of homeComparisons.entries()) {
-    await expect(stage).toHaveAttribute("data-scene", pair.id);
-    await expect(range).toHaveValue("0");
-    await expect(stage.locator(".hero-images > img")).toHaveAttribute("src", pair.before);
-    await expect(stage.locator(".hero-after img")).toHaveAttribute("src", pair.after);
-    await expect(stage.locator(".hero-after")).toHaveCSS("clip-path", "inset(0px 100% 0px 0px)");
-    await page.clock.runFor(6600);
-    const middle = Number(await range.inputValue());
-    expect(middle).toBeGreaterThan(45);
-    expect(middle).toBeLessThan(55);
-    await page.clock.runFor(6400);
-    await expect(range).toHaveValue("100");
-    await expect(stage.locator(".hero-after")).toHaveCSS("clip-path", "inset(0px 0% 0px 0px)");
-    await page.clock.runFor(550);
-    await expect(stage).toHaveAttribute("data-scene", homeComparisons[(i + 1) % homeComparisons.length].id);
+  const reveal=page.locator(".photo-hero .transformation-reveal");
+  await expect(reveal.getByRole("slider")).toHaveCount(0);
+  await expect(reveal.locator(".reveal-original")).toHaveCSS("opacity","1");
+  await expect(reveal.locator(".reveal-result")).toHaveCSS("clip-path","none");
+  await page.locator(".photo-hero-actions a").first().click();
+  const cards=page.locator(".studio-library .tool-card");
+  await expect(cards).toHaveCount(17);
+  for (const card of await cards.all()) {
+    await expect(card.getByRole("heading",{level:3})).toBeVisible();
+    await card.locator("img").evaluate(img=>(img as HTMLImageElement).decode());
   }
-  await page.reload();
-  await expect(stage).toHaveAttribute("data-scene", homeComparisons[0].id);
-  await expect(range).toHaveValue("0");
-  await range.focus();
-  await range.press("ArrowRight");
-  await page.getByRole("button", { name: "Play slideshow" }).focus();
-  await page.clock.runFor(2000);
-  await expect(range).toHaveValue("1");
 });

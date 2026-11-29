@@ -2,6 +2,7 @@ export const publicOrigin = "https://vastunord-web.vercel.app";
 export const indexableSections = [
   "",
   "features",
+  "faq",
   "gallery",
   "about",
   "pricing",

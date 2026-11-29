@@ -1,5 +1,7 @@
 # Audit remediation tracker
 
+29 November V8.1 results supersede the prior gallery-entry, controlled-invitation and missing-role observations. [Current acceptance rows and gates](v8-release/V8_1_ACCEPTANCE.md)
+
 ## Controlled Production acceptance
 
 Email and Google onboarding have a server-enforced invitation policy and explicit verified account linking. Protected build checks evaluate each requested service separately. The migration manifest and isolated runtime-grant tests cover the private project and render paths. [Current release evidence](GO_LIVE_EXECUTION.md)

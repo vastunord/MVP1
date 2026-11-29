@@ -3,6 +3,7 @@
 # project in the archive and the operator's isolated Vastu Nord CLI session.
 [CmdletBinding()]
 param(
+    [switch] $ApplyReviewedMigrations,
     [switch] $VerifyRuntime,
     [switch] $VerifyProviders,
     [switch] $CheckPranaReplies,
@@ -16,7 +17,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($CheckPranaReplies -and !$VerifyProviders) { throw 'Synthetic Prana checks require the explicit provider verification stage.' }
-if (($EnablePrivateMedia -or $EnableGoogle -or $EnablePrana) -and !$EnableAuthentication) { throw 'These controlled services require verified-account authentication.' }
+if (($EnablePrivateMedia -or $EnableGoogle) -and !$EnableAuthentication) { throw 'These controlled services require verified-account authentication.' }
 if ($EnableRendering -and !$EnablePrivateMedia) { throw 'Rendering requires private media.' }
 if ($EnableSubmission -and (!$EnableRendering -or !$CampaignId)) { throw 'Submission requires rendering and the existing campaign ID.' }
 if ($CampaignId -and !$EnableSubmission) { throw 'Only specify a campaign for controlled submission.' }
@@ -51,6 +52,10 @@ foreach ($entry in $flags.GetEnumerator()) {
   $arguments += @('--env',$setting,'--build-env',$setting)
 }
 if ($EnableSubmission) { $arguments += @('--env',"MNML_TEST_CAMPAIGN_ID=$CampaignId",'--build-env',"MNML_TEST_CAMPAIGN_ID=$CampaignId") }
+if ($ApplyReviewedMigrations) { $arguments += @('--build-env','VN_NEON_OPERATOR=apply-reviewed') }
+# Mask the admin binding in serving Functions. Only the explicitly opted-in
+# hosted build can consume the existing project secret to run reviewed DDL.
+$arguments += @('--env','NeonCodexAdmin=')
 if ($VerifyRuntime) { $arguments += @('--env','VN_VERIFY_RELEASE=1') }
 if ($VerifyProviders) { $arguments += @('--build-env','VN_PROBE_RELEASE_PROVIDERS=1') }
 if ($CheckPranaReplies) { $arguments += @('--build-env','VN_CHECK_PRANA_REPLIES=1') }

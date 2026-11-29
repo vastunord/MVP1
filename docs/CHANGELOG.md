@@ -1,5 +1,13 @@
 # Development change log (compact)
 
+## 29 November 2026 · V8.2
+
+Repaired keyboard focus and image readiness in the interactive comparisons. Added private visitor quota enforcement, bounded retail render accounting, scheduled reconciliation, and a Production build operator for the eight reviewed migrations. The release archive includes the Studio imagery and all 17 public workflow entries.
+
+## 29 November 2026 · V8.1
+
+Added the public Studio gallery, synchronized original-to-concept reveal, bilingual 26-entry FAQ and site-wide glass surfaces. Added Google/email account lifecycle improvements, owner-scoped data export, private metering and live-mode Vipps Recurring and Stripe adapters. Visitor Prana has a durable, bounded private quota independent of account registration. [Acceptance and deployment record](v8-release/V8_1_ACCEPTANCE.md).
+
 ## 28 November · Controlled Production acceptance
 
 Promoted application `063004a` to the public alias after correcting the Production Google OAuth client and homepage action contrast. The protected staged build confirmed the MNML single-image price and balance, approved Google client, Resend sender, private Blob binding and Groq model. The migration runner is pending platform approval.

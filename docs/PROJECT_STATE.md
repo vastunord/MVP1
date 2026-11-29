@@ -1,5 +1,15 @@
 # Vastu Nord — current project handoff (living document)
 
+## 29 November 2026 · V8.2 release candidate
+
+The public Studio gallery, 26 bilingual FAQs and synchronized homepage comparison are ready for Production verification. The mobile keyboard and image-divider tests passed, including both themes. The protected operator verifies the Frankfurt Production branch and its recovery child before applying the eight reviewed migrations. Checkout and rendering have separate customer, supplier and engineering allowance checks. See [local acceptance](v8-release/V8_1_ACCEPTANCE.md) and [visual measurements](GLASS_IDENTITY_ACCEPTANCE.md) for the tested scope.
+
+## 29 November 2026 · V8.1
+
+The new Studio entry is a public gallery of all 17 workflows. The signature before/concept comparison, compact Prajñā selector, bilingual editorial pages, account controls and merchant integrations are implemented. [Acceptance and release evidence](v8-release/V8_1_ACCEPTANCE.md) · [Visual evidence](GLASS_IDENTITY_ACCEPTANCE.md) · [Payment evidence](v8-release/BILLING_ACCEPTANCE.md).
+
+Production Neon confirmed the restricted migrator already exists and the application schema is empty. The previous role-creation approval request is resolved. Seven checksummed migrations await the approved protected runner. Provider configuration, isolated tests and completed live customer actions are recorded separately.
+
 ## 28 November · Controlled account and rendering activation
 
 Vercel promoted [the public release](https://vastunord-web.vercel.app/) from `063004adab6cb724a9c991a16f5bf48551f76bdd`, deployment `dpl_73u64PMMRJcCDaVeYCm9JsEUKNdD`. Application rollback is `dpl_J7A2mFG1SnhoJoB4aUnrGVrFp8oh`. The new candidate retains the nine verified Production bindings, fixes the homepage button contrast and includes all 17 editors. Two real GroqCloud text replies passed in the preceding staged build. Production signup, uploads, private rendering and account-based Prana await the database role approval.

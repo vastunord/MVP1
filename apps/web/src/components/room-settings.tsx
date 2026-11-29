@@ -112,18 +112,16 @@ export function RoomSettings({
   tool,
   values,
   locale,
+  sourceImage,
   update,
 }: {
   tool: ToolDefinition;
   values: Values;
   locale: Locale;
+  sourceImage?: string;
   update: (values: Values) => void;
 }) {
   const controls = visibleControls(tool, values);
-  function reset(ids: string[]) {
-    update(Object.fromEntries(tool.controls.filter((c) => ids.includes(c.id) && c.defaultValue !== undefined).map((c) => [c.id, c.defaultValue!])));
-  }
-  const resetButton = (ids: string[]) => <button type="button" className="room-reset" onClick={() => reset(ids)}>{locale === "en" ? "Reset section" : "Tilbakestill seksjonen"}</button>;
   function fields(...ids: string[]) {
     return ids.map((id) => {
       const c = controls.find((item) => item.id === id);
@@ -152,6 +150,7 @@ export function RoomSettings({
       return (
         <StudioChoices
           key={id}
+          sourceImage={sourceImage}
           kind={illustrated ? id : "compact"}
           label={roomLabel(c.label, locale)}
           value={String(values[id] ?? "")}
@@ -174,13 +173,13 @@ export function RoomSettings({
     >
       <details className="room-drawer" open>
         <summary>{roomLabel("Render style", locale)}</summary>
-        <div>{fields("medium")}{resetButton(["medium"])}</div>
+        <div>{fields("medium")}</div>
       </details>
       <details className="room-drawer" open>
         <summary>
           {en ? "Room type and style" : "Romtype og interiørstil"}
         </summary>
-        <div>{fields("room", "style", "palette")}{resetButton(["room", "style", "palette"])}</div>
+        <div>{fields("room", "style", "palette")}</div>
       </details>
       <details className="room-drawer">
         <summary>{en ? "More options" : "Flere valg"} {changed.length ? `(${changed.length})` : ""}</summary>
@@ -188,7 +187,7 @@ export function RoomSettings({
       <p className="inspector-help">{changed.length ? changed.map((control) => `${roomLabel(control.label, locale)}: ${roomLabel(String(values[control.id]), locale)}`).join(" · ") : (en ? "Using tool defaults" : "Bruker standardvalg")}</p>
       <details className="room-drawer">
         <summary>{roomLabel("Camera and light", locale)}</summary>
-        <div>{fields("camera", "viewpoint", "time", "lighting")}{resetButton(["camera", "viewpoint", "time", "lighting"])}</div>
+        <div>{fields("camera", "viewpoint", "time", "lighting")}</div>
       </details>
       <details className="room-drawer">
         <summary>{roomLabel("Room details", locale)}</summary>
@@ -203,12 +202,12 @@ export function RoomSettings({
             "markings",
           )}
           <p className="inspector-help">{en ? "Child-friendly layout guides the design. A safety inspection requires an on-site assessment." : "Barnevennlig innredning gir føringer for designet. En sikkerhetsvurdering krever befaring."}</p>
-          {resetButton(["furnishing", "plants", "accessories", "floor", "safe", "people", "markings"])}
+
         </div>
       </details>
       <details className="room-drawer">
         <summary>{roomLabel("Output settings", locale)}</summary>
-        <div>{fields("ratio")}{resetButton(["ratio"])}</div>
+        <div>{fields("ratio")}</div>
       </details>
         </div>
       </details>

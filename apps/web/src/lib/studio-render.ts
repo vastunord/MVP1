@@ -92,6 +92,17 @@ export function renderMode(tool: string) {
   }
 }
 
+/** Public experience names and effective provider models are stored separately. */
+export function activePrajnaProfile(toolId: string, engine: string, workflow: unknown) {
+  return renderMode(toolId) && engine === "fast" && (workflow === "design" || workflow === "style")
+    ? "prajna-lite-v1" : undefined;
+}
+export const prajnaProfiles = [
+  { id: "prajna-lite-v1", label: "Prajñā Lite v1.0" },
+  { id: "prajna-core-v1", label: "Prajñā Core v1.0" },
+  { id: "prajna-pro-v1", label: "Prajñā Pro v1.0" },
+] as const;
+
 export interface RenderSelection {
   projectId: string;
   sourceAssetId: string;

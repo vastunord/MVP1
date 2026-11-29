@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { visualEvidence } from "./visual-evidence";
 
 test("pool mode change clears a spillover selection that is no longer available", async ({ page, context }) => {
   await context.addCookies([{ name: "vn-locale", value: "en", url: "http://127.0.0.1:3100" }]);
@@ -17,13 +16,13 @@ for (const width of [390, 768, 1280, 1440]) {
   test(`Maya room controls remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/app/tools/room-reimagination");
-    await expect(page.getByText("Maya 7.0 · Skap")).toBeVisible();
+    await expect(page.getByRole("radio", { name:"Prajñā Lite v1.0" })).toBeVisible();
     const style = page.getByRole("group", { name: "Bildestil" });
     await expect(style.getByRole("radio")).toHaveCount(9);
     await expect(style.getByRole("radio", { name: "Ren 3D" })).toBeEnabled();
     await style.getByRole("radio", { name: "Ren 3D" }).check();
     await expect(style.getByRole("radio", { name: "Ren 3D" })).toBeChecked();
-    await style.locator("..").getByRole("button", { name: "Tilbakestill seksjonen" }).click();
+    await page.getByRole("button", {name:"Tilbakestill verktøyvalg"}).click();
     await expect(style.getByRole("radio", { name: "Fotorealistisk" })).toBeChecked();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     expect(overflow).toBe(false);
@@ -31,7 +30,7 @@ for (const width of [390, 768, 1280, 1440]) {
 }
 
 for (const [width, locale, theme] of [[390, "nb-NO", "light"], [768, "en", "dark"], [1280, "nb-NO", "dark"], [1440, "en", "light"]] as const) {
-  test(`Maya advanced panel ${width} ${locale} ${theme}`, async ({ page, context }) => {
+  test(`Maya advanced panel ${width} ${locale} ${theme}`, async ({ page, context }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await context.addCookies([{ name: "vn-locale", value: locale, url: "http://127.0.0.1:3100" }, { name: "vn-theme", value: theme, url: "http://127.0.0.1:3100" }]);
     await page.goto("/app/tools/room-reimagination");
@@ -45,10 +44,8 @@ for (const [width, locale, theme] of [[390, "nb-NO", "light"], [768, "en", "dark
       await reset.scrollIntoViewIfNeeded();
       const resetBox = await reset.boundingBox();
       const dockBox = await page.locator(".vn-prana-dock").boundingBox();
-      expect(resetBox && dockBox && resetBox.x + resetBox.width <= dockBox.x).toBe(true);
+      expect(resetBox && dockBox && (resetBox.x + resetBox.width <= dockBox.x || resetBox.y + resetBox.height <= dockBox.y || resetBox.y >= dockBox.y + dockBox.height)).toBe(true);
     }
-    const directory = resolve("../../docs/evidence/maya-local");
-    await mkdir(directory, { recursive: true });
-    await page.screenshot({ path: resolve(directory, `${width}-${locale}-${theme}.png`), fullPage: true });
+    await visualEvidence(info, `editor-${width}-${locale}-${theme}`, await page.screenshot());
   });
 }

@@ -69,7 +69,7 @@ export const translated = (pair: readonly [string, string], locale: Locale) =>
   pair[locale === "en" ? 1 : 0];
 
 export const destinations = [
-  { group: 0, href: "/app", description: ["Gjenåpne arbeid og studier.", "Return to recent work and studies."], title: ["Oversikt", "Overview"], icon: "grid" },
+  { group: 0, href: "/app/dashboard", description: ["Gjenåpne arbeid og studier.", "Return to recent work and studies."], title: ["Oversikt", "Overview"], icon: "grid" },
   {
     group: 0,
     href: "/app/projects", description: ["Samle rom og bilder i prosjekter.", "Organize rooms and photos by project."],

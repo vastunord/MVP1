@@ -78,6 +78,7 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
   deletionRequestedAt DateTime?
+  billingAgreements BillingAgreement[]
   sessions Session[]
   accounts Account[]
   memberships Membership[]
@@ -233,6 +234,8 @@ model AssetVersion {
 }
 
 model RenderJob {
+  retailAttempt RetailSupplierAttempt?
+  paidReservation PaidRenderReservation?
   id String @id @default(cuid())
   workspaceId String
   projectId String
@@ -342,4 +345,79 @@ model AuditEvent {
   metadata Json?
   workspace Workspace @relation(fields: [workspaceId], references: [id])
   @@index([workspaceId, occurredAt])
+}
+
+model BillingAgreement {
+  id String @id
+  userId String
+  provider String
+  merchantId String
+  planSnapshot Json
+  state String @default("PENDING")
+  checkoutId String?
+  agreementRef String?
+  providerCustomerId String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  charges BillingCharge[]
+  @@unique([provider, merchantId, agreementRef])
+}
+
+model BillingCharge {
+  id String @id
+  agreementId String
+  providerRef String?
+  receiptUrl String?
+  amount Int
+  currency String
+  periodStart DateTime @db.Timestamptz(3)
+  periodEnd DateTime @db.Timestamptz(3)
+  includedUnits Int
+  state String @default("PENDING")
+  capturedAmount Int @default(0)
+  refundedAmount Int @default(0)
+  agreement BillingAgreement @relation(fields: [agreementId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reservations PaidRenderReservation[]
+  @@unique([agreementId, providerRef])
+  @@unique([agreementId, periodStart])
+}
+
+model BillingWebhook {
+  provider String
+  merchantId String
+  eventId String
+  processedAt DateTime @default(now()) @db.Timestamptz(3)
+  @@id([provider, merchantId, eventId])
+}
+
+model PaidRenderReservation {
+  jobId String @id
+  chargeId String
+  model String
+  reservedAt DateTime @default(now()) @db.Timestamptz(3)
+  job RenderJob @relation(fields: [jobId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  charge BillingCharge @relation(fields: [chargeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([chargeId], map: "PaidRenderReservation_charge")
+}
+
+model RetailSupplierBudget {
+  id String @id
+  active Boolean @default(false)
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  maxAttempts Int
+  maxMicrousd BigInt
+  maxUnitMicrousd Int
+  attempts RetailSupplierAttempt[]
+}
+
+model RetailSupplierAttempt {
+  jobId String @id
+  budgetId String
+  reservedMicrousd Int
+  state String @default("RESERVED")
+  settledMicrousd Int?
+  job RenderJob @relation(fields: [jobId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  budget RetailSupplierBudget @relation(fields: [budgetId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([budgetId], map: "RetailSupplierAttempt_budget")
 }

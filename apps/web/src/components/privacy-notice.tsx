@@ -11,8 +11,8 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       <h1>{privacyTitle(locale)}</h1>
       <p>
         {t(
-          "Slik behandler Vastu Nord opplysninger når du besøker denne demonstrasjonen.",
-          "Here is how Vastu Nord handles information when you visit this demonstration.",
+          "Slik behandler Vastu Nord opplysninger når du bruker nettstedet.",
+          "Here is how Vastu Nord handles information when you use this website.",
         )}
       </p>
       <section>
@@ -34,8 +34,8 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
         <h2>{t("Statistikk og markedsføring", "Statistics and marketing")}</h2>
         <p>
           {t(
-            "Begge kategoriene er av inntil du selv velger dem. Demonstrasjonen bruker ingen valgfrie analyseverktøy, sporingspiksler eller annonseskript. Du har tilgang til de samme sidene uansett hva du velger.",
-            "Both categories start off until you choose them. This demo uses no optional analytics tools, tracking pixels or advertising scripts. You can browse the same pages with either choice.",
+            "Begge kategoriene er av inntil du selv velger dem. Nettstedet bruker ingen valgfrie analyseverktøy, sporingspiksler eller annonseskript. Du har tilgang til de samme sidene uansett hva du velger.",
+            "Both categories start off until you choose them. The site uses no optional analytics tools, tracking pixels or advertising scripts. You can browse the same pages with either choice.",
           )}
         </p>
       </section>
@@ -43,13 +43,14 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
         <h2>{t("Levering av nettsiden", "Delivering the site")}</h2>
         <p>
           {t(
-            "Vercel leverer sidene, bildene og skrifttypen Inter fra nettstedet vårt. Ved slike forespørsler mottar Vercel tekniske opplysninger, blant annet IP-adressen din.",
-            "Vercel delivers the pages, images and Inter font from our website. Vercel receives technical information, including your IP address, when serving these requests.",
+            "Vercel leverer sidene, bildene og skrifttypene fra nettstedet vårt. Ved slike forespørsler mottar Vercel tekniske opplysninger, blant annet IP-adressen din.",
+            "Vercel delivers the pages, images and fonts from our website. Vercel receives technical information, including your IP address, when serving these requests.",
           )}
         </p>
       </section>
       <section>
         <h2>Prana</h2>
+        <p>{t("Prana og forbedring av tekst deler time- og døgnkvoter. Vi bruker kortvarige, nøkkelbaserte koder for nettverksadresse og innlogget konto i et privat lager. Kvoteposten inneholder verken rå adresser eller samtaletekst, og neste aktive UTC-døgn erstatter det forrige.", "Prana and brief improvement share hourly and daily limits. We use short-lived keyed codes for the network address and signed-in account in private storage. The quota record contains neither raw addresses nor conversation text. The next active UTC day replaces the previous one.")}</p>
         <p>{t("Når du ber om et direktesvar, sendes spørsmålet til Groq for å lage svaret. Unngå adresser og andre personopplysninger. Spørsmål og svar vises midlertidig i appen. Vastu Nord lagrer ingen samtalehistorikk i appdatabasen. Groq håndterer trafikkgrenser og beskriver sin egen databehandling her.", "When you request a live answer, your question goes to Groq to generate a response. Leave out addresses and other personal details. The app displays the exchange temporarily. Vastu Nord does not save a conversation history in its database. Groq manages service limits and describes its own data handling here.")} <a href="https://console.groq.com/docs/your-data">{t("Groqs databehandling", "Groq’s data policy")}</a></p>
       </section>
       <section>

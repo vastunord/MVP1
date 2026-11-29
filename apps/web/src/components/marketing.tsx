@@ -12,10 +12,13 @@ import { readServerConfig } from "@/server/config";
 import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { Gallery } from "./workspace-gallery";
 import { journalOrigin } from "@/server/journal";
+import { MarketingFaq } from "./marketing-faq";
+import { MarketingPricing, publicOffer } from "./marketing-pricing";
 import "./marketing-v5.css";
 
 export const publicPages = [
   "features",
+  "faq",
   "gallery",
   "about",
   "pricing",
@@ -45,6 +48,10 @@ export function Marketing({
     <main id="main" className="mk-site">
       {page === "gallery" ? (
         <div className="mk-wrap vn-public-gallery"><Gallery locale={locale} publicCollection /></div>
+      ) : page === "faq" ? (
+        <MarketingFaq locale={locale} checkoutReady={Boolean(publicOffer())}/>
+      ) : page === "pricing" ? (
+        <MarketingPricing locale={locale}/>
       ) : page === "privacy" ? (
         <PrivacyNotice locale={locale} newsletterEnabled={newsletterAvailable()} />
       ) : page === "terms" ? (
@@ -74,7 +81,7 @@ export function Footer({ locale }: { locale: Locale }) {
       locale === "en" ? "Solutions" : "Løsninger",
       [
         [t.features, publicHref("/features", locale)],
-        [t.open, "/app/library"],
+        [t.open, "/app/"],
       ],
     ],
     [
@@ -90,6 +97,7 @@ export function Footer({ locale }: { locale: Locale }) {
         [t.about, publicHref("/about", locale)],
         [t.resources, publicHref("/resources", locale)],
         [t.contact, publicHref("/contact", locale)],
+        [t.faq, publicHref("/faq", locale)],
       ],
     ],
   ] as const;
@@ -123,7 +131,7 @@ export function Footer({ locale }: { locale: Locale }) {
           <Link href={publicHref("/privacy", locale)}>{locale === "en" ? "Privacy and cookies" : "Personvern og informasjonskapsler"}</Link>
           <CookieSettingsButton locale={locale} />
         </div>
-        <small>{t.foundation}. {locale === "en"
+        <small>{locale === "en"
           ? "Images and AI suggestions illustrate design ideas. Verify dimensions, costs and safety with a qualified professional."
           : "Bilder og AI-forslag illustrerer designideer. Avklar mål, kostnader og sikkerhet med fagfolk."}</small>
       </div>

@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import { isPreviewDatabase } from "./preview-target.ts";
 import { isProductionDatabase } from "./production-target.ts";
 
@@ -6,12 +5,12 @@ export type OAuthProvider = "google" | "github" | "apple";
 type Environment = Record<string, string | undefined>;
 export const productionAuthOrigin = "https://vastunord-web.vercel.app";
 export const productionGoogleClientId = "745141072579-kh9ba73n80se22h308bgsn8bs1dlbt2d.apps.googleusercontent.com";
-export function controlledAcceptance(env: Environment = process.env) {
+export function isProduction(env: Environment = process.env) {
   return env.APP_ENV === "production" || env.VERCEL_ENV === "production";
 }
 
 export function acceptanceEmailAllowed(email: unknown, env: Environment = process.env) {
-  return !controlledAcceptance(env) ||
+  return env.AUTH_ACCESS_MODE !== "invitation" ||
     (typeof email === "string" && email.trim().toLowerCase() === "contact@vastu.no");
 }
 export type AuthReadiness = {
@@ -34,7 +33,7 @@ export function authBaseUrl(
   }
   try {
     const url = new URL(env.BETTER_AUTH_URL ?? "");
-    if (controlledAcceptance(env) && url.origin !== productionAuthOrigin) return undefined;
+    if (isProduction(env) && url.origin !== productionAuthOrigin) return undefined;
     const localHttp =
       env.APP_ENV !== "production" &&
       env.VERCEL_ENV !== "production" &&
@@ -67,105 +66,15 @@ export function isTrustedMutationOrigin(
   }
 }
 
-const appleOrigin = "https://appleid.apple.com";
-
-function usableAppleSecret(token: string, clientId: string, now: number) {
-  // Apple authenticates this signed client credential at exchange. Check its
-  // configuration and expiry locally before presenting the sign-in option.
-  if (token.length > 8192) return false;
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3 || !parts.every((part) => /^[\w-]+$/.test(part)))
-      return false;
-    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString());
-    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());
-    return (
-      header.alg === "ES256" &&
-      Boolean(header.kid) &&
-      Buffer.from(parts[2], "base64url").length === 64 &&
-      Boolean(claims.iss) &&
-      claims.sub === clientId &&
-      claims.aud === appleOrigin &&
-      Number.isSafeInteger(claims.iat) &&
-      Number.isSafeInteger(claims.exp) &&
-      claims.iat <= now &&
-      claims.exp > now &&
-      claims.exp - claims.iat <= 15_777_000
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function oauthConfiguration(
-  env: Environment,
-  now = Math.floor(Date.now() / 1000),
-) {
-  const baseURL = authBaseUrl(env);
-  const providers: Partial<
-    Record<
-      OAuthProvider,
-      { clientId: string; clientSecret: string; requireEmailVerification: true }
-    >
-  > = {};
-  for (const provider of ["google", "github", "apple"] as const) {
-    if (controlledAcceptance(env) && provider !== "google") continue;
-    const prefix = provider.toUpperCase();
-    const clientId = env[prefix + "_CLIENT_ID"]?.trim();
-    const clientSecret = (env[prefix + "_CLIENT_SECRET"] || (provider === "google" ? env.GoogleOauth : undefined))?.trim();
-    if (controlledAcceptance(env) && clientId !== productionGoogleClientId) continue;
-    if (
-      env[prefix + "_OAUTH_ENABLED"] !== "true" ||
-      !clientId ||
-      !clientSecret ||
-      !baseURL
-    )
-      continue;
-    if (provider === "apple") {
-      if (!URL.canParse(baseURL)) continue;
-      const url = new URL(baseURL);
-      if (
-        url.protocol !== "https:" ||
-        !url.hostname.includes(".") ||
-        url.hostname.endsWith(".localhost") ||
-        isIP(url.hostname) ||
-        !usableAppleSecret(clientSecret, clientId, now)
-      )
-        continue;
-    }
-    providers[provider] = {
-      clientId,
-      clientSecret,
-      requireEmailVerification: true,
-    };
-  }
+export function oauthConfiguration(env: Environment) {
+  const origin = authBaseUrl(env);
+  const clientId = env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = (env.GOOGLE_CLIENT_SECRET || env.GoogleOauth)?.trim();
+  const ready = env.GOOGLE_OAUTH_ENABLED === "true" && origin && clientId && clientSecret
+    && (!isProduction(env) || clientId === productionGoogleClientId);
   return {
-    socialProviders: providers,
-    // Apple's form_post callback crosses sites. Keep the ordinary session cookie Lax.
-    advanced: providers.apple
-      ? {
-          cookies: {
-            state: {
-              attributes: {
-                httpOnly: true,
-                secure: true,
-                sameSite: "none" as const,
-              },
-            },
-          },
-        }
-      : undefined,
-    trustedOrigins: async (request?: Request) => {
-      const origins = baseURL ? [baseURL] : [];
-      if (
-        providers.apple &&
-        request?.method === "POST" &&
-        new URL(request.url).origin === baseURL &&
-        new URL(request.url).pathname === "/api/auth/callback/apple"
-      )
-        origins.push(appleOrigin);
-      return origins;
-    },
+    socialProviders: ready ? { google: { clientId, clientSecret, requireEmailVerification: true as const } } : {},
+    trustedOrigins: async () => origin ? [origin] : [],
   };
 }
 
@@ -180,7 +89,7 @@ export function authReadiness(
   )
     missing.push("AUTH_ENABLED");
   if (!env.DATABASE_URL) missing.push("DATABASE_URL");
-  else if (controlledAcceptance(env) && !isProductionDatabase(env.DATABASE_URL))
+  else if (isProduction(env) && !isProductionDatabase(env.DATABASE_URL))
     missing.push("Production DATABASE_URL");
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32)
     missing.push("BETTER_AUTH_SECRET");

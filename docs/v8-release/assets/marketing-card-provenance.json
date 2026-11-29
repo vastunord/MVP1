@@ -1,0 +1,325 @@
+[
+  {
+    "key": "homeowners",
+    "src": "/media/editorial-v8/homeowners.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "239fac74e3b77503aad331d981cda81d063224d80068ee2513a3a162aeecd811",
+    "sourceTile": 1,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/about#audiences",
+    "operation": "homeowners",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "En boligeier prøver plasseringen av et teppe i stuen.",
+      "en": "A homeowner adjusts a rug in a living room."
+    }
+  },
+  {
+    "key": "designers",
+    "src": "/media/editorial-v8/designers.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "239fac74e3b77503aad331d981cda81d063224d80068ee2513a3a162aeecd811",
+    "sourceTile": 2,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/about#audiences",
+    "operation": "designers",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "En interiørdesigner sammenligner treprøver med en romvisualisering.",
+      "en": "An interior designer compares timber samples with a room visualisation."
+    }
+  },
+  {
+    "key": "property-professionals",
+    "src": "/media/editorial-v8/property-professionals.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "239fac74e3b77503aad331d981cda81d063224d80068ee2513a3a162aeecd811",
+    "sourceTile": 3,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/about#audiences",
+    "operation": "property-professionals",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "En eiendomsrådgiver viser en møblert romstudie på skjerm.",
+      "en": "A property professional presents a staged-room study on a tablet."
+    }
+  },
+  {
+    "key": "choose-space",
+    "src": "/media/editorial-v8/choose-space.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "239fac74e3b77503aad331d981cda81d063224d80068ee2513a3a162aeecd811",
+    "sourceTile": 4,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#steps",
+    "operation": "choose-space",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Hender velger et romfoto blant flere bilder på bordet.",
+      "en": "Hands choosing a room photograph from several on a table."
+    }
+  },
+  {
+    "key": "explore-direction",
+    "src": "/media/editorial-v8/explore-direction.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "239fac74e3b77503aad331d981cda81d063224d80068ee2513a3a162aeecd811",
+    "sourceTile": 5,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#steps",
+    "operation": "explore-direction",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Stoffprøver i grønt og sandfarger i en møblert stue.",
+      "en": "Green and sand-coloured swatches in a furnished sitting room."
+    }
+  },
+  {
+    "key": "make-decision",
+    "src": "/media/editorial-v8/make-decision.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "239fac74e3b77503aad331d981cda81d063224d80068ee2513a3a162aeecd811",
+    "sourceTile": 6,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#steps",
+    "operation": "make-decision",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "En person vurderer en utskrift ved siden av treprøver.",
+      "en": "A person studies a printed concept alongside timber samples."
+    }
+  },
+  {
+    "key": "reimagine-room",
+    "src": "/media/editorial-v8/reimagine-room.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "2a36068e0eb939841643946aae232fdc423544ae828413584dc17a197d99539c",
+    "sourceTile": 1,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#explore",
+    "operation": "room-reimagination",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "En lys stue med avrundet sofa, lenestol og salongbord.",
+      "en": "Pale sculptural seating and a round coffee table in a sunlit living room."
+    }
+  },
+  {
+    "key": "refresh-furniture",
+    "src": "/media/editorial-v8/refresh-furniture.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "2a36068e0eb939841643946aae232fdc423544ae828413584dc17a197d99539c",
+    "sourceTile": 2,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#explore",
+    "operation": "furniture-refresh",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Okerfarget sofa og lenestol ved et stort vindu.",
+      "en": "An ochre sofa and matching armchair beside a tall window."
+    }
+  },
+  {
+    "key": "refine-materials",
+    "src": "/media/editorial-v8/refine-materials.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "2a36068e0eb939841643946aae232fdc423544ae828413584dc17a197d99539c",
+    "sourceTile": 3,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#explore",
+    "operation": "material-refinement",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Detalj av eikegulv, spilefront og pusset vegg.",
+      "en": "Oak flooring, fluted joinery and a plastered wall."
+    }
+  },
+  {
+    "key": "change-light",
+    "src": "/media/editorial-v8/change-light.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "2a36068e0eb939841643946aae232fdc423544ae828413584dc17a197d99539c",
+    "sourceTile": 4,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#explore",
+    "operation": "lighting-reimagination",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Leselampe og varme vegglamper i en stue ved skumring.",
+      "en": "A reading lamp and warm wall lights in a lounge at dusk."
+    }
+  },
+  {
+    "key": "restyle-details",
+    "src": "/media/editorial-v8/restyle-details.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "2a36068e0eb939841643946aae232fdc423544ae828413584dc17a197d99539c",
+    "sourceTile": 5,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#explore",
+    "operation": "decor-redefinition",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "En hylle med keramikk og tekstiler under et abstrakt kunstverk.",
+      "en": "Ceramics and folded fabric on a shelf beneath abstract art."
+    }
+  },
+  {
+    "key": "stage-room",
+    "src": "/media/editorial-v8/stage-room.webp",
+    "width": 623,
+    "height": 414,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "2a36068e0eb939841643946aae232fdc423544ae828413584dc17a197d99539c",
+    "sourceTile": 6,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#explore",
+    "operation": "virtual-home-staging",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Lys leilighet innredet med sofa, stol og et lavt trebord.",
+      "en": "A bright apartment staged with a sofa, chair and low timber table."
+    }
+  },
+  {
+    "key": "look-here",
+    "src": "/media/editorial-v8/look-here.webp",
+    "width": 1118,
+    "height": 276,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "c32e8e66ced8eb08de110f8707ed2f4d9e8a895fa4de6934c20b66c875385f15",
+    "sourceTile": 1,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/#questions",
+    "operation": "room-reimagination",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Et loftsrom vist tomt og møblert fra samme vinkel.",
+      "en": "An attic room shown empty and furnished from the same angle."
+    }
+  },
+  {
+    "key": "room-style",
+    "src": "/media/editorial-v8/room-style.webp",
+    "width": 1118,
+    "height": 277,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "c32e8e66ced8eb08de110f8707ed2f4d9e8a895fa4de6934c20b66c875385f15",
+    "sourceTile": 2,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/#questions",
+    "operation": "decor-redefinition",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "To stilretninger i samme stue, fra lyse tekstiler til mørkt tre.",
+      "en": "Two styles in the same room, from pale upholstery to dark timber."
+    }
+  },
+  {
+    "key": "light-change",
+    "src": "/media/editorial-v8/light-change.webp",
+    "width": 1118,
+    "height": 276,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "c32e8e66ced8eb08de110f8707ed2f4d9e8a895fa4de6934c20b66c875385f15",
+    "sourceTile": 3,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/#questions",
+    "operation": "lighting-reimagination",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Samme sofakrok i dagslys og med lamper etter solnedgang.",
+      "en": "The same sofa in daylight and lamplight after sunset."
+    }
+  },
+  {
+    "key": "choose-option",
+    "src": "/media/editorial-v8/choose-option.webp",
+    "width": 1118,
+    "height": 277,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "c32e8e66ced8eb08de110f8707ed2f4d9e8a895fa4de6934c20b66c875385f15",
+    "sourceTile": 4,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/#questions",
+    "operation": "furniture-refresh",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "To møbleringer med stoler eller sofa foran samme peis.",
+      "en": "Two seating arrangements with chairs or a sofa around the same fireplace."
+    }
+  },
+  {
+    "key": "compare",
+    "src": "/media/editorial-v8/compare.webp",
+    "width": 1118,
+    "height": 276,
+    "origin": "Original editorial AI concept generated for Vastu Nord by built-in ImageGen, 2026-11-29",
+    "masterSha256": "c32e8e66ced8eb08de110f8707ed2f4d9e8a895fa4de6934c20b66c875385f15",
+    "sourceTile": 5,
+    "focalPoint": "center",
+    "verification": "Visually inspected against the semantic brief. AI illustration; no depiction of actual customers or finished work.",
+    "placement": "/features#steps",
+    "operation": "compare",
+    "rights": "Owner-authorized original editorial illustration",
+    "aiExample": true,
+    "alt": {
+      "nb": "Samme rom uten møbler og med blå sofa.",
+      "en": "The same room empty and staged with a blue sofa."
+    }
+  }
+]

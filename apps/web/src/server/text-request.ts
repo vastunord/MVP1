@@ -1,5 +1,8 @@
-import { controlledAcceptance, isTrustedMutationOrigin } from "./auth-readiness";
+import { getSessionCookie } from "better-auth/cookies";
+import { isProduction, isTrustedMutationOrigin } from "./auth-readiness";
 import { requestBody, requestContext } from "./request-auth";
+import { reserveConsultation } from "./prana-quota";
+import { visitorQuotaStore } from "./prana-quota-blob";
 import {
   askPrana,
   GroqLimitReached,
@@ -43,11 +46,21 @@ export async function answerTextRequest(
   )
     return reply({ status: "invalid" }, 400);
   try {
-    if (controlledAcceptance()) {
+    const production = isProduction();
+    let userId: string | undefined;
+    if (production && (mode === "improve" || getSessionCookie(request.headers))) {
       const context = await requestContext(request);
       if (context.response) return context.response;
+      userId = context.userId;
+      await context.db.$disconnect();
     }
-    const result = obviousMisuse(question)
+    const abuse = obviousMisuse(question);
+    if (production && !abuse) {
+      const client = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "shared";
+      if (!await reserveConsultation(visitorQuotaStore(), client, process.env.BETTER_AUTH_SECRET ?? "", Date.now(), userId))
+        return reply({ status: "limited" }, 429);
+    }
+    const result = abuse
       ? pranaRedirect("abuse", language)
       : await askPrana({
           question: question.trim(),

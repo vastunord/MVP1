@@ -12,6 +12,8 @@ const manifest = {
   "20261122_studio_mnml": "c1fe3ae758eefcf1e9b50f9b269be1e99ee1df2be8e8da22b8b8b1e4b5b0c0e1",
   "20261127_maya_submission_settings": "5825ab4799f85af62d58d8129e13b930cf753dd3527197a24c3a13926a0e7708",
   "20261128_controlled_render_campaign": "039120e84b647352504cabe8e7c0bfc994c2cacffb28a0b16a8ab78e5d7237bc",
+  "20261129_live_billing_usage": "ff24bd7dfd2e7a925c0a3d838aae9dac435eb6251cda1ee089018c76420703cb",
+  "20261129_retail_supplier_budget": "ac888e5ed001a3601ca91342356c72292c9a8df8ab3f0d75dbc556bb7fb6ba21",
 };
 const role = "vastunord_prod_migrator";
 const host = "ep-shiny-block-bhmlplzm.c-10.eu-central-1.aws.neon.tech";
@@ -29,7 +31,7 @@ try {
   const mode = process.argv[2];
   if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester"].includes(mode)) throw Error();
   if (mode === "--check-manifest") {
-    console.log("Verified all six reviewed migration files.");
+    console.log("Verified reviewed migration files:", names.length);
   } else {
     stage = "pinned connection";
     let input = "";
@@ -50,6 +52,11 @@ try {
       AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname=current_user AND rolcanlogin
       AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) AS ok`,[role]);
     if (!identity.ok) throw Error();
+    stage = "schema ownership";
+    const foreign = await client.query(`SELECT 1 FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
+      WHERE n.nspname='public' AND c.relkind IN ('r','p','v','S') AND c.relowner<>current_user::regrole
+      AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.classid='pg_class'::regclass AND d.objid=c.oid AND d.deptype='e') LIMIT 1`);
+    if (foreign.rowCount) throw Error();
     if (!(await client.query("SELECT pg_try_advisory_lock(72282611) AS locked")).rows[0].locked) throw Error();
     stage = "history";
     async function history() {
@@ -65,6 +72,16 @@ try {
     }
     const applied = await history();
     console.log("Verified Production identity and reviewed migration history:", applied);
+    if (applied === names.length && mode === "--status") {
+      const {rows:[inventory]} = await client.query(`SELECT
+        (SELECT count(*)::int FROM pg_tables WHERE schemaname='public') AS tables,
+        (SELECT count(*)::int FROM pg_indexes WHERE schemaname='public') AS indexes,
+        (SELECT count(*)::int FROM pg_constraint WHERE connamespace='public'::regnamespace AND contype='f') AS foreign_keys,
+        (SELECT count(*)::int FROM "TestRenderAttempt") AS engineering_attempts,
+        (SELECT count(*)::int FROM "TestRenderAttempt" WHERE state IN ('RESERVED','UNCERTAIN')) AS held_attempts,
+        (SELECT count(*)::int FROM "User" WHERE email='contact@vastu.no' AND "emailVerified" AND "deletionRequestedAt" IS NULL) AS verified_engineering_tester`);
+      console.log("Production catalogue and engineering ledger:", inventory);
+    }
     if (mode === "--enroll-tester") {
       stage = "controlled enrollment";
       if (applied !== names.length) throw Error();
@@ -82,6 +99,8 @@ try {
       await client.query("BEGIN");
       await client.query("SET LOCAL search_path TO public, pg_catalog");
       await client.query(await readFile(new URL("./production-runtime-grants.sql",import.meta.url),"utf8"));
+      await client.query(await readFile(new URL("./production-billing-grants.sql",import.meta.url),"utf8"));
+      await client.query(await readFile(new URL("./production-retail-grants.sql",import.meta.url),"utf8"));
       await client.query("COMMIT");
       console.log("Applied reviewed runtime table and column grants.");
     }
@@ -93,7 +112,7 @@ try {
       const prisma = fileURLToPath(new URL("../node_modules/prisma/build/index.js",import.meta.url));
       const result = spawnSync(process.execPath,[prisma,"migrate","deploy"],{cwd:fileURLToPath(new URL("../",import.meta.url)),env:{...process.env,DIRECT_DATABASE_URL:url.href},stdio:"ignore",timeout:120000});
       if (result.status !== 0 || await history() !== names.length) throw Error();
-      console.log("Verified six completed Production migration checksums.");
+      console.log("Verified completed Production migration checksums:", names.length);
     }
   }
 } catch (error) {

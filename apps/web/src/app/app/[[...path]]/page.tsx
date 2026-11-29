@@ -24,13 +24,13 @@ import { savedLocale } from "@/lib/locale-server";
 import { publicHref } from "@/lib/i18n";
 import { findTool } from "@vastunord/contracts/tools";
 
-import { authReadiness, controlledAcceptance, verifiedSessionUserId } from "@/server/auth-readiness";
+import { authReadiness, verifiedSessionUserId } from "@/server/auth-readiness";
 import { createDatabase } from "@/server/db";
 import { ProjectsScreen, AccountScreen } from "@/components/project-screens";
 import { readServerConfig } from "@/server/config";
 import { studioPageTitle } from "@/lib/studio-metadata";
 import { studioAuthQuery } from "@/lib/studio-return";
-import { controlledRenderingAllowanceReady } from "@/lib/studio-test-access";
+import { renderFunding } from "@/server/retail-render-budget";
 export async function generateMetadata({ params }: { params: Promise<{ path?: string[] }> }) {
   return { title: studioPageTitle((await params).path ?? [], await savedLocale(), destinations, findTool) };
 }
@@ -51,8 +51,8 @@ export default async function Page({
   const theme = pref === "light" || pref === "dark" ? pref : "system";
   const authState = authReadiness();
   const authEnabled = authState.ready;
-  const isDashboard =
-    path.length === 0 || (path.length === 1 && path[0] === "dashboard");
+  const isDashboard = path.length === 1 && path[0] === "dashboard";
+  const isLibrary = path.length === 0 || (path.length === 1 && ["library", "studio", "tools"].includes(path[0]));
   let recentProjects: { id: string; name: string }[] = [];
   if (path.length === 1 && path[0] === "prana")
     redirect(publicHref("/", locale) + "?assistant=prana");
@@ -83,11 +83,11 @@ export default async function Page({
     }
     signedIn = Boolean(userId);
     editorUserId = userId ?? undefined;
-    if (!userId && !sample)
+    if (!userId && !sample && !tool && !isLibrary)
       redirect(publicHref("/login" + loginIntent, locale));
     if (userId) {
       const db = createDatabase();
-      const showGoogleLink = path[0] === "settings" && controlledAcceptance() && authState.providers.includes("google");
+      const showGoogleLink = path[0] === "settings" && authState.providers.includes("google");
       const [personal, canRender, hasAllowance, googleAccount] = await Promise.all([
         db.workspace.findUnique({
           where: { personalOwnerId: userId },
@@ -104,7 +104,7 @@ export default async function Page({
         tool && readServerConfig().uploadsEnabled
           ? studioPersistenceReady(db)
           : false,
-        tool && mnmlConfig() ? controlledRenderingAllowanceReady(db, userId) : false,
+        tool && mnmlConfig() ? renderFunding(db, userId).then(Boolean) : false,
         showGoogleLink ? db.account.findFirst({
           where: { userId, providerId: "google" }, select: { id: true },
         }) : null,
@@ -112,7 +112,7 @@ export default async function Page({
       if (showGoogleLink) googleLink = googleAccount ? "linked" : "available";
       renderReady = canRender;
       testerMaySubmit = hasAllowance;
-      if (!personal && !sample && !tool)
+      if (!personal && !sample && !tool && !isLibrary)
         redirect(publicHref("/onboarding" + loginIntent, locale));
       if (isDashboard && personal) recentProjects = personal.projects;
     }
@@ -141,10 +141,7 @@ export default async function Page({
         recentProjects={recentProjects}
       />
     );
-  else if (
-    path.length === 1 &&
-    ["library", "studio", "tools"].includes(path[0])
-  )
+  else if (isLibrary)
     content = <Library locale={locale} />;
   else if (path[0] === "projects" && path.length <= 2)
     content = (

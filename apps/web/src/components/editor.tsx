@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   visibleControls,
@@ -22,15 +22,11 @@ import { StudioChoices } from "./studio-choices";
 import { DesignerCards, ClutterChoices } from "./designer-interior-controls";
 import { HardscapeSurfaces } from "./hardscape-surfaces";
 import { StudioPrompt } from "./studio-prompt";
-import { StudioToolSwitcher } from "./studio-tool-switcher";
 import { StudioRenderAction } from "./studio-render-action";
 import { mayaDraftKey, readMayaDraft, type MayaDraft } from "@/lib/maya-drafts";
 import {
-  renderEngines,
-  mayaExperience,
-  mayaExperiences,
-  renderMode,
-  sceneWorkflows,
+  prajnaProfiles,
+  activePrajnaProfile,
   supportedWorkflows,
   unsupportedStudioOption,
   type StudioWorkflow,
@@ -39,6 +35,10 @@ import {
   type RenderSelection,
 } from "@/lib/studio-render";
 import "./studio-tools.css";
+const subscribeHydration = () => () => {};
+const hydrated = () => true;
+const serverSnapshot = () => false;
+
 function Field({
   control,
   value,
@@ -46,6 +46,7 @@ function Field({
   locale,
   toolId,
   season,
+  sourceImage,
 }: {
   control: Control;
   value: string | number | boolean | undefined;
@@ -53,6 +54,7 @@ function Field({
   locale: Locale;
   toolId: string;
   season?: string;
+  sourceImage?: string;
 }) {
   const id = "option-" + control.id;
   const text = (label: string) => roomLabel(label, locale);
@@ -116,6 +118,7 @@ function Field({
     control.kind === "toggle" ? ["On", "Off"] : (control.options ?? []);
   return (
     <StudioChoices
+      sourceImage={sourceImage}
       label={text(control.label)}
       value={String(
         typeof value === "boolean" ? (value ? "On" : "Off") : (value ?? ""),
@@ -185,6 +188,7 @@ export function Editor({
   const [preview, setPreview] = useState("");
   const [draftNotice, setDraftNotice] = useState(false);
   const [draftRecovered, setDraftRecovered] = useState(false);
+  const interactive = useSyncExternalStore(subscribeHydration, hydrated, serverSnapshot);
   const english = locale === "en";
   const draftKey = userId ? mayaDraftKey(userId, selection.projectId, tool.id) : "";
   const activeDraft = useRef("");
@@ -269,6 +273,7 @@ export function Editor({
 
   const settings = room && (
     <RoomSettings
+      sourceImage={planningSource || undefined}
       tool={tool}
       values={values}
       locale={locale}
@@ -276,7 +281,7 @@ export function Editor({
     />
   );
   return (
-    <div className="studio-editor" onInputCapture={(event) => {
+    <div className="studio-editor" inert={!interactive} onInputCapture={(event) => {
       if (!userId && event.target instanceof Element && event.target.closest(".studio-prompt, .room-settings, .avoid-detail, .inspector-group .studio-choices")) {
         try { sessionStorage.setItem("vn-unsaved-editor-settings", "yes"); } catch { /* Optional notice only. */ }
       }
@@ -284,10 +289,10 @@ export function Editor({
       {draftNotice && <p role="status" className="inspector-help">{english ? "Your previous unsaved description and settings were not retained. Please review and enter them again." : "Den forrige ulagrede beskrivelsen og innstillingene ble ikke beholdt. Kontroller og legg dem inn på nytt."}</p>}
       {draftRecovered && <p role="status" className="inspector-help">{english ? "Your settings were restored for this account, project and tool. Select your image again if needed." : "Valgene er gjenopprettet for denne kontoen, prosjektet og verktøyet. Velg bildet på nytt ved behov."}</p>}
       <div className="editor-topbar">
-        <Link href="/app/library"><span aria-hidden="true">← </span>{t.open}</Link>
-        <StudioToolSwitcher tool={tool} locale={locale} sample={sample} />
+        <Link href="/app/"><span aria-hidden="true">← </span>{english ? "All workflows" : "Alle arbeidsflyter"}</Link>
+        <button type="button" className="room-reset editor-reset" aria-describedby="editor-reset-help" onClick={() => setValues(Object.fromEntries(tool.controls.filter((c) => c.defaultValue !== undefined).map((c) => [c.id, c.defaultValue!])))}>{english ? "Reset tool defaults" : "Tilbakestill verktøyvalg"}</button>
       </div>
-      {!submissionEnabled && <p role="status" className="inspector-help editor-availability">{english ? "Explore this workflow with a sample. Image generation is not enabled in this demo." : "Utforsk arbeidsflyten med et eksempel. Bildegenerering er ikke aktivert i denne demonstrasjonen."}</p>}
+      {!submissionEnabled && <p role="status" className="inspector-help editor-availability">{english ? "Explore this workflow with a sample. Image generation is unavailable in this session." : "Utforsk arbeidsflyten med et eksempel. Bildegenerering er utilgjengelig i denne økten."}</p>}
       <div className="studio-workbench">
         <div className="inspector">
           {room && (
@@ -430,85 +435,24 @@ export function Editor({
             )}
             <details className="inspector-group studio-engine room-drawer" open>
               <summary>
-                {english ? "Workflow and engine" : "Arbeidsflyt og motor"}
+                {english ? "Render setup" : "Renderoppsett"}
               </summary>
               <div>
+                {supportedWorkflows(tool.id, Boolean(tool.reference)).length > 1 && <label className="profile-operation">
+                  <input type="checkbox" checked={workflow === (enhance ? "upscale" : "style")}
+                    onChange={e => { setWorkflow(e.target.checked ? (enhance ? "upscale" : "style") : "design"); setResult(null); }}/>
+                  {enhance ? english ? "Upscale the source" : "Oppskaler kildebildet" : english ? "Guide the design with a reference" : "Bruk en stilreferanse"}
+                </label>}
                 <StudioChoices
-                  label={english ? "Maya experience" : "Maya-opplevelse"}
-                  value={mayaExperience(tool.id)}
-                  choices={mayaExperiences.map((item) => ({
-                    value: item.id,
-                    label: (english ? item.en : item.nb) + (item.id !== mayaExperience(tool.id) ? (english ? " — unavailable for this workflow" : " — utilgjengelig for denne arbeidsflyten") : ""),
-                    disabled: item.id !== mayaExperience(tool.id),
+                  label="Prajñā"
+                  value={activePrajnaProfile(tool.id, engine, workflow) ?? ""}
+                  choices={prajnaProfiles.map(profile => ({
+                    value: profile.id,
+                    label: profile.label + (profile.id === activePrajnaProfile(tool.id, "fast", workflow) ? "" : english ? " · Unavailable" : " · Utilgjengelig"),
+                    disabled: profile.id !== activePrajnaProfile(tool.id, "fast", workflow),
                   }))}
-                  onChange={() => { /* Experience is bound to this tool's existing operation. */ }}
+                  onChange={() => setEngine("fast")}
                 />
-                <p className="inspector-help">{english ? "Experiences describe workflows, not provider model versions. Other operations need a compatible workflow." : "Opplevelsene beskriver arbeidsflyter, ikke leverandørens modellversjoner. Andre operasjoner krever en kompatibel arbeidsflyt."}</p>
-                {(renderMode(tool.id) || enhance) && (
-                  <StudioChoices
-                    kind="workflow"
-                    label={english ? "Workflow" : "Arbeidsflyt"}
-                    value={workflow}
-                    choices={
-                      enhance
-                        ? [
-                            {
-                              value: "design",
-                              label: english
-                                ? "Automatic enhancement"
-                                : "Automatisk forbedring",
-                            },
-                            {
-                              value: "upscale",
-                              label: english
-                                ? "Upscale image"
-                                : "Oppskaler bilde",
-                            },
-                          ]
-                        : sceneWorkflows
-                            .filter((w) => supportedWorkflows(tool.id, Boolean(tool.reference)).includes(w.id))
-                            .map((w) => ({
-                              value: w.id,
-                              label: english ? w.en : w.nb,
-                            }))
-                    }
-                    onChange={(v) => {
-                      setWorkflow(v as StudioWorkflow);
-                      setResult(null);
-                    }}
-                  />
-                )}
-                {supportedWorkflows(tool.id, Boolean(tool.reference)).length > 1 && (
-                  <p className="inspector-help">{english ? "Your choices are retained when switching workflows. Only settings shown for the selected workflow are used." : "Valgene beholdes når du bytter arbeidsflyt. Bare innstillinger som vises for valgt arbeidsflyt brukes."}</p>
-                )}
-                {renderMode(tool.id) && !video ? (
-                  <label className="studio-model-select">
-                    <span><span aria-hidden="true">◈ </span>{english ? "Provider model" : "Leverandørmodell"}</span>
-                    <select value={engine} aria-describedby="studio-model-help" onChange={(event) => setEngine(event.target.value as RenderEngine)}>
-                      {renderEngines.map((option) => (
-                        <option key={option.id} value={option.id} disabled={!option.verified}>{option.label}{!option.verified ? (english ? " — not available" : " — ikke tilgjengelig") : ""}</option>
-                      ))}
-                    </select>
-                    <span id="studio-model-help" className="inspector-help">{english ? "Fast uses the model tested with one interior image. Results vary; other models are not available until tested." : "Fast bruker modellen som er testet med ett interiørbilde. Resultatene varierer; andre modeller er utilgjengelige til de er testet."}</span>
-                  </label>
-                ) : (
-                  <p className="studio-kicker">
-                    Maya ·{" "}
-                    {video
-                      ? "Film · 10 s"
-                      : enhance
-                        ? workflow === "upscale"
-                          ? english
-                            ? "Upscale"
-                            : "Oppskalering"
-                          : english
-                            ? "Enhance"
-                            : "Forbedring"
-                        : english
-                          ? "Edit"
-                          : "Redigering"}
-                  </p>
-                )}
                 {video && (
                   <p className="inspector-help">
                     {english
@@ -568,6 +512,7 @@ export function Editor({
                           }
                         >
                           <Field
+                            sourceImage={planningSource || undefined}
                             control={c}
                             toolId={tool.id}
                             season={String(values.season || "Spring")}
@@ -614,7 +559,6 @@ export function Editor({
                   </div>
                 </details>
               ))}
-            <button type="button" className="room-reset editor-reset" aria-describedby="editor-reset-help" onClick={() => setValues(Object.fromEntries(tool.controls.filter((c) => c.defaultValue !== undefined).map((c) => [c.id, c.defaultValue!])))}>{english ? "Reset tool defaults" : "Tilbakestill verktøyvalg"}</button>
             <p className="inspector-help" id="editor-reset-help">{english ? "Your description and image are kept." : "Beskrivelsen og bildet beholdes."}</p>
           </div>
           {!manual && <StudioRenderAction

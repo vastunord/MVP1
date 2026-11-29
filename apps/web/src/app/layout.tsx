@@ -4,6 +4,7 @@ import { VisitorExperience } from "@/components/visitor-overlays";
 import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { pranaSettings } from "@/server/prana";
 import "./globals.css";
+import "./glass.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,

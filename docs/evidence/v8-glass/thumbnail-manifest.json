@@ -1,0 +1,390 @@
+{
+  "sourceApproval": "Existing Vastu Nord illustration and reference assets approved for these placements. Original owner files preserved.",
+  "verification": "Local 17-workflow catalog and editor browser sweeps; illustrative images do not prove live generation.",
+  "rows": {
+    "hero.original": {
+      "file": "/media/signature/original.webp",
+      "source": "Owner Maya pack · source-empty.png",
+      "purpose": "Existing room, fixed camera",
+      "caption": {
+        "en": "Unfurnished room facing birch trees",
+        "nb": "Uinnredet stue mot bjørketrær"
+      },
+      "dimensions": [
+        1100,
+        1100
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "hero.concept": {
+      "file": "/media/signature/concept.webp",
+      "source": "Owner Maya pack · photoreal.png",
+      "purpose": "Furnished concept, same view",
+      "caption": {
+        "en": "Living room in linen and oak",
+        "nb": "Stue med lin og eik"
+      },
+      "dimensions": [
+        1100,
+        1100
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "room.auto-detect": {
+      "file": "/media/signature/concept.webp",
+      "source": "Owner Maya pack · photoreal.png",
+      "purpose": "Rectangular room scene with CSS focus framing",
+      "caption": {
+        "en": "Auto-detect",
+        "nb": "Automatisk"
+      },
+      "dimensions": [
+        1100,
+        1100
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "time.as-photographed": {
+      "file": "/media/signature/as-photographed.webp",
+      "source": "Owner Maya pack · photoreal.png, locally graded thumbnail",
+      "purpose": "Illustrative light on the same room geometry",
+      "caption": {
+        "en": "As photographed",
+        "nb": "Som fotografert"
+      },
+      "dimensions": [
+        240,
+        150
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "time.morning": {
+      "file": "/media/signature/morning.webp",
+      "source": "Owner Maya pack · photoreal.png, locally graded thumbnail",
+      "purpose": "Illustrative light on the same room geometry",
+      "caption": {
+        "en": "Morning",
+        "nb": "Morgen"
+      },
+      "dimensions": [
+        240,
+        150
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "time.midday": {
+      "file": "/media/signature/midday.webp",
+      "source": "Owner Maya pack · photoreal.png, locally graded thumbnail",
+      "purpose": "Illustrative light on the same room geometry",
+      "caption": {
+        "en": "Midday",
+        "nb": "Midt på dagen"
+      },
+      "dimensions": [
+        240,
+        150
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "time.golden-hour": {
+      "file": "/media/signature/golden-hour.webp",
+      "source": "Owner Maya pack · photoreal.png, locally graded thumbnail",
+      "purpose": "Illustrative light on the same room geometry",
+      "caption": {
+        "en": "Golden hour",
+        "nb": "Gylden time"
+      },
+      "dimensions": [
+        240,
+        150
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "time.blue-hour": {
+      "file": "/media/signature/blue-hour.webp",
+      "source": "Owner Maya pack · photoreal.png, locally graded thumbnail",
+      "purpose": "Illustrative light on the same room geometry",
+      "caption": {
+        "en": "Blue hour",
+        "nb": "Blåtime"
+      },
+      "dimensions": [
+        240,
+        150
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "time.night": {
+      "file": "/media/signature/night.webp",
+      "source": "Owner Maya pack · photoreal.png, locally graded thumbnail",
+      "purpose": "Illustrative light on the same room geometry",
+      "caption": {
+        "en": "Night",
+        "nb": "Natt"
+      },
+      "dimensions": [
+        240,
+        150
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "light.practical-evening": {
+      "file": "/media/examples/practical-evening.webp",
+      "source": "Owner Maya pack · archviz.png",
+      "purpose": "Same furnished room at night",
+      "caption": {
+        "en": "Evening lighting",
+        "nb": "Kveldsbelysning"
+      },
+      "dimensions": [
+        1100,
+        1100
+      ],
+      "focus": "centre",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.room-reimagination": {
+      "file": "/media/workflow-studies/room-reimagination.webp",
+      "source": "Owner BeforeAfter pair: open-plan",
+      "purpose": "Open-plan room retains its viewpoint across the redesign.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.outdoor-visualization": {
+      "file": "/media/workflow-studies/outdoor-visualization.webp",
+      "source": "Owner BeforeAfter pair: white-villa",
+      "purpose": "Site and massing retained while facades and terrace change.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.furniture-refresh": {
+      "file": "/media/workflow-studies/furniture-refresh.webp",
+      "source": "Owner BeforeAfter pair: city-living",
+      "purpose": "Dark sectional replaced by pale upholstered seating.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.decor-redefinition": {
+      "file": "/media/workflow-studies/decor-redefinition.webp",
+      "source": "Owner BeforeAfter pair: bedroom-alcove",
+      "purpose": "Wall art, plants and bedside accessories change.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.material-refinement": {
+      "file": "/media/workflow-studies/material-refinement.webp",
+      "source": "Owner BeforeAfter pair: stone-bath",
+      "purpose": "Stone wall finish and basin joinery change.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.virtual-home-staging": {
+      "file": "/media/workflow-studies/virtual-home-staging.webp",
+      "source": "Maya pack: source-empty.png + photoreal.png",
+      "purpose": "Furniture and textiles appear in the same bare room.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.lighting-reimagination": {
+      "file": "/media/workflow-studies/lighting-reimagination.webp",
+      "source": "Maya pack: photoreal.png + archviz.png",
+      "purpose": "The same furniture, fixtures and windows in daylight and practical evening light.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.seasonal-styling": {
+      "file": "/media/workflow-studies/seasonal-styling.webp",
+      "source": "Built-in image generation, synthetic illustration sheet row 1; master SHA-256 6cfb943b27b6f86126f73a27b4afc9987ab72581f043bb1215978e0e462a92d6",
+      "purpose": "Neutral summer linen and warm winter throws on the same sofa.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.visual-cleanup": {
+      "file": "/media/workflow-studies/visual-cleanup.webp",
+      "source": "Built-in image generation, synthetic illustration sheet row 2; master SHA-256 6cfb943b27b6f86126f73a27b4afc9987ab72581f043bb1215978e0e462a92d6",
+      "purpose": "Loose belongings removed from console and entry floor.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.object-placement": {
+      "file": "/media/workflow-studies/object-placement.webp",
+      "source": "Built-in image generation, synthetic illustration sheet row 3; master SHA-256 6cfb943b27b6f86126f73a27b4afc9987ab72581f043bb1215978e0e462a92d6",
+      "purpose": "Empty console gains one spherical table lamp at the right.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.seasonal-transformation": {
+      "file": "/media/workflow-studies/seasonal-transformation.webp",
+      "source": "Built-in image generation, synthetic illustration sheet row 4; master SHA-256 6cfb943b27b6f86126f73a27b4afc9987ab72581f043bb1215978e0e462a92d6",
+      "purpose": "The same porch and birch in leafy summer and snowy winter.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.sky-transformation": {
+      "file": "/media/workflow-studies/sky-transformation.webp",
+      "source": "Built-in image generation, illustrative Norwegian boathouse; master SHA-256 74c98366cf0a2f2b1d4376229af0991005dd489c79533475bd93eb95bccbd645",
+      "purpose": "The same coastal structure beneath overcast and sunset skies.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.resolution-enhancement": {
+      "file": "/media/workflow-studies/resolution-enhancement.webp",
+      "source": "Existing owner Visuals master for resolution-enhancement in VISUALS_PLACEMENTS.csv",
+      "purpose": "Same bookcase detail downsampled at left and sharp at right. This illustrates resolution.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.perspective-correction": {
+      "file": "/media/workflow-studies/perspective-correction.webp",
+      "source": "Existing owner Visuals corridor master for perspective-correction in VISUALS_PLACEMENTS.csv",
+      "purpose": "Illustrated shear at left; aligned vertical guides on right.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Matched centre-detail panels unless specified",
+      "dimensions": "660×400",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.hardscape-design": {
+      "file": "/media/tools/hardscape-design.webp",
+      "source": "Owner Visuals master in docs/VISUALS_PLACEMENTS.csv",
+      "purpose": "Paved approach, low retaining planter and columned walk.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Centred card crop 1.65:1",
+      "dimensions": "720×480",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.pool-redesign": {
+      "file": "/media/tools/pool-redesign.webp",
+      "source": "Owner Visuals master in docs/VISUALS_PLACEMENTS.csv",
+      "purpose": "Long reflection pool centred between glass walls.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Centred card crop 1.65:1",
+      "dimensions": "720×407",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    },
+    "tool.garden-design": {
+      "file": "/media/tools/garden-design.webp",
+      "source": "Owner Visuals master in docs/VISUALS_PLACEMENTS.csv",
+      "purpose": "Planting, enclosed garden structure and stepping-stone path.",
+      "caption": "Localized registry title and tool description below image",
+      "focus": "Centred card crop 1.65:1",
+      "dimensions": "720×480",
+      "themes": [
+        "light",
+        "dark"
+      ]
+    }
+  }
+}

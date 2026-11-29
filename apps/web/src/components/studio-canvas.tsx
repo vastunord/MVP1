@@ -7,7 +7,8 @@ import { useState, type CSSProperties } from "react";
 import type { ToolDefinition } from "@vastunord/contracts/tools";
 import { messages, type Locale } from "@/lib/i18n";
 import { translated, type StudioSample } from "@/lib/workspace-catalog";
-import { homeComparisons } from "@/lib/home-comparisons";
+import { toolExample } from "@/lib/tool-example";
+import { TransformationReveal } from "./transformation-reveal";
 import { canvasDescription, toolDescription } from "./tool-presentation";
 
 export function StudioCanvas({
@@ -42,21 +43,12 @@ export function StudioCanvas({
         ? sample.image
         : "/reference/" + sample.image
       : "/media/canvas/" + tool.id + ".webp");
-  const study =
-    homeComparisons.find((item) => sample?.id === "hero-" + item.id) ??
-    homeComparisons.find(
-      (item) =>
-        item.id ===
-        (tool.category === "Exterior & Landscape"
-          ? "white-villa"
-          : "city-living"),
-    )!;
+  const example = toolExample(tool.id, en, sample?.id);
   const canCompare = output
     ? Boolean(preview) && outputMedia !== "video"
-    : !preview && (!sample || sample.id.startsWith("hero-"));
+    : !preview && Boolean(example);
   const comparing = compare && canCompare;
-  const after = output || study.after;
-  const before = output ? source : study.before;
+
   const sourceAlt = preview
     ? en
       ? "Selected private image"
@@ -75,7 +67,7 @@ export function StudioCanvas({
         <figcaption>{en ? "Choose a source photo to preview manual adjustments." : "Velg et kildebilde for å forhåndsvise justeringene."}</figcaption>
         <button type="button" className="button" disabled>{en ? "Apply adjustments and download" : "Bruk justeringer og last ned"}</button>
       </figure>) : <figure className="canvas-figure">
-        <div
+        {comparing && !output && example ? <TransformationReveal pair={example} locale={locale}/> : <div
           className={
             "sample-stage " +
             (preview || output
@@ -97,15 +89,13 @@ export function StudioCanvas({
           ) : (
             <Image
               style={output || comparing ? undefined : photoAppearance(tool.id, values)}
-              src={comparing ? after : output || source}
+              src={output || source}
               alt={
                 output
                   ? en
                     ? "Private render result"
                     : "Privat renderresultat"
-                  : comparing
-                    ? translated(study.afterAlt, locale)
-                    : sourceAlt
+                  : sourceAlt
               }
               unoptimized
               fill
@@ -118,8 +108,8 @@ export function StudioCanvas({
             <>
               <div className="sample-before">
                 <Image
-                  src={before}
-                  alt={output ? sourceAlt : translated(study.beforeAlt, locale)}
+                  src={source}
+                  alt={sourceAlt}
                   unoptimized
                   fill
                   sizes="(max-width:850px) 95vw, 65vw"
@@ -145,7 +135,7 @@ export function StudioCanvas({
             !output &&
             tool.id === "perspective-correction" &&
             guides && <div className="sample-guides" aria-hidden="true" />}
-        </div>
+        </div>}
         <figcaption className="sample-caption">
           <span>
             {output
@@ -153,7 +143,7 @@ export function StudioCanvas({
                 ? "Project render"
                 : "Prosjektrender"
               : comparing
-                ? translated(study.title, locale)
+                ? en ? "Illustrative comparison" : "Illustrert sammenligning"
                 : preview
                   ? en
                     ? "Private project photo"

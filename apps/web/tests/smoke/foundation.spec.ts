@@ -25,19 +25,12 @@ test("unconfigured account forms and private APIs stay closed", async ({
   const auth = await page.request.get("/api/auth/get-session");
   expect(auth.status()).toBe(503);
 });
-test("public route placeholders and system theme", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".notice")).toContainText(
-    "Ikke-kommersiell demonstrasjon",
-  );
-  await page.goto("/en");
-  await expect(page.locator(".notice")).toContainText(
-    "Noncommercial demonstration",
-  );
+test("public routes are localized and follow the system theme", async ({ page }) => {
   for (const prefix of ["", "/en"]) {
     for (const route of [
       "",
       "/features",
+      "/faq",
       "/about",
       "/pricing",
       "/resources",
@@ -120,7 +113,7 @@ test("conditional editor controls, keyboard and dialog", async ({ page }) => {
     page.getByRole("button", { name: "Show it in winter", exact: true }),
   ).toBeDisabled();
   await page
-    .getByRole("button", { name: "Om denne forhåndsvisningen" })
+    .getByRole("button", { name: "VastuNord Prana", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { findTool, visibleControls } from "@vastunord/contracts/tools";
 import {
   renderEngines,
+  activePrajnaProfile,
   renderMode,
   mayaExperience,
   studioCapability,
@@ -60,7 +61,7 @@ function assetId(value: unknown) {
   return value;
 }
 export function parseRender(input: Record<string, unknown>) {
-  const acceptedKeys = new Set(["id", "consent", "workflow", "projectId", "sourceAssetId", "referenceIds", "toolId", "engine", "prompt", "avoid", "values"]);
+  const acceptedKeys = new Set(["id", "consent", "workflow", "projectId", "sourceAssetId", "referenceIds", "toolId", "profile", "engine", "prompt", "avoid", "values"]);
   if (Object.keys(input).some((key) => !acceptedKeys.has(key)))
     throw new RenderError(400, "Unknown render request field");
   const id = text(input.id, 36);
@@ -85,6 +86,8 @@ export function parseRender(input: Record<string, unknown>) {
     (level) => level.id === input.engine || level.providerId === input.engine,
   );
   if (!tool || !engine) throw new RenderError(400, "Invalid tool or engine");
+  const profile = activePrajnaProfile(tool.id, engine.id, workflow);
+  if (input.profile !== undefined && input.profile !== profile) throw new RenderError(400, "Model profile unavailable for this workflow");
   if (tool.id === "object-placement") throw new RenderError(400, "Object placement is available locally only");
   if (renderMode(tool.id) && !engine.verified)
     throw new RenderError(400, "This image model is not available yet");
@@ -264,8 +267,8 @@ export function parseRender(input: Record<string, unknown>) {
       providerModelId: typeof fields.engine === "string" ? fields.engine : null,
       sourceAssetId,
       referenceIds,
-      requested: { values, prompt, avoid, engine: engine.id },
-      resolved: { values: resolved, fields },
+      requested: { values, prompt, avoid, engine: engine.id, ...(input.profile ? { profile } : {}) },
+      resolved: { values: resolved, fields, ...(profile ? { profile } : {}) },
       providerReported: null,
     },
   };

@@ -34,8 +34,8 @@ export function PranaConsultation({
       });
       if (response.status === 401 || response.status === 403) {
         setError(en
-          ? "Sign in with your invited account to ask Prana during testing."
-          : "Logg inn med den inviterte kontoen din for å spørre Prana i testperioden.");
+          ? "Open Prana on the Vastu Nord website and try again."
+          : "Åpne Prana på nettstedet til Vastu Nord og prøv igjen.");
         return;
       }
       if (response.status === 429) {

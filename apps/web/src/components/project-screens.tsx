@@ -241,7 +241,7 @@ export function ProjectsScreen({
                   </button>
                 </form>
               </details>
-              <Link className="button" href="/app/library">
+              <Link className="button" href="/app/">
                 {en ? "Open Studio" : "Åpne Studio"}
               </Link>
             </>
@@ -374,6 +374,13 @@ export function AccountScreen({
     const response = await fetch("/api/account/deletion-request", {
       method: "POST",
     });
+    if (response.status === 403) {
+      setMessage(en ? "Sign out and sign in again before requesting deletion." : "Logg ut og inn igjen før du ber om sletting.");
+      return;
+    }
+    if (response.ok) {
+      try { clearMayaDrafts(sessionStorage); } catch { /* Storage may be unavailable. */ }
+    }
     setMessage(
       response.ok
         ? en
@@ -455,6 +462,17 @@ export function AccountScreen({
                 </button>
               </form>
             </details>
+            <a href="/api/account/export" download className="button">{en ? "Download my account data" : "Last ned kontodataene mine"}</a>
+            <button className="button" onClick={async () => {
+              const result = await authClient.revokeSessions();
+              if (result.error) {
+                setMessage(en ? "Sessions could not be closed." : "Øktene kunne ikke avsluttes.");
+                return;
+              }
+              try { clearMayaDrafts(sessionStorage); } catch { /* Storage may be unavailable. */ }
+              router.replace("/");
+              router.refresh();
+            }}>{en ? "Sign out on all devices" : "Logg ut på alle enheter"}</button>
             <button
               className="button"
               onClick={async () => {
@@ -476,8 +494,8 @@ export function AccountScreen({
               </summary>
               <p>
                 {en
-                  ? "This records a request. It does not immediately erase your data."
-                  : "Dette registrerer en forespørsel. Dataene slettes ikke umiddelbart."}
+                  ? "Requesting deletion closes your sessions immediately. Support will process the erasure of your data."
+                  : "Når du ber om sletting, avsluttes alle øktene dine. Brukerstøtte følger opp slettingen av dataene dine."}
               </p>
               <button className="button" onClick={() => void requestDeletion()}>
                 {en ? "Send request" : "Send forespørsel"}

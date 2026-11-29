@@ -379,7 +379,7 @@ test("actual Editor retains tool, locale, brief, style and source through create
     return route.fulfill({ status: 201, json: projects[1] });
   });
   await page.goto("/editor");
-  await expect(page.locator(".studio-tool-switcher summary")).toContainText("Room Reimagination");
+  await expect(page.locator(".canvas-heading h1")).toContainText("Room Reimagination");
   await page.locator("#prompt").fill("Keep the oak shelving");
   await page.getByRole("radio", { name: "Japandi" }).check();
   await page.getByLabel("Choose or drop an image").setInputFiles({ name: "source.png", mimeType: "image/png", buffer: Buffer.from("synthetic") });
@@ -399,7 +399,7 @@ test("actual Editor retains tool, locale, brief, style and source through create
   await expect(page.getByText("source.png")).toBeVisible();
   await page.getByRole("radio", { name: "New room" }).check();
   await page.getByRole("button", { name: "Switch fixture locale" }).click();
-  await expect(page.locator(".studio-tool-switcher summary")).toContainText("Room Reimagination");
+  await expect(page.locator(".canvas-heading h1")).toContainText("Room Reimagination");
   await expect(page.locator("#prompt")).toHaveValue("Keep the oak shelving");
   await expect(page.getByRole("radio", { name: "Japandi" })).toBeChecked();
   await expect(page.getByText("source.png")).toBeVisible();

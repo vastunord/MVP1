@@ -7,7 +7,7 @@ import { acceptanceIdentityPolicy } from "../src/server/auth-acceptance.ts";
 import { productionAuthOrigin, productionGoogleClientId, oauthConfiguration, verifiedSessionUserId } from "../src/server/auth-readiness.ts";
 
 const env = {
-  APP_ENV: "production", VERCEL_ENV: "production", BETTER_AUTH_URL: productionAuthOrigin,
+  AUTH_ACCESS_MODE: "invitation", APP_ENV: "production", VERCEL_ENV: "production", BETTER_AUTH_URL: productionAuthOrigin,
   GOOGLE_OAUTH_ENABLED: "true", GOOGLE_CLIENT_ID: productionGoogleClientId, GoogleOauth: "fixture-only",
 };
 const email = "contact@vastu.no";
@@ -26,7 +26,7 @@ test("controlled acceptance permits only the approved, verified session and the 
   const google = (address: string, emailVerified: boolean, action: "create-user" | "link-account", hd?: string) =>
     user.validateUserInfo({ user: { email: address, emailVerified }, source: { action, method: "oauth", oauth: { providerId: "google", profile: { hd } } } });
   assert.equal(google(email, true, "create-user", "vastu.no"), undefined);
-  assert.equal(google(email, true, "create-user")?.error, "verify_email_then_link_google");
+  assert.equal(google(email, true, "create-user"), undefined);
   assert.equal(google(email, false, "link-account")?.error, "verified_google_identity_required");
   assert.equal(google("uninvited@example.invalid", true, "link-account")?.error, "acceptance_invitation_required");
   assert.equal(google(email, true, "link-account"), undefined);
@@ -104,4 +104,10 @@ test("real Better Auth handlers enforce invitation, email verification, explicit
   assert.equal((await post("sign-in/email", { email, password: replacement })).status, 200);
   assert.equal(records.User.length, 1);
   assert.equal(records.Account.length, 1);
+});
+
+test("customer access accepts independent verified email accounts", () => {
+  const normal = { ...env, AUTH_ACCESS_MODE: "public" };
+  assert.equal(verifiedSessionUserId({user:{id:"customer", email:"member@example.invalid",emailVerified:true}}, normal), "customer");
+  assert.equal(verifiedSessionUserId({user:{id:"customer",emailVerified:false}}, normal), null);
 });

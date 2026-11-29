@@ -1,5 +1,11 @@
 # Blockers and owner actions
 
+## 29 November 2026 · Current external dependencies
+
+1. The existing Production role `vastunord_prod_migrator` has the approved scope. The pinned runner lacks its Windows-user DPAPI binding; the recovery skill was unavailable in this checkout. Automatic approval review rejected a replacement credential handoff. An authorized Production operator with an existing protected binding can run the reviewed migration and grants. Preserve role ownership and recovery branch `br-royal-mode-bh8zoq0h`. No further permission to create the role is needed.
+2. After schema activation, actual mailbox verification, Google consent, a fresh sign-in and artifact-specific authorization require controlled live identities. Keep the existing MNML allowance across releases.
+3. Live collection requires the verified Vastu Nord merchant configuration, approved tax-inclusive monthly price/units/terms and actual payer consent. See [the exact merchant checklist](v8-release/BILLING_ACCEPTANCE.md). Hobby permits personal/noncommercial testing. Review commercial hosting eligibility before selling. [Vercel Hobby terms](https://vercel.com/legal/terms)
+
 ## 28 November · Production schema approval
 
 The Frankfurt Production runtime binding passed. The database still has zero application tables and no Prisma history. Automatic approval review declined creation of the missing migration login because it required direct confirmation after its earlier rejection. The operation permits persistent schema objects. The requested confirmation is “I authorize creating vastunord_prod_migrator with LOGIN, CONNECT on neondb, and USAGE and CREATE on schema public on Vastu Nord Production branch br-wild-unit-bhin6sli.” The restricted runner rejects database-wide CREATE and administrative roles.

@@ -1,4 +1,5 @@
 "use client";
+import { activePrajnaProfile } from "@/lib/studio-render";
 import { AssetSharingConsent } from "./asset-sharing-consent";
 import { roomLabel } from "./room-settings";
 import { useEffect, useRef, useState } from "react";
@@ -187,6 +188,7 @@ export function StudioRenderAction({
       toolId: tool.id,
       values,
       engine,
+      profile: activePrajnaProfile(tool.id, engine, workflow),
       prompt,
       avoid,
       consent,

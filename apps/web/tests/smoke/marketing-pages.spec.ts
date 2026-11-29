@@ -1,16 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("homepage guidance describes available workflows and qualified results in both languages", async ({page}) => {
-  for (const [path, workflow, lighting, caveat] of [
-    ["/", "velg en arbeidsflyt", "Hvordan utforsker jeg lyset i rommet?", "bildet kan endre andre detaljer"],
-    ["/en", "choose a workflow", "How do I explore light in a room?", "the image may change other details"],
-  ]) {
-    await page.goto(path);
-    const faq = page.locator("#questions");
-    await expect(faq.locator("details").first()).toContainText(workflow);
-    const question = faq.locator("details").filter({hasText: lighting});
-    await question.locator("summary").click();
-    await expect(question).toContainText(caveat);
+test("homepage links to the canonical guidance and the concept caveat in both languages", async ({page}) => {
+  for (const [prefix, caveat] of [["", "AI kan endre detaljer"], ["/en", "AI can change details"]]) {
+    await page.goto(prefix || "/");
+    const link = page.getByRole("main").locator("a[href$='/faq']");
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(prefix + "/faq$"));
+    const entry = page.locator("details#geometry");
+    await entry.locator("summary").click();
+    await expect(entry).toContainText(caveat);
   }
 });
 
@@ -64,34 +62,18 @@ test("resource search, topic filters and direct articles work together", async (
   await expect(allTopics).toHaveAttribute("aria-pressed", "true");
 });
 
-test("living-room directions, pricing and the closed contact form", async ({
-  page,
-}) => {
+test("living-room workflow, public gallery and contact destination", async ({page}) => {
   await page.goto("/en/features");
   const main = page.locator("main");
-  await main
-    .getByRole("button", { name: "Evening light", exact: true })
-    .click();
-  await expect(main.locator(".mp-variant img")).toHaveAttribute(
-    "src",
-    "/reference/editorial/feature-variant.webp",
-  );
-  await expect(main.locator(".mp-variant img")).toHaveClass(/mk-tone-evening/);
-  await main.locator(".mp-link-row").getByRole("link", { name: "Open Studio" }).click();
+  await main.locator("#explore").getByRole("link", {name: /Reimagine a room/}).click();
   await expect(page).toHaveURL(/\/app\/tools\/room-reimagination$/);
   await page.goto("/en/pricing");
-  await expect(
-    main.getByText("Subscriptions unavailable", { exact: true }),
-  ).toBeVisible();
-  await main.getByRole("link", { name: "Open Studio" }).first().click();
-  await expect(page).toHaveURL(/\/app\/library$/);
+  await expect(main.getByRole("status")).toContainText("Payments are currently unavailable");
+  await main.getByRole("link", {name:"Open Studio"}).first().click();
+  await expect(page).toHaveURL(/\/app\/?$/);
   await page.goto("/en/contact");
-  await main.getByRole("link", { name: /Partnerships/ }).click();
-  await expect(main.getByLabel("Subject")).toHaveValue("Partnerships");
-  await expect(main.getByLabel("Message", { exact: true })).toBeDisabled();
-  await expect(
-    main.getByRole("button", { name: "Sending unavailable" }),
-  ).toBeDisabled();
+  await main.getByRole("link", {name:/Partnerships/}).click();
+  await expect(main.locator("a[href^='mailto:']")).toHaveAttribute("href","mailto:contact@vastu.no?subject=Partnerships");
 });
 test("article permalinks and living-room solution preserve locale", async ({
   page,

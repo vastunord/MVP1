@@ -47,7 +47,16 @@ export async function requestContext(request: Request, mutation = false) {
       ),
     };
   const db = createDatabase();
-  return { userId, db, projects: projectService(prismaProjectStore(db)) };
+  try {
+    if (!await db.user.count({ where: { id: userId, deletionRequestedAt: null } })) {
+      await db.$disconnect();
+      return { response: Response.json({ error: "Verified sign-in required" }, { status: 401 }) };
+    }
+  } catch (error) {
+    await db.$disconnect();
+    return { response: apiError(error) };
+  }
+  return { userId, sessionStartedAt: session!.session.createdAt, db, projects: projectService(prismaProjectStore(db)) };
 }
 
 export async function requestBody(

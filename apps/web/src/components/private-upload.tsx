@@ -84,8 +84,8 @@ export function RoomReferences({
                 ? "Save a project image to use it as a reference."
                 : "Lagre et prosjektbilde for å bruke det som referanse."
               : en
-                ? "Private project references are unavailable in this demo."
-                : "Private prosjektreferanser er utilgjengelige i denne demoen."}
+                ? "Private project references are currently unavailable."
+                : "Private prosjektreferanser er for øyeblikket utilgjengelige."}
           </p>
         )}
       </div>

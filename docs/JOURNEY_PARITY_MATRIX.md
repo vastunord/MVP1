@@ -1,5 +1,7 @@
 # Studio journey parity
 
+29 November V8.1 distinguishes public 17-workflow discovery from private rendering. The Production account-to-result journey still requires the application schema, controlled sign-in and an owned artifact. [Current evidence](v8-release/V8_1_ACCEPTANCE.md)
+
 ## Controlled account-to-render acceptance
 
 The isolated account and render tests cover a verified owner's project, source asset, output and persistence. The Production verifier checks both private images, the comparison, download digest and a fresh sign-in. Run it against a real saved job after schema setup and owner sign-in. Closed-service HTTP 503 responses leave artifact-specific denial unverified. [Release evidence](GO_LIVE_EXECUTION.md)

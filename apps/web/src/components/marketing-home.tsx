@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import { Action, Closing, Photo, Section } from "./marketing-elements";
 import { HomePhotoHero } from "./home-photo-hero";
-import { HomeQuestions } from "./home-questions";
+import { MarketingStudies, FaqLink } from "./marketing-studies";
 
 const directions = [
   {
@@ -75,7 +75,7 @@ export function MarketingHome({
                 "One room can hold many ideas. See how a small shift in light or colour feels before choosing a direction.",
               )}
             </p>
-            <Action href="/app/library">
+            <Action href="/app/">
               {t("Åpne Studio", "Open Studio")}
             </Action>
           </div>
@@ -94,7 +94,8 @@ export function MarketingHome({
           </div>
         </div>
       </Section>
-      <HomeQuestions locale={locale} />
+      <MarketingStudies group="questions" locale={locale} />
+      <FaqLink locale={locale} />
       <Closing
         photo="home-close"
         locale={locale}

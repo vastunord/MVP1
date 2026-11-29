@@ -310,3 +310,13 @@ test("Provider job status and private output URLs stay bound to the requested MN
     ),
   );
 });
+
+test("Prajñā profiles resolve on the server and reject unsupported operations", () => {
+  const accepted = parseRender({ ...input, profile: "prajna-lite-v1" });
+  assert.equal(accepted.fields.engine, "v4.5-fast");
+  for (const profile of ["prajna-core-v1", "prajna-pro-v1", "forged"]) {
+    assert.throws(() => parseRender({ ...input, profile }), /profile unavailable/);
+  }
+  assert.throws(() => parseRender({ ...input, toolId: "resolution-enhancement", profile: "prajna-lite-v1" }), /profile unavailable/);
+  assert.equal(parseRender(input).fields.engine, "v4.5-fast");
+});

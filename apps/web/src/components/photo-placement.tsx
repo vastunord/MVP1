@@ -600,7 +600,7 @@ export function PhotoPlacement({
           </div>
         </fieldset>
       )}
-      {pins.length > 0 && (
+      {pins.length > 0 && toolId !== "furniture-refresh" && (
         <button
           type="button"
           onClick={() => {

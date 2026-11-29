@@ -37,7 +37,6 @@ export function Library({ locale }: { locale: Locale }) {
   return (
     <div className="studio-library">
       <div className="section-heading">
-        <Link href="/app">{t.open}</Link>
         <h1>{t.library}</h1>
         <p>
           {locale === "en"
@@ -83,6 +82,7 @@ export function Library({ locale }: { locale: Locale }) {
             <div className="tool-card-copy">
               <h3 lang="en">{tool.name}</h3>
               <p>{toolDescription(tool.id, locale)}</p>
+              <small>{tool.id === "object-placement" ? (locale === "en" ? "Local placement study" : "Lokal plasseringsstudie") : (locale === "en" ? "Interactive study" : "Interaktiv studie")}</small>
               <span>
                 {t.open} <span aria-hidden="true">→</span>
               </span>

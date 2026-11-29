@@ -6,6 +6,7 @@ export default defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
+    ".vercel/**",
     "**/.next/**",
     "**/next-env.d.ts",
     "next-env.d.ts",

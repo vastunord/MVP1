@@ -7,8 +7,8 @@ export function TermsNotice({ locale }: { locale: Locale }) {
   return <article className="vn-privacy">
     <h1>{t("Bruksvilkår", "Terms of use")}</h1>
     <section>
-      <h2>{t("Om demonstrasjonen", "Using the demonstration")}</h2>
-      <p>{t("Vastu Nord tilbyr denne demonstrasjonen for personlig, ikke-kommersiell utforsking av rom, materialer og lys. Det er gratis å se de publiserte studiene. Eksempelprosjekter er illustrasjoner. Funksjoner som krever en konto eller en ekstern tjeneste kan være stengt.", "Vastu Nord offers this demonstration for personal, noncommercial exploration of spaces, materials and light. Published studies are free to browse. Sample projects are illustrations. Features that require an account or an external service may be unavailable.")}</p>
+      <h2>{t("Bruk av Studio", "Using Studio")}</h2>
+      <p>{t("I Studio kan du utforske rom, materialer og lys. Det er gratis å se de publiserte studiene. Eksempelprosjekter er illustrasjoner. Funksjoner som krever en konto eller en ekstern tjeneste kan være stengt.", "Use Studio to explore rooms, materials and light. Published studies are free to browse. Sample projects are illustrations. Features that require an account or an external service may be unavailable.")}</p>
     </section>
     <section>
       <h2>{t("Fra idé til byggeprosjekt", "From an idea to a building project")}</h2>
@@ -16,7 +16,7 @@ export function TermsNotice({ locale }: { locale: Locale }) {
     </section>
     <section>
       <h2>{t("Bilder og rettigheter", "Images and permissions")}</h2>
-      <p>{t("Bruk bare bilder og tekst du har rett til å bruke. Unngå personopplysninger og bilder av andre uten deres tillatelse. Vastu Nords logo, redaksjonelle bilder og demonstrasjonsmateriell krever tillatelse for gjenpublisering. Du beholder rettighetene du allerede har til eget materiale.", "Use images and text you have permission to use. Leave out personal details and photos of others without their permission. Obtain permission before republishing Vastu Nord branding, editorial images or demo material. You retain your existing rights in your own material.")}</p>
+      <p>{t("Bruk bare bilder og tekst du har rett til å bruke. Unngå personopplysninger og bilder av andre uten deres tillatelse. Vastu Nords logo, redaksjonelle bilder og eksempelmateriale krever tillatelse for gjenpublisering. Du beholder rettighetene du allerede har til eget materiale.", "Use images and text you have permission to use. Leave out personal details and photos of others without their permission. Obtain permission before republishing Vastu Nord branding, editorial images or illustrative material. You retain your existing rights in your own material.")}</p>
       <p>{t("Når deling er tilgjengelig, velger du separat om et bilde kan vurderes for galleriet eller en bestemt sosial kanal. Kontakt oss hvis du vil trekke tilbake en tillatelse, få et bilde vurdert for fjerning eller melde en rettighetsfeil.", "Where sharing is available, you choose separately whether an image may be considered for the gallery or a particular social channel. Contact us to withdraw permission, request removal or report a rights issue.")}</p>
     </section>
     <section>

@@ -1,5 +1,7 @@
 # Environment variable inventory
 
+On 29 November the scoped Production variable-name inspection found no Vipps, Stripe or billing keys. The [payment inventory](v8-release/BILLING_ACCEPTANCE.md) names each required live setting. Prana uses the existing Groq, private Blob and authentication-secret bindings. The application environment must never contain the migrator password. [V8.1 status](v8-release/V8_1_ACCEPTANCE.md)
+
 The Production catalog probe on deployment `dpl_GnK4X3zEHxx6xpWvAcx9dgStRfzL` verified the MNML catalog, authorized price and sufficient balance for one attempt. It also verified the selected GroqCloud model, private Blob store binding/server identity, approved Resend sender settings and Google secret presence. It detected a mismatch in `GOOGLE_CLIENT_ID`. Vercel confirmed replacement of this one Production variable. An unauthenticated request using the approved client and canonical callback reached Google's sign-in screen. [Latest release verification](GO_LIVE_EXECUTION.md)
 
 ## Controlled acceptance release

@@ -121,7 +121,8 @@ test("controlled Production consultation requires the canonical origin and expli
     AUTH_ENABLED: "true", BETTER_AUTH_URL: "https://vastunord-web.vercel.app",
   };
   assert.equal(pranaSettings(release)?.origin, release.BETTER_AUTH_URL);
-  for (const changed of [{ PRANA_ENABLED: "false" }, { PRANA_ENABLED: undefined }, { AUTH_ENABLED: "false" },
+  assert.equal(pranaSettings({ ...release, AUTH_ENABLED: "false" })?.origin, release.BETTER_AUTH_URL);
+  for (const changed of [{ PRANA_ENABLED: "false" }, { PRANA_ENABLED: undefined },
     { BETTER_AUTH_URL: "https://other.vercel.app" }, { VERCEL_ENV: "preview" }, { GroqAPI: "xai-fixture" }])
     assert.equal(pranaSettings({ ...release, ...changed }), null);
 });
@@ -136,5 +137,17 @@ test("Groq rate limit and timeout never automatically resend the question", asyn
       return fail();
     }));
     assert.equal(requests, 1);
+  }
+});
+
+test("both modes buffer and reject truncated or oversized provider replies", async () => {
+  for (const mode of [undefined, "improve"] as const) {
+    for (const finish_reason of ["length", null]) {
+      const content = JSON.stringify({kind:"home",sentences:["Use a shaded reading lamp."]});
+      await assert.rejects(askPrana({...consultation,mode}, async () =>
+        Response.json({choices:[{finish_reason,message:{content}}]})), /Incomplete response/);
+    }
+    await assert.rejects(askPrana({...consultation,mode}, async () => new Response("x".repeat(32_769))), /Invalid provider response/);
+    await assert.rejects(askPrana({...consultation,mode}, respond("home",["word ".repeat(66)])));
   }
 });

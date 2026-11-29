@@ -1,5 +1,7 @@
 # Hobby test release execution
 
+See the [29 November V8.1 acceptance and resume record](v8-release/V8_1_ACCEPTANCE.md) for the current candidate, Production bindings, remaining scope and spend.
+
 ## 28 November · Controlled activation and provider preflight
 
 Two Vercel API lookups independently resolved the public alias and source revision. Four public routes and all 17 Studio editors passed on the public hostname. The guide toggle worked, and homepage/Studio passed 32 responsive checks across English and Norwegian, light and dark, and 390/768/1280/1440-pixel widths. [Public response record](evidence/designer-parity/public-origin.json) · [Live screenshots](evidence/maya-live/ui11/)

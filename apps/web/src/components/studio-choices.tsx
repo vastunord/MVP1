@@ -20,6 +20,7 @@ const photos: Record<string, string> = {
   sketch: "../maya/sketch",
   plan: "masterplan",
   Hallway: "../workflow-studies/hallway",
+  "Auto-detect": "../signature/concept",
   "Living room": "living-room",
   Bedroom: "bedroom",
   Dining: "dining",
@@ -34,9 +35,12 @@ const photos: Record<string, string> = {
   Biophilic: "biophilic",
   "Soft daylight": "soft-daylight",
   "Direct sun": "direct-sun",
-  "Golden hour": "golden-hour",
-  "Blue hour": "blue-hour",
-  "As photographed": "as-photographed",
+  Morning: "../signature/morning",
+  Midday: "../signature/midday",
+  "Golden hour": "../signature/golden-hour",
+  "Blue hour": "../signature/blue-hour",
+  Night: "../signature/night",
+  "As photographed": "../signature/as-photographed",
   "Window light": "window-light",
   Layered: "layered-light",
   "Eye level": "camera-level",
@@ -85,6 +89,7 @@ export function StudioChoices({
   onChange,
   kind = "compact",
   disabled = false,
+  sourceImage,
 }: {
   label: string;
   choices: readonly Choice[];
@@ -92,6 +97,7 @@ export function StudioChoices({
   onChange: (value: string) => void;
   kind?: string;
   disabled?: boolean;
+  sourceImage?: string;
 }) {
   const name = useId();
   return (
@@ -101,7 +107,7 @@ export function StudioChoices({
         {choices.map((choice, index) => {
           const slug = photos[choice.value];
           const source =
-            choice.image ??
+            (choice.value === "As photographed" ? sourceImage : undefined) ?? choice.image ??
             (slug ? (slug.startsWith("../") ? "/media/" + slug.slice(3) : "/media/options/" + slug) + ".webp" : undefined);
           const artwork = kind !== "compact";
           const swatch =

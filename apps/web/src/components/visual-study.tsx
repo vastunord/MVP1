@@ -42,7 +42,7 @@ export function VisualStudy({
             <p>{study.exercise}</p>
             <h2>{translate("Prøv i ditt eget rom", "Try it in your space")}</h2>
             <p>{study.check}</p>
-            <Action href="/app/library">
+            <Action href="/app/">
               {translate("Åpne Studio", "Open Studio")}
             </Action>
           </div>

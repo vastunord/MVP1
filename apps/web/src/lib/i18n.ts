@@ -2,6 +2,7 @@ import { MAX_IMAGE_MIB } from "./image-upload-policy.ts";
 export type Locale = "nb-NO" | "en";
 export const dictionaries = {
   "nb-NO": {
+    faq: "Vanlige spørsmål",
     terms: "Bruksvilkår",
     home: "Hjem",
     tools: "Arbeidsflyt",
@@ -78,6 +79,7 @@ export const dictionaries = {
     clear: "Tilbakestill",
   },
   en: {
+    faq: "Frequently asked questions",
     terms: "Terms of use",
     home: "Home",
     tools: "Workflow",

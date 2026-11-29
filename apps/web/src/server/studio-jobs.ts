@@ -14,9 +14,11 @@ import {
 } from "./mnml.ts";
 import { isStudioMp4 } from "./studio-video.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
+import { reserveSubscriptionUsage } from "./billing-usage.ts";
+import { claimRetailSupply, reserveRetailSupply } from "./retail-render-budget.ts";
 import { applyRenderStatement } from "./render-settlement.ts";
 
-type Config = { key: string; campaignId: string; quoteMicrousd: number };
+type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: "acceptance" | "retail" };
 type Actor = { userId: string; workspaceId: string };
 function status(row: RenderJob): RenderStatus {
   return {
@@ -90,6 +92,7 @@ export async function startJob(
   io = services,
 ) {
   const scope = { workspaceId: actor.workspaceId, projectId: brief.projectId };
+  const retail = config.fundingSource === "retail";
   const video = brief.endpoint === "videos";
   const assetIds = brief.sourceAssetId
     ? [brief.sourceAssetId, ...brief.referenceIds]
@@ -148,13 +151,18 @@ export async function startJob(
           409,
           "Render request conflicts with an existing request",
         );
+      if (retail) {
+        const [reservation] = await tx.$queryRaw<{budgetId:string}[]>`SELECT "budgetId" FROM "RetailSupplierAttempt" WHERE "jobId"=${prior.id}`;
+        if (reservation?.budgetId !== config.campaignId) throw new RenderError(409, "Existing job belongs to a different allowance");
+        return prior;
+      }
       const reservation = await tx.testRenderAttempt.findUnique({ where: { id: prior.id } });
       if (!reservation) throw new RenderError(409, "Existing job has no verified test reservation");
       await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: prior.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
       return prior;
     }
-    await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: brief.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
-    return tx.renderJob.create({
+    if (!retail) await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: brief.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
+    const created = await tx.renderJob.create({
       data: {
         id: brief.id,
         ...scope,
@@ -166,6 +174,11 @@ export async function startJob(
         submissionSettings: brief.snapshot as Prisma.InputJsonValue,
       },
     });
+    if (retail) {
+      await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
+      await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
+    }
+    return created;
   });
   if (job.state !== "QUEUED" || job.providerJobId) return status(job);
   if (Date.now() - job.createdAt.getTime() > 23 * 3600000)
@@ -181,7 +194,7 @@ export async function startJob(
   );
   // Claim before the network call. A crash or ambiguous response leaves the
   // reservation uncertain and prevents an automatic second paid submission.
-  const claim = await db.testRenderAttempt.updateMany({
+  const claimForDispatch = (client: Pick<Prisma.TransactionClient, "testRenderAttempt">) => client.testRenderAttempt.updateMany({
     where: {
       id: job.id, state: "RESERVED",
       campaign: { active: true, startsAt: { lte: new Date() }, expiresAt: { gt: new Date() },
@@ -189,6 +202,12 @@ export async function startJob(
     },
     data: { state: "UNCERTAIN" },
   });
+  const claim = retail
+    ? await db.$transaction(async tx => {
+        await reserveSubscriptionUsage(tx, actor.userId, job.id, brief.fields.engine);
+        return claimRetailSupply(tx, config.campaignId, job.id);
+      })
+    : await claimForDispatch(db);
   if (claim.count !== 1)
     throw new RenderError(409, "Submission requires reconciliation before retrying");
   let accepted;
@@ -206,7 +225,8 @@ export async function startJob(
           where: { id: job.id, state: "QUEUED", providerJobId: null },
           data: { state: "FAILED" },
         });
-        await tx.testRenderAttempt.updateMany({
+        if (retail) await tx.$executeRaw`UPDATE "RetailSupplierAttempt" SET state='SETTLED',"settledMicrousd"=0 WHERE "jobId"=${job.id} AND state='UNCERTAIN'`;
+        else await tx.testRenderAttempt.updateMany({
           where: { id: job.id, state: "UNCERTAIN" },
           data: { state: "SETTLED", settledMicrousd: 0 },
         });
