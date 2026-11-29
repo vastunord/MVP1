@@ -7,5 +7,5 @@ import type { Locale } from "../../../../src/lib/i18n";
 
 export default function EditorFixture() {
   const [locale, setLocale] = useState<Locale>("en");
-  return <main><button onClick={() => setLocale(locale === "en" ? "nb-NO" : "en")}>Switch fixture locale</button><Link href="/other">Other fixture page</Link><Editor tool={tools.find((tool) => tool.id === "room-reimagination")!} locale={locale} uploadsEnabled renderEnabled submissionEnabled={false} improveEnabled={false} /></main>;
+  return <main><button onClick={() => setLocale(locale === "en" ? "nb-NO" : "en")}>Switch fixture locale</button><Link href="/other">Other fixture page</Link><Editor tool={tools.find((tool) => tool.id === "room-reimagination")!} locale={locale} uploadsEnabled renderEnabled submissionEnabled fundingSource="acceptance" improveEnabled={false} /></main>;
 }

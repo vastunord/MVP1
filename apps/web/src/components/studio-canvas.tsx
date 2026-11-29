@@ -53,7 +53,10 @@ export function StudioCanvas({
     : !preview && Boolean(example);
   const comparing = compare && canCompare;
 
-  const sourceAlt = preview
+  const devicePreview = preview.startsWith("blob:");
+  const sourceAlt = devicePreview
+    ? en ? "Selected photo on this device" : "Valgt bilde på denne enheten"
+    : preview
     ? en
       ? "Selected private image"
       : "Valgt privatbilde"
@@ -148,6 +151,8 @@ export function StudioCanvas({
                 : "Prosjektrender"
               : comparing
                 ? en ? "Illustrative comparison" : "Illustrert sammenligning"
+                : devicePreview
+                  ? en ? "Local preview · upload to save" : "Lokal forhåndsvisning · last opp for å lagre"
                 : preview
                   ? en
                     ? "Private project photo"

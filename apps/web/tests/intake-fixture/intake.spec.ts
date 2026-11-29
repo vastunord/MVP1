@@ -1,5 +1,37 @@
 import { expect, test } from "@playwright/test";
 
+test("a device preview becomes a render source only after the private upload succeeds", async ({ page }) => {
+  let uploads = 0;
+  let submissions = 0;
+  await page.route("**/api/projects", route => route.fulfill({ json: [{ id: "owned", name: "My room" }] }));
+  await page.route("**/api/projects/owned/assets", route => {
+    if (route.request().method() === "POST") {
+      uploads++;
+      return route.fulfill({ status: 201, json: { assetId: "owned-photo" } });
+    }
+    return uploads ? route.abort() : route.fulfill({ json: [] });
+  });
+  await page.route("**/api/studio/renders**", route => {
+    if (route.request().method() === "POST") submissions++;
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/editor");
+  await page.getByLabel("Choose or drop an image").setInputFiles({ name: "room.png", mimeType: "image/png", buffer: Buffer.from("fixture") });
+  await expect(page.getByText("Local preview · upload to save")).toBeVisible();
+  await page.getByLabel(/Send this photo/).check();
+  const generate = page.locator('button[aria-describedby="action-help"]');
+  await expect(generate).toBeDisabled();
+  await page.getByRole("link", { name: /Upload the selected photo/ }).click();
+  const upload = page.getByRole("button", { name: "Upload image", exact: true });
+  await expect(upload).toBeFocused();
+  await upload.click();
+  await expect(page.getByText("Photo saved and selected. The image list could not refresh.")).toBeVisible();
+  await expect(page.getByText("Private project photo", { exact: true })).toBeVisible();
+  await expect(generate).toBeEnabled();
+  expect(uploads).toBe(1);
+  expect(submissions).toBe(0);
+});
+
 test("restored project images do not replace a newly selected local image", async ({ page }) => {
   await page.route("**/api/**", async (route) => {
     const url = route.request().url();

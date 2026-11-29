@@ -573,6 +573,7 @@ export function Editor({
             submissionEnabled={submissionEnabled && tool.id !== "object-placement"}
             workflow={workflow}
             selection={selection}
+            hasDevicePreview={preview.startsWith("blob:")}
             onResult={setResult}
             fundingSource={fundingSource}
             values={workflow === "upscale" ? {} : enhance ? Object.fromEntries(Object.entries(values).filter(([id]) => configured.some(c => c.id === id))) : values}

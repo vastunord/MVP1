@@ -320,7 +320,7 @@ export function PrivateUpload({
     setLocalUrl(url);
     onPreview(url);
     setFile(next);
-    setStatus("");
+    setStatus(en ? "Photo selected. Choose Upload image to save it privately." : "Bilde valgt. Velg Last opp bilde for å lagre det privat.");
   }
   function drop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -338,19 +338,23 @@ export function PrivateUpload({
       if (response.status === 401) setNeedsSignIn(true);
       if (!response.ok) throw Error();
       const result = (await response.json()) as { assetId: string };
+      if (typeof result.assetId !== "string" || !result.assetId.trim()) throw Error();
       setSelectedAsset(result.assetId);
       selectionRevision.current++;
       hasLocalImage.current = false;
       rememberMedia(project, result.assetId, referenceIds);
-      const list = await fetch(
-        `/api/projects/${encodeURIComponent(project)}/assets`,
-      );
-      if (list.ok) setAssets(((await list.json()) as Asset[]).filter(isPhoto));
       onPreview(`/api/assets/${encodeURIComponent(result.assetId)}/download`);
       try { sessionStorage.removeItem(unsavedFileKey); } catch { /* Optional reload hint only. */ }
       setFile(null);
       setLocalUrl("");
       setStatus(en ? "Saved privately." : "Lagret privat.");
+      try {
+        const list = await fetch(`/api/projects/${encodeURIComponent(project)}/assets`);
+        if (!list.ok) throw Error();
+        setAssets(((await list.json()) as Asset[]).filter(isPhoto));
+      } catch {
+        setStatus(en ? "Photo saved and selected. The image list could not refresh." : "Bildet er lagret og valgt. Bildelisten kunne ikke oppdateres.");
+      }
     } catch {
       setStatus(
         en
@@ -454,6 +458,7 @@ export function PrivateUpload({
       <p className="small">JPEG, PNG, WebP · {MAX_IMAGE_MIB} MiB</p>
       {file && <p className="small">{file.name}</p>}
       <button
+        id="studio-upload-image"
         type="button"
         className="button"
         disabled={!file || !project || busy || creating}

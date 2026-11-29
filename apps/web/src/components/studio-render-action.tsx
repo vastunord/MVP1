@@ -38,6 +38,7 @@ type Props = {
   submissionEnabled: boolean;
   workflow: StudioWorkflow;
   selection: RenderSelection;
+  hasDevicePreview?: boolean;
   onResult: (asset: StudioResult | null) => void;
   fundingSource?:"retail"|"acceptance";
 };
@@ -56,6 +57,7 @@ export function StudioRenderAction({
   enabled,
   submissionEnabled,
   selection,
+  hasDevicePreview = false,
   onResult,
   fundingSource,
   workflow,
@@ -348,6 +350,8 @@ export function StudioRenderAction({
                 ? en
                   ? "Select a project image as style reference."
                   : "Velg et prosjektbilde som stilreferanse."
+                : workflow !== "concept" && !selection.sourceAssetId && hasDevicePreview && projectId
+                  ? <a href="#studio-upload-image">{en ? "Upload the selected photo to your private project to enable rendering." : "Last opp det valgte bildet til det private prosjektet for å aktivere rendring."}</a>
                 : workflow !== "concept" && !selection.sourceAssetId
                   ? en
                     ? "Choose a saved private project image."
