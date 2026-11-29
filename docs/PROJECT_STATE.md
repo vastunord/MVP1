@@ -1,6 +1,8 @@
 # Vastu Nord — current project handoff (living document)
 
-## 29 November 2026 · V8.2 release candidate
+## 29 November 2026 · V8.2 public release and resume
+
+At 14:23 Oslo the Production alias served `dpl_2ChDKqhhU6gDcpz2nT3aj4gEEf1Q`, pushed source `0237d57ceed0a4b11e39a646f02af5db8d31eee9`. A browser checked all 17 public editors, 26 FAQ disclosures and two real visitor consultations. The restricted runtime matched its Production target and reported missing base tables/history. The protected Neon operator received HTTP 401 before SQL. Account, private rendering and checkout remain gated. Resume with the binding check in the [owner actions](BLOCKERS_AND_OWNER_ACTIONS.md), followed by the pinned operator preflight. [Release and rollback](GO_LIVE_EXECUTION.md)
 
 The public Studio gallery, 26 bilingual FAQs and synchronized homepage comparison are ready for Production verification. The mobile keyboard and image-divider tests passed, including both themes. The protected operator verifies the Frankfurt Production branch and its recovery child before applying the eight reviewed migrations. Checkout and rendering have separate customer, supplier and engineering allowance checks. See [local acceptance](v8-release/V8_1_ACCEPTANCE.md) and [visual measurements](GLASS_IDENTITY_ACCEPTANCE.md) for the tested scope.
 

@@ -1,5 +1,19 @@
 # Hobby test release execution
 
+## V8.2 · 29 November 2026 · Production
+
+| Verification | Observed result |
+|---|---|
+| Source | GitHub `vastunord/MVP1` branch `feat/v7-brand-photo-entry` and Vercel deployment metadata matched `0237d57ceed0a4b11e39a646f02af5db8d31eee9`. |
+| Alias | Vercel returned READY and promoted `dpl_2ChDKqhhU6gDcpz2nT3aj4gEEf1Q`. A separate alias lookup returned that ID and project `prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0` for [vastunord-web.vercel.app](https://vastunord-web.vercel.app/). |
+| Public journey | Browser check at 13:23 UTC. Norwegian and English home and FAQ, robots, sitemap, anonymous Studio and all 17 editor routes returned 200. English FAQ contained 26 entries. Both visitor reading-corner questions received relevant GroqCloud answers (HTTP 200). |
+| Schema and roles | Operator build `dpl_AZuhGL9kWwNz67d5esYahoqignGo` received HTTP 401 from the Neon project metadata endpoint before getting SQL credentials. Zero migrations or grants executed. Successful build checked the restricted runtime pool and role against Production and reported missing base tables/history. |
+| Private and commercial gates | Account session, projects, account export, render history and billing returned 503. Anonymous render reconciliation returned 401; merchant scheduler returned 404. Email/Google sign-in, private download, fresh-session reopening, a successful cron run, and live merchant events are unobserved on this release. |
+| Provider accounting | No new MNML attempts, reservations, charges, or new uncertain submissions in this run. Historical job `674349` accounts for US$0.099. Conservative remaining ceiling is five v4.5-fast stills / US$0.495, subject to future reconciliation. Zero payments. |
+| Rollback | Prior Production deployment `dpl_73u64PMMRJcCDaVeYCm9JsEUKNdD`, source `063004adab6cb724a9c991a16f5bf48551f76bdd`. No release DDL or customer transactions occurred. Restoration untested. |
+
+The public release required no hosted Preview or Development environment. Keep this application revision distinct from the subsequent evidence-only Git commit. [Acceptance](v8-release/V8_1_ACCEPTANCE.md) · [Operator actions](BLOCKERS_AND_OWNER_ACTIONS.md)
+
 See the [29 November V8.1 acceptance and resume record](v8-release/V8_1_ACCEPTANCE.md) for the current candidate, Production bindings, remaining scope and spend.
 
 ## 28 November · Controlled activation and provider preflight

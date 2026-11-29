@@ -2,6 +2,8 @@
 
 ## 29 November 2026 · V8.2
 
+Published the technical release at the existing Vercel Production alias. The browser verified all 17 public editors and real GroqCloud replies in both languages. The schema-enabled build stopped on Neon HTTP 401 before SQL. The promoted build keeps dependent services closed. [Deployment evidence](GO_LIVE_EXECUTION.md)
+
 Repaired keyboard focus and image readiness in the interactive comparisons. Added private visitor quota enforcement, bounded retail render accounting, scheduled reconciliation, and a Production build operator for the eight reviewed migrations. The release archive includes the Studio imagery and all 17 public workflow entries.
 
 ## 29 November 2026 · V8.1

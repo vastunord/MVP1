@@ -1,5 +1,7 @@
 # Environment variable inventory
 
+On 29 November the V8.2 Production build received the protected `NeonCodexAdmin` binding. Its lookup of the pinned Neon project returned HTTP 401. No credentials were exported. The release command masks this binding in serving Functions. Vercel confirmed `CRON_SECRET` in Production for protected reconciliation. Credential presence alone does not verify a scheduled job or merchant.
+
 On 29 November the scoped Production variable-name inspection found no Vipps, Stripe or billing keys. The [payment inventory](v8-release/BILLING_ACCEPTANCE.md) names each required live setting. Prana uses the existing Groq, private Blob and authentication-secret bindings. The application environment must never contain the migrator password. [V8.1 status](v8-release/V8_1_ACCEPTANCE.md)
 
 The Production catalog probe on deployment `dpl_GnK4X3zEHxx6xpWvAcx9dgStRfzL` verified the MNML catalog, authorized price and sufficient balance for one attempt. It also verified the selected GroqCloud model, private Blob store binding/server identity, approved Resend sender settings and Google secret presence. It detected a mismatch in `GOOGLE_CLIENT_ID`. Vercel confirmed replacement of this one Production variable. An unauthenticated request using the approved client and canonical callback reached Google's sign-in screen. [Latest release verification](GO_LIVE_EXECUTION.md)
@@ -14,7 +16,7 @@ The staging script archives the selected Git HEAD and deploys to the linked Prod
 | `MEDIA_UPLOADS_ENABLED` | Authentication, Production private Blob store, server identity and asset permissions. |
 | `MNML_RENDERING_ENABLED` | Private media, server-side MNML credential and render persistence permissions. |
 | `MNML_SUBMISSION_ENABLED`, `MNML_TEST_CAMPAIGN_ID` | Verified tester and active existing funded campaign. Every new paid attempt also requires a current catalog quote and atomic reservation. |
-| `PRANA_ENABLED` | Authentication and configured GroqCloud service. Production consultation and prompt improvement require the invited account's verified session. |
+| `PRANA_ENABLED` | Visitor consultation requires GroqCloud and the private quota store. Prompt improvement requires a verified session. Requests share the hourly and daily limits. |
 | `GOOGLE_OAUTH_ENABLED` | The approved Google client, protected client secret and canonical callback origin. Real consent and returning sign-in require separate evidence. |
 
 The optional staging switch `-VerifyProviders` sets `VN_PROBE_RELEASE_PROVIDERS=1` only in the build. It checks the authenticated MNML catalog and prepaid balance for one v4.5-fast image at US$0.099, and lists Groq models for `openai/gpt-oss-20b`. It also checks Google configuration, Resend sender configuration and the pinned Blob binding. Logs contain booleans. These checks generate no images or text and send no email. Production behavior and actual consumption belong in the [release evidence](GO_LIVE_EXECUTION.md).

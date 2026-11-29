@@ -1,5 +1,11 @@
 # Blockers and owner actions
 
+## 29 November 2026 · V8.2 current actions
+
+1. In the existing Vastu Nord Production operator binding, verify the credential type and scope of `NeonCodexAdmin`. The hosted operator received HTTP 401 on the authenticated project metadata request for `morning-morning-84319525`, before reading any connection URI or issuing SQL. For the implemented Neon API path, set the protected binding to a valid authorized project-scoped Neon API credential with access to that project and its existing migrator connection. If it is a different credential type, identify the supported protected binding type only. Keep the value in the operator context. The role already exists.
+2. After the schema and runtime checks pass, verify the controlled Production inbox and complete Google consent in the browser. This unlocks the fresh-session reopening and controlled private-render checks. The historical MNML allowance carries forward.
+3. For live sales, supply the approved offer, live Vastu Nord merchant and webhook configuration for each selected provider, an authorized commercial supplier budget, and confirm commercial hosting eligibility. A first transaction needs a willing payer. [Payment checklist](v8-release/BILLING_ACCEPTANCE.md)
+
 ## 29 November 2026 · Current external dependencies
 
 1. The existing Production role `vastunord_prod_migrator` has the approved scope. The pinned runner lacks its Windows-user DPAPI binding; the recovery skill was unavailable in this checkout. Automatic approval review rejected a replacement credential handoff. An authorized Production operator with an existing protected binding can run the reviewed migration and grants. Preserve role ownership and recovery branch `br-royal-mode-bh8zoq0h`. No further permission to create the role is needed.
