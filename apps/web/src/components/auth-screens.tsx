@@ -84,7 +84,7 @@ export function AuthScreen({
   const intent = studioAuthQuery(roomUpload, destination);
   const workspaceEntry = roomUpload
     ? "/app/tools/room-reimagination#source-image"
-    : destination ?? "/app";
+    : destination ?? "/app/dashboard";
   const href = (path: string) => {
     const localized = publicHref(path, locale);
     return intent

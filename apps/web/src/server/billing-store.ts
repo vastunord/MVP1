@@ -61,8 +61,8 @@ export async function billingOverview(
     for(const [i,status] of readiness.entries())if(status.status==="fulfilled" && status.value)providers.push(configured[i]);
   }
   const agreements = await db.$queryRaw<
-    { provider: string; state: string; portal:boolean }[]
-  >`SELECT provider,state,(provider='stripe' AND "providerCustomerId" IS NOT NULL) AS portal FROM "BillingAgreement" WHERE "userId"=${userId} ORDER BY "createdAt" DESC LIMIT 5`;
+    { provider: string; state: string; portal:boolean; title:string|null }[]
+  >`SELECT provider,state,"planSnapshot"->>'title' title,(provider='stripe' AND "providerCustomerId" IS NOT NULL) AS portal FROM "BillingAgreement" WHERE "userId"=${userId} ORDER BY "createdAt" DESC LIMIT 5`;
   const charges = await db.$queryRaw<
     {
       amount: number;
@@ -77,9 +77,10 @@ export async function billingOverview(
       current: boolean;
       receipt: string|null;
       reference: string|null;
+      provider: string; title:string|null;id:string;
     }[]
   >`
-    SELECT c.amount,c."receiptUrl" AS receipt,c."providerRef" AS reference,c."capturedAmount" AS captured,c."refundedAmount" AS refunded,c.state,c."periodStart" AS start,c."periodEnd" AS end,c."includedUnits" AS units,(c.state='PAID' AND c."periodStart"<=now() AND now()<c."periodEnd") AS current,
+    SELECT c.id,a.provider,a."planSnapshot"->>'title' title,c.amount,c."receiptUrl" AS receipt,c."providerRef" AS reference,c."capturedAmount" AS captured,c."refundedAmount" AS refunded,c.state,c."periodStart" AS start,c."periodEnd" AS end,c."includedUnits" AS units,(c.state='PAID' AND c."capturedAmount"=c.amount AND c."refundedAmount"=0 AND c."periodStart"<=now() AND now()<c."periodEnd") AS current,
       (SELECT count(*)::int FROM "AccountRenderUsage" u WHERE u."chargeId"=c.id AND u."userId"=a."userId" AND u.state='SUCCEEDED') AS used,
       (SELECT count(*)::int FROM "AccountRenderUsage" u WHERE u."chargeId"=c.id AND u."userId"=a."userId" AND u.state IN ('QUEUED','RUNNING')) AS held
     FROM "BillingCharge" c JOIN "BillingAgreement" a ON a.id=c."agreementId"

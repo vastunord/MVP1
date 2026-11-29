@@ -11,6 +11,8 @@ import {
 import { reserveSubscriptionUsage } from "../src/server/billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply, renderFunding,settleRetailSupply } from "../src/server/retail-render-budget.ts";
 import { productionPool, productionStore } from "../src/server/production-target.ts";
+import { personalAllowance, usageHistory } from "../src/server/personal-account.ts";
+import { accountChanges } from "../src/lib/account-preferences.ts";
 
 const require = createRequire(import.meta.url);
 const prismaDev = createRequire(
@@ -171,6 +173,8 @@ test("owned paid period, idempotent webhook, decline, later capture, rollback, u
     assert.equal((await pg.query('SELECT count(*)::int AS n FROM "TestRenderAttempt"')).rows[0].n,0);
     await assert.rejects(pg.exec('UPDATE "RetailSupplierBudget" SET "maxAttempts"=99'),/permission denied/);
     assert.equal((await billingOverview(db, "a", {})).charges[0].state, "PAID");
+    assert.deepEqual((await personalAllowance(db,"a")).paid,{allocated:1,held:0,used:0,available:1});
+    assert.deepEqual((await personalAllowance(db,"b")).paid,{allocated:0,held:0,used:0,available:0});
     await assert.rejects(
       db.$transaction((t) =>
         reserveSubscriptionUsage(t, "b", "j1", "v4.5-fast"),
@@ -241,7 +245,28 @@ test("owned paid period, idempotent webhook, decline, later capture, rollback, u
     assert.equal((await scheduleRenewals(db,renewEnv,ambiguousProvider)).pending,0);
     assert.equal((await scheduleRenewals(db,renewEnv,ambiguousProvider)).examined,0);
     assert.equal(submissions,1);
+    await pg.exec(`RESET ROLE;
+      INSERT INTO "TestRenderCampaign" VALUES ('mnml-674349-release-acceptance','v4.5-fast',true,now()-interval '1 day',now()+interval '1 day',5,495000,99000);
+      INSERT INTO "TestRenderTester" ("campaignId","userId","maxAttempts","maxMicrousd") VALUES ('mnml-674349-release-acceptance','a',5,495000);
+      INSERT INTO "TestRenderAttempt" (id,"campaignId","userId","requestHash","reservedMicrousd",state) VALUES ('j2','mnml-674349-release-acceptance','a','fixture',99000,'UNCERTAIN');
+      SET ROLE vastunord_prod_runtime`);
+    assert.equal((await personalAllowance(db,"a")).test.available,4);
+    assert.equal((await personalAllowance(db,"a")).test.held,1);
+    assert.equal((await personalAllowance(db,"b")).test,null);
+    const ledger=await usageHistory(db,"a",7,0);
+    assert.equal(ledger.rows.filter(row=>row.jobId==="j2").length,1);
+    assert.equal(ledger.points.reduce((total,p)=>total+p.held,0)>=1,true);
+    assert.equal((await usageHistory(db,"b",90,0)).rows.length,0);
+    await pg.exec(`UPDATE "TestRenderAttempt" SET state='SETTLED',"settledMicrousd"=0 WHERE id='j2'`);
+    const settled=(await personalAllowance(db,"a")).test;
+    assert.deepEqual([settled.used,settled.held,settled.available],[1,0,4]);
   } finally {
     await pg.close();
   }
+});
+
+test("account preferences accept bounded personal fields and reject authority changes",()=>{
+  assert.deepEqual(accountChanges({name:"  Test user ",bio:"",showCreditUpdates:false}),{name:"Test user",bio:null,showCreditUpdates:false});
+  for(const input of [{},{id:"b"},{emailVerified:true},{name:" "},{preferredLocale:"de"},{bio:"a".repeat(281)},{showCreditUpdates:"false"}])
+    assert.equal(accountChanges(input),null);
 });

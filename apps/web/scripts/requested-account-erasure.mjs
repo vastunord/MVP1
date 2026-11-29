@@ -191,7 +191,9 @@ export async function eraseRequestedAccount(
       );
       await local(`UPDATE "Workspace" SET name='Erased workspace' WHERE id=$1`);
       await query(
-        `UPDATE "User" SET email=$2,name='Erased account',image=NULL,"emailVerified"=false WHERE id=$1`,
+        `UPDATE "User" SET email=$2,name='Erased account',image=NULL,"emailVerified"=false,bio=NULL,
+          "profilePhotoId"=NULL,"profileCoverId"=NULL,"preferredLocale"=NULL,"preferredTheme"=NULL,
+          "updatesReadAt"=NULL,"showRenderUpdates"=false,"showCreditUpdates"=false,"guidanceDismissed"=false WHERE id=$1`,
         [userId, randomUUID() + "@erased.invalid"],
       );
       await query(

@@ -1,4 +1,6 @@
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
+import {personalWorkspace} from "../src/server/personal-account.ts";
+import {accountChanges} from "../src/lib/account-preferences.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -84,6 +86,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal(await studioPersistenceReady(db), false, "snapshot migration is required");
     await memory.exec(await readFile(new URL("../prisma/migrations/20261127_maya_submission_settings/migration.sql", import.meta.url), "utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261128_controlled_render_campaign/migration.sql", import.meta.url), "utf8"));
+    await memory.exec(await readFile(new URL("../prisma/migrations/20261129_workspace_preferences/migration.sql", import.meta.url), "utf8"));
     assert.equal(
       await studioPersistenceReady(db),
       true,
@@ -627,6 +630,15 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       /access denied/,
     );
     assert.equal(await db.galleryItem.count(), 0);
+    await db.user.update({where:{id:"a"},data:accountChanges({bio:"Private study",preferredLocale:"nb-NO",showCreditUpdates:false})});
+    const saved=await db.user.findUniqueOrThrow({where:{id:"a"},select:{bio:true,preferredLocale:true,showCreditUpdates:true}});
+    assert.deepEqual(saved,{bio:"Private study",preferredLocale:"nb-NO",showCreditUpdates:false});
+    const [a,b]=await Promise.all(["a","b"].map(id=>personalWorkspace(db,id)));
+    assert.ok(a.jobs.some(job=>job.toolId==="room-reimagination"));
+    assert.ok(a.assets.some(asset=>asset.id==="asseta"));
+    assert.ok(b.assets.some(asset=>asset.id==="assetb"));
+    assert.ok(!b.assets.some(asset=>asset.id==="asseta"));
+    assert.ok(!b.jobs.some(job=>a.jobs.some(owned=>owned.id===job.id)));
   } finally {
     await db?.$disconnect();
     await socket.stop();

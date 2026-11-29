@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AccountUsage } from "./account-usage";
 import type { Locale } from "@/lib/i18n";
 
 type Account = {
@@ -14,7 +15,7 @@ type Account = {
     termsEn: string;
     consentKey: string;
   };
-  agreements: { provider: string; state: string; portal:boolean }[];
+  agreements: { provider: string; state: string; portal:boolean; title:string|null }[];
   usage: { source: string; completed: number; pending: number }[];
   charges: {
     amount: number;
@@ -28,6 +29,7 @@ type Account = {
     held: number;
     current: boolean;
     receipt:string|null; reference:string|null;
+    id:string;provider:string;title:string|null;
   }[];
 };
 export function BillingAccount({
@@ -48,6 +50,7 @@ export function BillingAccount({
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
   const [filter, setFilter] = useState(0);
+  const offers = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/billing", { cache: "no-store", signal: controller.signal })
@@ -122,7 +125,7 @@ export function BillingAccount({
         (filter === 1 ? c.state === "PAID" : c.used > 0 || c.held > 0),
     ) || [];
   return (
-    <section className="xp-panel">
+    <section className="xp-panel ac-workspace">
       <h1>
         {wallet ? t("Bruksoversikt", "Usage") : t("Fakturering", "Billing")}
       </h1>
@@ -155,11 +158,19 @@ export function BillingAccount({
       </div>
       {status === "ready" && (
         <>
+          {wallet && <AccountUsage locale={locale}/>}
+          <button type="button" onClick={()=>offers.current?.showModal()}>{t("Vis abonnement","View plans")}</button>
+          <dialog ref={offers} className="ac-plans" aria-labelledby="ac-plans-title">
+            <h2 id="ac-plans-title">{t("Abonnement","Subscription")}</h2>
+            {plan?<><h3>{plan.title}</h3><p>{format(plan.amount)} / {t("måned","month")} · {plan.units} {t("bildeenheter","image units")}</p><p>{locale==="en"?plan.termsEn:plan.termsNb}</p></>:<p>{t("Ingen abonnement kan kjøpes nå.","No subscription is currently available to purchase.")}</p>}
+            <form method="dialog"><button>{t("Lukk","Close")}</button></form>
+          </dialog>
           <h2>
-            {latest
+            {latest?.state==="ACTIVE" && !current ? t("Avtale uten bekreftet betalt periode","Agreement without a confirmed paid period") : latest
               ? stateName(latest.state)
               : t("Ingen abonnement", "No subscription")}
           </h2>
+          {latest&&<p>{latest.title} · {latest.provider==="vipps"?"Vipps":"Stripe"}</p>}
           {current && (
             <p>
               {current.used} / {current.units}{" "}
@@ -253,7 +264,7 @@ export function BillingAccount({
           <h2>
             {wallet
               ? t("Kredittaktivitet", "Allowance activity")
-              : t("Betalingshistorikk", "Payment history")}
+              : t("Fakturaer og kvitteringer", "Invoices and receipts")}
           </h2>
           {wallet && (
             <div className="xp-pills">
@@ -280,9 +291,11 @@ export function BillingAccount({
           ) : (
             <ul>
               {rows.map((c) => (
-                <li key={c.start + ":" + c.end}>
+                <li key={c.id}>
+                  {c.title} · {c.provider==="vipps"?"Vipps":"Stripe"} ·{" "}
                   {date(c.start)} – {date(c.end)} · {stateName(c.state)} ·{" "}
                   {format(c.captured - c.refunded)}
+                  {c.refunded>0 && <> · {t("Refundert","Refunded")} {format(c.refunded)}</>}
                   {!wallet && c.reference && <> · {c.reference}</>}
                   {!wallet && c.receipt && <a href={c.receipt} referrerPolicy="no-referrer"> {t("Kvittering","Receipt")}</a>}
                   {wallet && (
@@ -304,6 +317,7 @@ export function BillingAccount({
               </li>)}</ul>
             </section>
           )}
+          {!wallet&&<AccountUsage locale={locale}/>}
         </>
       )}
     </section>

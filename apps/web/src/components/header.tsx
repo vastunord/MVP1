@@ -33,7 +33,7 @@ function applyTheme(theme: "light" | "dark") {
   document.cookie = `vn-theme=${theme};path=/;max-age=31536000;samesite=lax`;
 }
 
-function Preferences({ locale, theme }: { locale: Locale; theme: Theme }) {
+function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme; signedIn:boolean }) {
   const t = messages(locale);
   const path = usePathname();
   const router = useRouter();
@@ -53,8 +53,17 @@ function Preferences({ locale, theme }: { locale: Locale; theme: Theme }) {
       : locale === "en"
         ? "Switch to dark theme"
         : "Bytt til mørkt tema";
-  function chooseLocale(next: Locale) {
+  const [saveError,setSaveError]=useState(false);
+  async function persist(data:Record<string,string>){
+    if(!signedIn)return true;
+    try{
+      const r=await fetch("/api/account",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+      if(!r.ok)throw Error();setSaveError(false);return true;
+    }catch{setSaveError(true);return false;}
+  }
+  async function chooseLocale(next: Locale) {
     if (locale === next) return;
+    if(!await persist({preferredLocale:next}))return;
     saveLocale(next);
     const target = switchLocalePath(path, next);
     if (target === path) router.refresh();
@@ -63,12 +72,14 @@ function Preferences({ locale, theme }: { locale: Locale; theme: Theme }) {
         scroll: false,
       });
   }
-  function chooseTheme(next: "light" | "dark") {
+  async function chooseTheme(next: "light" | "dark") {
+    if(!await persist({preferredTheme:next}))return;
     setSelection(next);
     applyTheme(next);
   }
   return (
     <div className="vg-preferences">
+      {saveError&&<small role="alert">{locale==="en"?"Could not save preference.":"Kunne ikke lagre innstillingen."}</small>}
       <div
         className="vg-segment"
         role="group"
@@ -263,7 +274,7 @@ export function Header({
           >
             {primaryLinks.map(link)}
           </nav>
-          <Preferences locale={locale} theme={theme} />
+          <Preferences key={locale+theme} locale={locale} theme={theme} signedIn={signedIn} />
           <button
             type="button"
             className="vg-prana"

@@ -152,6 +152,7 @@ export function Editor({
   uploadsEnabled,
   renderEnabled,
   submissionEnabled,
+  fundingSource,
   improveEnabled,
   sample,
   userId,
@@ -161,6 +162,7 @@ export function Editor({
   uploadsEnabled: boolean;
   renderEnabled: boolean;
   submissionEnabled: boolean;
+  fundingSource?:"retail"|"acceptance";
   improveEnabled: boolean;
   sample?: StudioSample;
   userId?: string;
@@ -292,7 +294,9 @@ export function Editor({
         <Link href="/app/"><span aria-hidden="true">← </span>{english ? "All workflows" : "Alle arbeidsflyter"}</Link>
         <button type="button" className="room-reset editor-reset" aria-describedby="editor-reset-help" onClick={() => setValues(Object.fromEntries(tool.controls.filter((c) => c.defaultValue !== undefined).map((c) => [c.id, c.defaultValue!])))}>{english ? "Reset tool defaults" : "Tilbakestill verktøyvalg"}</button>
       </div>
-      {!submissionEnabled && <p role="status" className="inspector-help editor-availability">{english ? "Explore this workflow with a sample. Image generation is unavailable in this session." : "Utforsk arbeidsflyten med et eksempel. Bildegenerering er utilgjengelig i denne økten."}</p>}
+      {!submissionEnabled && <p role="status" className="inspector-help editor-availability">{userId
+        ? <>{english?"Rendering is unavailable for this account.":"Rendring er utilgjengelig for denne kontoen."} <Link href="/app/credits">{english?"Check allowance and holds":"Se kvote og reservasjoner"}</Link></>
+        : english?"Explore a sample or sign in to check your rendering allowance.":"Utforsk et eksempel eller logg inn for å se din kvote."}</p>}
       <div className="studio-workbench">
         <div className="inspector">
           {room && (
@@ -570,6 +574,7 @@ export function Editor({
             workflow={workflow}
             selection={selection}
             onResult={setResult}
+            fundingSource={fundingSource}
             values={workflow === "upscale" ? {} : enhance ? Object.fromEntries(Object.entries(values).filter(([id]) => configured.some(c => c.id === id))) : values}
             engine={engine}
             prompt={imageOnly ? "" : prompt}

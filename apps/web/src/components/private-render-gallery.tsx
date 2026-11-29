@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { studioAuthQuery, studioReturn } from "@/lib/studio-return";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { RenderStatus } from "@/lib/studio-render";
 
 type Project = { id: string; name: string };
@@ -13,6 +13,8 @@ type Project = { id: string; name: string };
 export function PrivateRenderGallery({ locale }: { locale: Locale }) {
   const en = locale === "en";
   const destination = studioReturn(usePathname()) ?? "/app/renders";
+  const search=useSearchParams();
+  const requestedProject=search.get("project"), requestedRender=search.get("render");
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState("");
   const [renders, setRenders] = useState<RenderStatus[]>([]);
@@ -54,7 +56,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
         setProject((current) =>
           rows.some((item) => item.id === current)
             ? current
-            : rows[0]?.id || "",
+            : rows.find(item=>item.id===requestedProject)?.id ?? rows[0]?.id ?? "",
         );
         if (!rows.length) setStatus("ready");
       })
@@ -66,7 +68,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
         }
       });
     return () => abort.abort();
-  }, [attempt]);
+  }, [attempt,requestedProject]);
 
   useEffect(() => {
     if (!project) return;
@@ -86,6 +88,8 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
         }
         if (!response.ok) throw new Error("Renders unavailable");
         const rows = (await response.json()) as RenderStatus[];
+        if (abort.signal.aborted) return;
+        if(project===requestedProject) setSelected(rows.find(r=>r.id===requestedRender && r.state==="SUCCEEDED" && r.outputAssetId)??null);
         setRenders(
           rows.filter((row) => row.state === "SUCCEEDED" && row.outputAssetId),
         );
@@ -99,7 +103,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
         }
       });
     return () => abort.abort();
-  }, [project, attempt]);
+  }, [project, attempt,requestedProject,requestedRender]);
 
   const url = (id: string) => `/api/assets/${encodeURIComponent(id)}/download`;
   return (

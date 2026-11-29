@@ -75,6 +75,14 @@ if (process.env.VERCEL_ENV === "production") {
         ) AS ready`);
         verified = permission.ready === true;
         console.log("VN Production authentication table permissions", verified);
+        if(verified){
+          await db.query('SELECT "preferredLocale","preferredTheme",bio,"profilePhotoId","profileCoverId","updatesReadAt","showRenderUpdates","showCreditUpdates","guidanceDismissed" FROM "User" WHERE false');
+          await db.query('SELECT "jobId",state,source,"campaignSettlement" FROM "AccountRenderUsage" WHERE false');
+          const {rows:[prefs]}=await db.query(`SELECT bool_and(has_column_privilege(current_user,'public."User"',col,'UPDATE')) AS ok
+            FROM unnest(ARRAY['name','bio','profilePhotoId','profileCoverId','updatesReadAt','preferredLocale','preferredTheme','showRenderUpdates','showCreditUpdates','guidanceDismissed']) col`);
+          verified=prefs.ok===true;
+          console.log("VN Production account preferences and owned usage permissions",verified);
+        }
       }
       if (verified && serviceChecks.privateMedia) {
         const { rows: [permission] } = await db.query(`SELECT

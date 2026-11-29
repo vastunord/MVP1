@@ -14,6 +14,7 @@ const manifest = {
   "20261128_controlled_render_campaign": "039120e84b647352504cabe8e7c0bfc994c2cacffb28a0b16a8ab78e5d7237bc",
   "20261129_live_billing_usage": "ff24bd7dfd2e7a925c0a3d838aae9dac435eb6251cda1ee089018c76420703cb",
   "20261129_retail_supplier_budget": "ac888e5ed001a3601ca91342356c72292c9a8df8ab3f0d75dbc556bb7fb6ba21",
+  "20261129_workspace_preferences": "6915371868c4f4805729bcf65aeb5e86200dc1408ff0a5204da5fad21f0f9474",
 };
 const role = "vastunord_prod_migrator";
 const host = "ep-shiny-block-bhmlplzm.c-10.eu-central-1.aws.neon.tech";

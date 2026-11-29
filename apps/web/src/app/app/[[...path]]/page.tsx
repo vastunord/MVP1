@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
@@ -8,7 +9,11 @@ import { Editor } from "@/components/editor";
 import { pranaSettings } from "@/server/prana";
 import { studioPersistenceReady } from "@/server/studio-readiness";
 import { mnmlConfig } from "@/server/mnml";
-import { destinations, findStudioSample, studies } from "@/lib/workspace-catalog";
+import {
+  destinations,
+  findStudioSample,
+  studies,
+} from "@/lib/workspace-catalog";
 import {
   Dashboard,
   StudyDetail,
@@ -29,10 +34,36 @@ import { createDatabase } from "@/server/db";
 import { ProjectsScreen, AccountScreen } from "@/components/project-screens";
 import { readServerConfig } from "@/server/config";
 import { studioPageTitle } from "@/lib/studio-metadata";
-import { studioAuthQuery } from "@/lib/studio-return";
+import { studioAuthQuery, studioReturn } from "@/lib/studio-return";
 import { renderFunding } from "@/server/retail-render-budget";
-export async function generateMetadata({ params }: { params: Promise<{ path?: string[] }> }) {
-  return { title: studioPageTitle((await params).path ?? [], await savedLocale(), destinations, findTool) };
+import {
+  identityFields,
+  personalAllowance,
+  personalWorkspace,
+} from "@/server/personal-account";
+import { PersonalWorkspace } from "@/components/personal-workspace";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ path?: string[] }>;
+}) {
+  const path = (await params).path ?? [];
+  return {
+    title: studioPageTitle(path, await savedLocale(), destinations, findTool),
+    ...([
+      "profile",
+      "dashboard",
+      "settings",
+      "billing",
+      "credits",
+      "projects",
+      "files",
+      "assets",
+      "renders",
+    ].includes(path[0])
+      ? { robots: { index: false, follow: false } }
+      : {}),
+  };
 }
 export default async function Page({
   params,
@@ -42,17 +73,24 @@ export default async function Page({
   searchParams: Promise<{
     album?: string | string[];
     sample?: string | string[];
+    project?: string | string[];
+    render?: string | string[];
   }>;
 }) {
-  const path = (await params).path ?? [],
-    locale = await savedLocale();
-  const en = locale === "en";
+  const path = (await params).path ?? [];
+  let locale = await savedLocale();
   const pref = (await cookies()).get("vn-theme")?.value;
-  const theme = pref === "light" || pref === "dark" ? pref : "system";
+  let theme: "light" | "dark" | "system" =
+    pref === "light" || pref === "dark" ? pref : "system";
   const authState = authReadiness();
   const authEnabled = authState.ready;
   const isDashboard = path.length === 1 && path[0] === "dashboard";
-  const isLibrary = path.length === 0 || (path.length === 1 && ["library", "studio", "tools"].includes(path[0]));
+  const isProfile = path.length === 1 && path[0] === "profile";
+  let personalContent;
+  let profileName: string | undefined;
+  const isLibrary =
+    path.length === 0 ||
+    (path.length === 1 && ["library", "studio", "tools"].includes(path[0]));
   let recentProjects: { id: string; name: string }[] = [];
   if (path.length === 1 && path[0] === "prana")
     redirect(publicHref("/", locale) + "?assistant=prana");
@@ -63,14 +101,35 @@ export default async function Page({
     : undefined;
   const requestedAlbum = (await searchParams).album;
   const location = path.length ? "/app/" + path.join("/") : "/app";
-  const returnLocation = typeof requestedAlbum === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(requestedAlbum)
-    ? location + "?album=" + requestedAlbum : location;
-  const intent = studioAuthQuery(tool?.id === "room-reimagination" && !sample, returnLocation);
+  const requested = await searchParams;
+  const resultLocation =
+    location === "/app/renders" &&
+    typeof requested.project === "string" &&
+    typeof requested.render === "string"
+      ? studioReturn(
+          "/app/renders?" +
+            new URLSearchParams({
+              project: requested.project,
+              render: requested.render,
+            }),
+        )
+      : null;
+  const returnLocation =
+    resultLocation ??
+    (typeof requestedAlbum === "string" &&
+    /^[A-Za-z0-9_-]{1,100}$/.test(requestedAlbum)
+      ? location + "?album=" + requestedAlbum
+      : location);
+  const intent = studioAuthQuery(
+    tool?.id === "room-reimagination" && !sample,
+    returnLocation,
+  );
   const loginIntent = intent ? "?" + intent : "";
   let signedIn = false;
   let editorUserId: string | undefined;
   let renderReady = false;
   let testerMaySubmit = false;
+  let fundingSource: "retail" | "acceptance" | undefined;
   let googleLink: "linked" | "available" | undefined;
   if (authEnabled) {
     const requestHeaders = await headers();
@@ -87,37 +146,109 @@ export default async function Page({
       redirect(publicHref("/login" + loginIntent, locale));
     if (userId) {
       const db = createDatabase();
-      const showGoogleLink = path[0] === "settings" && authState.providers.includes("google");
-      const [personal, canRender, hasAllowance, googleAccount] = await Promise.all([
-        db.workspace.findUnique({
-          where: { personalOwnerId: userId },
-          select: {
-            id: true,
-            projects: isDashboard && {
-              where: { archivedAt: null, deletedAt: null },
-              select: { id: true, name: true },
-              orderBy: { updatedAt: "desc" },
-              take: 3,
-            },
-          },
-        }),
-        tool && readServerConfig().uploadsEnabled
-          ? studioPersistenceReady(db)
-          : false,
-        tool && mnmlConfig() ? renderFunding(db, userId).then(Boolean) : false,
-        showGoogleLink ? db.account.findFirst({
-          where: { userId, providerId: "google" }, select: { id: true },
-        }) : null,
-      ]).finally(() => db.$disconnect());
-      if (showGoogleLink) googleLink = googleAccount ? "linked" : "available";
-      renderReady = canRender;
-      testerMaySubmit = hasAllowance;
-      if (!personal && !sample && !tool && !isLibrary)
-        redirect(publicHref("/onboarding" + loginIntent, locale));
-      if (isDashboard && personal) recentProjects = personal.projects;
+      try {
+        const preferences = await db.user.findUnique({
+          where: { id: userId, deletionRequestedAt: null },
+          select: { name: true, preferredLocale: true, preferredTheme: true },
+        });
+        if (!preferences) redirect(publicHref("/login" + loginIntent, locale));
+        if (
+          preferences?.preferredLocale === "en" ||
+          preferences?.preferredLocale === "nb-NO"
+        )
+          locale = preferences.preferredLocale;
+        if (
+          preferences?.preferredTheme === "light" ||
+          preferences?.preferredTheme === "dark" ||
+          preferences?.preferredTheme === "system"
+        )
+          theme = preferences.preferredTheme;
+        profileName = preferences?.name;
+        if (isDashboard || isProfile) {
+          const details = await db
+            .$transaction(
+              async (tx) =>
+                Promise.all([
+                  tx.user.findUniqueOrThrow({
+                    where: { id: userId, deletionRequestedAt: null },
+                    select: identityFields,
+                  }),
+                  personalWorkspace(tx, userId),
+                  personalAllowance(tx, userId),
+                ]),
+              { isolationLevel: "RepeatableRead" },
+            )
+            .catch(() => null);
+          if (details) {
+            const [user, space, balance] = details;
+            if (space)
+              personalContent = (
+                <PersonalWorkspace
+                  key={user.id}
+                  user={user}
+                  space={space}
+                  balance={balance}
+                  locale={locale}
+                  profile={isProfile}
+                />
+              );
+          } else {
+            personalContent = (
+              <section className="ac-card" role="alert">
+                <h1>{locale === "en" ? "Your account" : "Din konto"}</h1>
+                <p>
+                  {locale === "en"
+                    ? "Could not load your workspace."
+                    : "Kunne ikke hente arbeidsområdet ditt."}
+                </p>
+                <a href={location}>
+                  {locale === "en" ? "Try again" : "Prøv igjen"}
+                </a>
+              </section>
+            );
+          }
+        }
+        const showGoogleLink =
+          path[0] === "settings" && authState.providers.includes("google");
+        const [personal, canRender, hasAllowance, googleAccount] =
+          await Promise.all([
+            db.workspace.findUnique({
+              where: { personalOwnerId: userId },
+              select: {
+                id: true,
+                projects: isDashboard && {
+                  where: { archivedAt: null, deletedAt: null },
+                  select: { id: true, name: true },
+                  orderBy: { updatedAt: "desc" },
+                  take: 3,
+                },
+              },
+            }),
+            tool && readServerConfig().uploadsEnabled
+              ? studioPersistenceReady(db)
+              : false,
+            tool && mnmlConfig() ? renderFunding(db, userId) : null,
+            showGoogleLink
+              ? db.account.findFirst({
+                  where: { userId, providerId: "google" },
+                  select: { id: true },
+                })
+              : null,
+          ]);
+        if (showGoogleLink) googleLink = googleAccount ? "linked" : "available";
+        renderReady = canRender;
+        testerMaySubmit = Boolean(hasAllowance);
+        fundingSource = hasAllowance?.source;
+        if (!personal && !sample && !tool && !isLibrary)
+          redirect(publicHref("/onboarding" + loginIntent, locale));
+        if (isDashboard && personal) recentProjects = personal.projects;
+      } finally {
+        await db.$disconnect();
+      }
     }
   }
   let content;
+  const en = locale === "en";
   if (path[0] === "tools" && path.length === 2) {
     if (!tool) notFound();
     content = (
@@ -130,10 +261,14 @@ export default async function Page({
         uploadsEnabled={signedIn && readServerConfig().uploadsEnabled}
         renderEnabled={signedIn && renderReady}
         submissionEnabled={renderReady && testerMaySubmit}
+        fundingSource={fundingSource}
         improveEnabled={Boolean(pranaSettings(process.env))}
       />
     );
-  } else if (isDashboard)
+  } else if (personalContent) content = personalContent;
+  else if (isProfile)
+    redirect(publicHref("/login?returnTo=%2Fapp%2Fprofile", locale));
+  else if (isDashboard)
     content = (
       <Dashboard
         locale={locale}
@@ -141,8 +276,7 @@ export default async function Page({
         recentProjects={recentProjects}
       />
     );
-  else if (isLibrary)
-    content = <Library locale={locale} />;
+  else if (isLibrary) content = <Library locale={locale} />;
   else if (path[0] === "projects" && path.length <= 2)
     content = (
       <>
@@ -204,7 +338,7 @@ export default async function Page({
         <header className="vn-pagehead">
           <h1>{en ? "Search Studio" : "Søk i Studio"}</h1>
         </header>
-        <Directory locale={locale} />
+        <Directory locale={locale} personal={signedIn} />
       </>
     );
   else if (
@@ -231,13 +365,19 @@ export default async function Page({
   )
     content = (
       <>
-        <AccountScreen locale={locale} enabled={authEnabled} googleLink={googleLink} />
+        <AccountScreen
+          locale={locale}
+          enabled={authEnabled}
+          googleLink={googleLink}
+          initialName={profileName}
+        />
         <SettingsLinks locale={locale} />
         {path[1] === "notifications" || path[1] === "exports" ? (
           <p>
             {en
-              ? "Notification and export services are unavailable."
-              : "Varsler og eksport er utilgjengelige."}
+              ? "Dashboard notifications can be changed in your profile. Image downloads preserve the original format and resolution."
+              : "Varsler i oversikten kan endres i profilen. Nedlastede bilder beholder opprinnelig format og oppløsning."}{" "}
+            <Link href="/app/profile">{en ? "My profile" : "Min profil"}</Link>
           </p>
         ) : null}
       </>
@@ -256,7 +396,9 @@ export default async function Page({
         authReady={authEnabled}
         signedIn={signedIn}
       />
-      <StudioShell userId={editorUserId} locale={locale}>{content}</StudioShell>
+      <StudioShell userId={editorUserId} locale={locale}>
+        {content}
+      </StudioShell>
     </>
   );
 }

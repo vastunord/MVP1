@@ -39,6 +39,7 @@ type Props = {
   workflow: StudioWorkflow;
   selection: RenderSelection;
   onResult: (asset: StudioResult | null) => void;
+  fundingSource?:"retail"|"acceptance";
 };
 function renderResult(row: RenderStatus): StudioResult | null {
   return row.outputAssetId
@@ -56,6 +57,7 @@ export function StudioRenderAction({
   submissionEnabled,
   selection,
   onResult,
+  fundingSource,
   workflow,
 }: Props) {
   const en = locale === "en";
@@ -151,6 +153,7 @@ export function StudioRenderAction({
         ) {
           rememberJob(projectId, tool.id, result);
           setJob(result);
+          if(result.state!==job?.state) window.dispatchEvent(new Event("vn-account-activity"));
           onResult(renderResult(result));
         } else {
           wait = Math.min(15000, Math.round(wait * 1.4));
@@ -239,6 +242,7 @@ export function StudioRenderAction({
       if (!mounted.current) return;
       rememberJob(projectId, tool.id, result);
       setJob(result);
+      window.dispatchEvent(new Event("vn-account-activity"));
       onResult(null);
       if (result.outputAssetId) onResult(renderResult(result));
     } catch {
@@ -293,6 +297,7 @@ export function StudioRenderAction({
   const savedValues = snapshot?.values && typeof snapshot.values === "object" && !Array.isArray(snapshot.values) ? Object.entries(snapshot.values) : [];
   return (
     <div className="primary-action">
+      {submissionEnabled && fundingSource && <p>{fundingSource==="acceptance"?(en?"This submission uses one authorized test attempt.":"Denne innsendingen bruker ett godkjent testforsøk."):(en?"This image reserves one purchased image unit.":"Dette bildet reserverer én kjøpt bildeenhet.")}</p>}
       {enabled && (
         <label className="render-consent">
           <input

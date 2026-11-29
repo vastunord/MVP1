@@ -8,6 +8,8 @@ export async function GET(request: Request) {
       where: { id: ctx.userId },
       select: {
         id: true, email: true, name: true, createdAt: true,
+        bio: true, profilePhotoId:true,profileCoverId:true,updatesReadAt:true, preferredLocale: true, preferredTheme: true,
+        showRenderUpdates: true, showCreditUpdates: true, guidanceDismissed: true,
         accounts: { select: { providerId: true, createdAt: true } },
         personalWorkspace: { select: { name: true, projects: { select: {
           id: true, name: true, description: true, createdAt: true, archivedAt: true, deletedAt: true,

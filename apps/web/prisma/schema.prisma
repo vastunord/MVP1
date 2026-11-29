@@ -78,6 +78,15 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
   deletionRequestedAt DateTime?
+  bio String?
+  profilePhotoId String?
+  profileCoverId String?
+  updatesReadAt DateTime?
+  preferredLocale String?
+  preferredTheme String?
+  showRenderUpdates Boolean @default(true)
+  showCreditUpdates Boolean @default(true)
+  guidanceDismissed Boolean @default(false)
   billingAgreements BillingAgreement[]
   sessions Session[]
   accounts Account[]

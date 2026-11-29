@@ -310,10 +310,12 @@ export function AccountScreen({
   locale,
   enabled,
   googleLink,
+  initialName,
 }: {
   locale: Locale;
   enabled: boolean;
   googleLink?: "linked" | "available";
+  initialName?: string;
 }) {
   const en = locale === "en";
   const router = useRouter();
@@ -423,6 +425,7 @@ export function AccountScreen({
                 {en ? "Display name" : "Visningsnavn"}
                 <input
                   name="name"
+                  defaultValue={initialName}
                   required
                   minLength={2}
                   maxLength={100}

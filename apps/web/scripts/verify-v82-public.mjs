@@ -32,7 +32,7 @@ try {
   assert.equal(await hero.locator(".hero-tool-link").getAttribute("href"),featuredRoutes[0]);
   evidence.bannerWorkflowLinks=featuredRoutes.length;
   for(const route of ["/","/en","/faq","/en/faq","/robots.txt","/sitemap.xml","/api/projects",
-    "/api/account/export","/api/internal/render-reconcile","/api/internal/billing-renewals"]) {
+    "/api/account/export","/api/account/workspace","/api/account/usage","/api/billing","/api/internal/render-reconcile","/api/internal/billing-renewals"]) {
     evidence.http[route]=(await context.request.get(route)).status();
   }
   await page.goto("/en/faq");
@@ -51,6 +51,7 @@ try {
   assert(Object.entries(evidence.http).filter(([path])=>!path.startsWith("/api/")).every(([,code])=>code===200));
   assert([401,503].includes(evidence.http["/api/projects"]));
   assert([401,503].includes(evidence.http["/api/account/export"]));
+  for(const route of ["/api/account/workspace","/api/account/usage","/api/billing"])assert.equal(evidence.http[route],401);
   assert.equal(evidence.http["/api/internal/render-reconcile"],401);
   assert([401,404].includes(evidence.http["/api/internal/billing-renewals"]));
   assert.equal(evidence.faqEntries,26);

@@ -6,6 +6,7 @@ import { tools } from "@vastunord/contracts/tools";
 import type { Locale } from "@/lib/i18n";
 import { destinations, translated } from "@/lib/workspace-catalog";
 import "./workspace.css";
+import { AccountNav, OwnedSearch } from "./account-nav";
 
 const shapes = {
   grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -51,9 +52,11 @@ export function WorkspaceIcon({ name }: { name: keyof typeof shapes }) {
 export function Directory({
   locale,
   onChoose,
+  personal=false,
 }: {
   locale: Locale;
   onChoose?: () => void;
+  personal?: boolean;
 }) {
   const en = locale === "en";
   const [query, setQuery] = useState("");
@@ -91,6 +94,7 @@ export function Directory({
         {entries.length} {en ? "matches" : "treff"}
       </p>
       <div className="vn-search-results">
+        {personal&&<OwnedSearch en={en} query={query} onChoose={onChoose}/>}
         {entries.map((d) => (
           <Link key={d.href} href={d.href} onClick={onChoose}>
             <span>{d.label}</span>
@@ -182,6 +186,7 @@ export function StudioShell({
             {en ? "Search" : "Søk"} <kbd>⌘ / Ctrl K</kbd>
           </button>
         </div>
+        {userId && <AccountNav en={en}/>}
         {children}
       </main>
       <dialog
@@ -207,7 +212,7 @@ export function StudioShell({
             ×
           </button>
         </div>
-        <Directory locale={locale} onChoose={() => dialog.current?.close()} />
+        <Directory personal={Boolean(userId)} locale={locale} onChoose={() => dialog.current?.close()} />
       </dialog>
     </div>
   );
