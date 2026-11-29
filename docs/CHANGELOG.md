@@ -1,5 +1,9 @@
 # Development change log (compact)
 
+## 29 November 2026 · Missed renewal coverage
+
+Extended the existing billing fixture to check the persisted pending charge, both lookup references and the single submission across repeated scheduler runs. Updated [remaining actions](v8-release/REMAINING_ACTIONS.md) with local evidence.
+
 ## 29 November 2026 · Production merchant readiness
 
 Checkout now requires a Stripe snapshot webhook registered with the adapter's supported version. Added an explicitly requested protected check of the live render scheduler and numeric recovery retention evidence. The consolidated [remaining-actions checklist](v8-release/REMAINING_ACTIONS.md) supersedes earlier hosting and credential setup lists.

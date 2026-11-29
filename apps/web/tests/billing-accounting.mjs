@@ -229,22 +229,46 @@ test("owned paid period, idempotent webhook, decline, later capture, rollback, u
     // its original order ID. No second provider submission, including after an operator rerun.
     await pg.exec(`RESET ROLE; UPDATE "BillingCharge" SET "periodStart"=now()-interval '3 months',"periodEnd"=now()-interval '2 months';
       UPDATE "RetailSupplierBudget" SET "maxAttempts"=2,"maxMicrousd"=198000; SET ROLE vastunord_prod_runtime`);
-    let order,submissions=0;
+    const renewalPosts = [];
+    const lookupRefs = [];
     const renewEnv={...retailEnv,BILLING_RENEWALS_ENABLED:"true"};
     const ambiguousProvider=async(input,options)=>{
       const u=new URL(input);
       if(u.pathname.endsWith("/charges") && options.method==="POST"){
-        submissions++;const data=JSON.parse(options.body);order=data.orderId;
-        assert.ok(data.due>new Date().toISOString().slice(0,10));
+        renewalPosts.push(JSON.parse(options.body));
         throw Error("Uncertain provider submission");
       }
-      if(order && u.pathname.endsWith("/charges/"+order))return Response.json({id:order,agreementId:"agr_fixture",currency:"NOK",amount:100,summary:{captured:0,refunded:0},status:"PENDING"});
+      if (renewalPosts.length && u.pathname.includes("/charges/")) {
+        const ref = u.pathname.split("/").at(-1);
+        lookupRefs.push(ref);
+        if (lookupRefs.length === 1) throw Error("Fixture lookup temporarily unavailable");
+        return Response.json({id:ref,agreementId:"agr_fixture",currency:"NOK",amount:100,summary:{captured:0,refunded:0},status:"PENDING"});
+      }
       return provider(input,options);
     };
-    assert.equal((await scheduleRenewals(db,renewEnv,ambiguousProvider)).pending,1);
-    assert.equal((await scheduleRenewals(db,renewEnv,ambiguousProvider)).pending,0);
-    assert.equal((await scheduleRenewals(db,renewEnv,ambiguousProvider)).examined,0);
-    assert.equal(submissions,1);
+    const runRenewals = () => scheduleRenewals(db, renewEnv, ambiguousProvider);
+    assert.deepEqual(await runRenewals(), {examined:1, pending:1});
+    assert.deepEqual(await runRenewals(), {examined:1, pending:1});
+    const [order] = renewalPosts;
+    const renewalRows = async () => (await pg.query(
+      `SELECT id, "providerRef", amount, "capturedAmount", state, "periodStart" FROM "BillingCharge"
+       WHERE "agreementId"='agreement' AND id <> 'period'`,
+    )).rows;
+    const durable = await renewalRows();
+    assert.equal(durable.length, 1);
+    assert.equal(durable[0].id, order.orderId);
+    assert.equal(order.externalId, order.orderId);
+    assert.equal(durable[0].providerRef, null);
+    assert.equal(durable[0].amount, plan.priceOre);
+    assert.equal(durable[0].capturedAmount, 0);
+    assert.equal(durable[0].state, "PENDING");
+    assert.equal(new Date(durable[0].periodStart).toISOString().slice(0, 10), order.due);
+    assert.ok(order.due > new Date().toISOString().slice(0, 10));
+    assert.deepEqual(await runRenewals(), {examined:1, pending:0});
+    assert.deepEqual(await runRenewals(), {examined:0, pending:0});
+    assert.equal(renewalPosts.length, 1);
+    assert.deepEqual(lookupRefs, [order.orderId, order.orderId]);
+    assert.deepEqual(await renewalRows(), [{...durable[0], providerRef:order.orderId}]);
     await pg.exec(`RESET ROLE;
       INSERT INTO "TestRenderCampaign" VALUES ('mnml-674349-release-acceptance','v4.5-fast',true,now()-interval '1 day',now()+interval '1 day',5,495000,99000);
       INSERT INTO "TestRenderTester" ("campaignId","userId","maxAttempts","maxMicrousd") VALUES ('mnml-674349-release-acceptance','a',5,495000);

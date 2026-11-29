@@ -1,5 +1,9 @@
 # Vastu Nord — current project handoff (living document)
 
+## 29 November 2026 · Local scheduler recovery verification
+
+Confirmed one durable pending renewal after a missed schedule, ambiguous submission and failed first lookup. A later lookup reused its original reference. Private-render recovery also handled one local job and found no work on replay. Production remains at `197dbae`; live automatic scheduling, onboarding, private rendering and payments retain their prior status. [Verification and owner inputs](v8-release/REMAINING_ACTIONS.md)
+
 ## 29 November 2026 · 17:21 Oslo · Remaining launch work
 
 The active Production alias and GitHub source match `197dbae`. The release enforces the supported Stripe webhook version and preserves gated checkout. The protected render scheduler ran manually and returned zero eligible jobs. Nine applied migrations, six-hour recovery history and zero held engineering attempts were verified. The deferred signed-in journey, automatic scheduler evidence, alert delivery and live merchant settlement remain open. [Owner inputs and technical checks](v8-release/REMAINING_ACTIONS.md) · [Deployment and rollback](GO_LIVE_EXECUTION.md)
