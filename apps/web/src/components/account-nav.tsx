@@ -21,6 +21,8 @@ export function AccountNav({ en }: { en: boolean }) {
         });
         if (!r.ok) throw Error();
         const d = await r.json();
+        if (!Number.isSafeInteger(d?.paid?.available) ||
+            (d.test != null && !Number.isSafeInteger(d.test.available))) throw Error();
         if (!controller.signal.aborted) setBalance(d);
       } catch {
         if (!controller.signal.aborted) setBalance(null);

@@ -35,6 +35,7 @@ function fixture() {
     const path = url.pathname.slice("/v1/".length), method = init?.method || "GET";
     const key = headers.get("idempotency-key"), body = init?.body ? String(init.body) : null;
     calls.push({ path, method, key, body });
+    if (path === "account") return Response.json({id:"acct_fixture", business_profile:{name:"Vastu Nord"}});
     if (path === "prices") return Response.json({ data: catalogue, has_more: false });
     if (path.startsWith("prices/")) {
       const found = catalogue.find(value => value.id === path.slice("prices/".length));
@@ -119,6 +120,33 @@ test("catalogue offers only actual eligible sandbox monthly NOK prices without c
   const selected = await stripeTestCatalogue(userId, { ...env, Stripe_Test_Price_Id: price.id }, f.http, now);
   assert.equal(selected.prices.length, 1);
   assert.equal(f.calls.at(-1)?.path, "prices/" + price.id);
+});
+
+test("catalogue reads a later page even when the first contains no eligible price", async () => {
+  const cursors: (string | null)[] = [];
+  const http: typeof fetch = async (input, init) => {
+    assert.equal(init?.method, "GET");
+    if (new URL(String(input)).pathname.endsWith("/account")) return Response.json({id:"acct_fixture",company:{name:"Shenoy Gruppen"}});
+    const cursor = new URL(String(input)).searchParams.get("starting_after");
+    cursors.push(cursor);
+    return Response.json(cursor
+      ? { data:[price], has_more:false }
+      : { data:[{...price, id:"price_First", active:false}], has_more:true });
+  };
+  const result = await stripeTestCatalogue(userId, env, http, now);
+  assert.deepEqual(result.prices.map(p => p.id), [price.id]);
+  assert.deepEqual(cursors, [null, "price_First"]);
+});
+
+test("a sandbox merchant mismatch stops both listing and checkout before creating a session", async () => {
+  const f = fixture();
+  const catalogue = await stripeTestCatalogue(userId, env, f.http, now);
+  const wrongAccount = {...env, Stripe_Test_Account_Id:"acct_other"};
+  await assert.rejects(stripeTestCatalogue(userId, wrongAccount, f.http, now), code("test_provider_mismatch"));
+  await assert.rejects(createStripeTestCheckout(userId, {
+    accepted:true, checkoutToken:catalogue.prices[0].checkoutToken,
+  }, wrongAccount, f.http, now), code("test_provider_mismatch"));
+  assert.equal(f.creates, 0);
 });
 
 test("repeated and concurrent test checkout requests reuse one Stripe idempotency key", async () => {

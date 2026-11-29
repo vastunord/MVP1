@@ -130,7 +130,7 @@ test("Studio return survives sign-in errors and recovery links, then opens the i
   await page.getByLabel("Email", { exact: true }).fill("visitor@example.invalid");
   await page.getByLabel("Password", { exact: true }).fill("fixture-only");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.locator(".auth-panel").getByRole("alert")).toHaveText("Invalid test credentials");
+  await expect(page.locator(".auth-panel").getByRole("alert")).toHaveText("The email or password is incorrect.");
   const successfulLogin = page.waitForResponse(response => response.url().endsWith("/api/auth/sign-in/email") && response.status() === 200);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await successfulLogin;

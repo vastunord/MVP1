@@ -47,6 +47,8 @@ test("release probe uses only read-only account and model catalogs; output conta
     assert.equal(init.method ?? "GET", "GET");
     assert.equal(init.redirect, "error");
     paths.add(url);
+    if (url === "https://api.resend.com/domains")
+      return Response.json({data:[{name:"vastu.no",status:"verified"}]});
     if (url === "https://api.mnml.ai/v2/engines")
       return Response.json({ data: { engines: [{ id: "v4.5-fast", available: true, prices: { render_usd: 0.099 } }] } });
     if (url === "https://api.mnml.ai/v2/account") return Response.json({ data: { balance_usd: 0.099 } });
@@ -54,7 +56,7 @@ test("release probe uses only read-only account and model catalogs; output conta
     return Response.json({ data: [{ id: pranaModel, active: true }] });
   };
   const result = await probeReleaseProviders(release, catalog);
-  assert.equal(paths.size, 3);
+  assert.equal(paths.size, 4);
   assert(Object.values(result).every(x => x === true));
   await assert.rejects(probeReleaseProviders({ ...release, VERCEL_PROJECT_ID: "other" }, catalog));
   const failed = await probeReleaseProviders(release, async () => new Response("fixture-private", { status: 403 }));

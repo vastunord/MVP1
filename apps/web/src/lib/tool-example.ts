@@ -27,6 +27,12 @@ export function toolExample(toolId: string, en: boolean, sampleId?: string): Rev
 
 export type ComparisonExample = RevealPair & { id: string; title: string };
 
+const studioScenes = [
+  { id: "bedroom-corner", title: ["Soveromskrok", "Bedroom corner"], before: ["Seng og kommode mot en lys vegg.", "Bed and dresser against a pale wall."], after: ["Sengekrok med planter og innfelt lys.", "The bedroom with plants and recessed lighting."] },
+  { id: "salon-wall", title: ["Stue med bildevegg", "Gallery-wall living room"], before: ["Sofa og salongbord foran en lys vegg.", "Sofa and coffee table against a pale wall."], after: ["Stuen med grønne vegger og innrammet kunst.", "The living room with green walls and framed art."] },
+  { id: "garden-rotunda", title: ["Rundt hagerom", "Round garden room"], before: ["Sitteplass under et rundt takvindu.", "Seating beneath a round skylight."], after: ["Hagerommet med kunst, planter og nye sitteplasser.", "The garden room with artwork, plants and new seating."] },
+] as const;
+
 // Only reviewed, published derivatives belong here. Original owner folders and
 // private customer images must never be exposed through a directory listing.
 export function comparisonExamples(toolId: string, en: boolean, sampleId?: string): ComparisonExample[] {
@@ -39,6 +45,15 @@ export function comparisonExamples(toolId: string, en: boolean, sampleId?: strin
     afterAlt: scene.afterAlt[en ? 1 : 0],
     ratio: scene.aspectRatio,
   }));
+  for (const scene of studioScenes) {
+    const language = en ? 1 : 0;
+    collection.push({
+      id: scene.id, title: scene.title[language], ratio: 1.5,
+      before: "/media/examples/" + scene.id + "-before.webp",
+      after: "/media/examples/" + scene.id + "-after.webp",
+      beforeAlt: scene.before[language], afterAlt: scene.after[language],
+    });
+  }
   const preferred = toolExample(toolId, en, sampleId);
   if (!preferred) return collection;
   const existing = collection.find((item) => item.before === preferred.before && item.after === preferred.after);

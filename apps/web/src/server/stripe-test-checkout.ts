@@ -112,15 +112,51 @@ function readIntent(token: unknown, owner: string, key: string, now: number): In
   return value as Intent;
 }
 
+async function testPrices(config: Configuration, http: Http) {
+  if (config.priceId) return [await fetchQuote(config.priceId, config, http)];
+  const prices: Quote[] = [];
+  const visited = new Set<string>();
+  let cursor = "";
+  do {
+    const query = "prices?active=true&type=recurring&currency=nok&limit=100&expand[]=data.product";
+    const result = await stripe(config, query + (cursor ? "&starting_after=" + cursor : ""), http);
+    if (!Array.isArray(result.data) || typeof result.has_more !== "boolean")
+      throw new StripeTestError("test_provider_mismatch");
+    for (const value of result.data) {
+      try { prices.push(quote(record(value))); } catch { /* Nonmatching prices are unavailable. */ }
+    }
+    if (!result.has_more) break;
+    cursor = String(record(result.data.at(-1)).id);
+    if (!priceIdPattern.test(cursor) || visited.has(cursor)) throw new StripeTestError("test_provider_mismatch");
+    visited.add(cursor);
+  } while (cursor);
+  return prices;
+}
+
+async function testAccount(config: Configuration, env: Environment, http: Http) {
+  const account = await stripe(config, "account", http);
+  const id = providerId(account.id, "acct");
+  const profile = account.business_profile as ObjectRecord | undefined;
+  const company = account.company as ObjectRecord | undefined;
+  const names = [profile?.name, company?.name].map(name => String(name ?? "").toLowerCase().replace(/\s/g, ""));
+  const pinned = env.Stripe_Test_Account_Id?.trim();
+  const expectedMerchant = pinned ? id === pinned : names.includes("vastunord") || names.includes("shenoygruppen");
+  return { accountId:id, expectedMerchant };
+}
+
+// Operator-only verification. Never create checkout sessions or signed intents here.
+export async function inspectStripeTestMerchant(env: Environment, http: Http = fetch) {
+  const config = stripeTestConfiguration(env);
+  const merchant = await testAccount(config, env, http);
+  if (!merchant.expectedMerchant) return { ...merchant, testPrices: null };
+  const prices = await testPrices(config, http);
+  return { ...merchant, testPrices: prices.map(p => ({amountOre:p.amount, currency:p.currency})) };
+}
+
 export async function stripeTestCatalogue(userId: string, env: Environment, http: Http = fetch, now = Date.now()) {
   const config = stripeTestConfiguration(env), owner = ownerReference(userId, config);
-  let prices: Quote[];
-  if (config.priceId) prices = [await fetchQuote(config.priceId, config, http)];
-  else {
-    const result = await stripe(config, "prices?active=true&type=recurring&limit=100&expand[]=data.product", http);
-    if (!Array.isArray(result.data)) throw new StripeTestError("test_provider_mismatch");
-    prices = result.data.flatMap(value => { try { return [quote(record(value))]; } catch { return []; } });
-  }
+  if (!(await testAccount(config, env, http)).expectedMerchant) throw new StripeTestError("test_provider_mismatch");
+  const prices = await testPrices(config, http);
   return {
     mode: "test" as const, scope: owner, productionCredits: 0,
     prices: prices.map(price => ({ ...price, expiresAt: now + intentLifetime,
@@ -133,6 +169,7 @@ export async function createStripeTestCheckout(userId: string, input: { checkout
   const config = stripeTestConfiguration(env), owner = ownerReference(userId, config);
   if (input.accepted !== true) throw new StripeTestError("test_consent_required", 400);
   const intent = readIntent(input.checkoutToken, owner, config.signingKey, now);
+  if (!(await testAccount(config, env, http)).expectedMerchant) throw new StripeTestError("test_provider_mismatch");
   const price = await fetchQuote(intent.priceId, config, http);
   if (price.fingerprint !== intent.fingerprint) throw new StripeTestError("test_offer_changed", 409);
   const metadata = { purpose, owner, price: price.id, amount: String(price.amount), currency: "nok" };

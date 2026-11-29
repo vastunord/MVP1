@@ -205,7 +205,7 @@ test("profile retains entered values after failure and retries only the edited s
   const name = page.getByRole("textbox", { name: "Name", exact: true });
   await name.fill("Anna Nord Updated");
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Your changes are still here",
   );
   await expect(name).toHaveValue("Anna Nord Updated");
@@ -282,7 +282,7 @@ test("security shows the actual sign-in method and preserves private account act
     page.getByRole("heading", { name: "Account settings" }),
   ).toBeVisible();
   await expect(
-    page.getByText("anna@example.invalid", { exact: true }),
+    page.getByRole("definition").filter({ hasText: "anna@example.invalid" }),
   ).toBeVisible();
   await expect(
     page.getByText("Google is connected.", { exact: true }),
