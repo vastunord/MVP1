@@ -8,6 +8,7 @@ param(
     [switch] $EnrollVerifiedTester,
     [switch] $VerifyProviders,
     [switch] $CheckPranaReplies,
+    [switch] $CheckPranaDiagnostic,
     [switch] $CheckDeployedRenderScheduler,
     [switch] $EnableAuthentication,
     [switch] $EnablePrivateMedia,
@@ -71,4 +72,5 @@ if ($EnrollVerifiedTester) { $arguments += @('--build-env','VN_NEON_OPERATOR=enr
 $arguments += @('--env','NeonCodexAdmin=')
 if ($VerifyProviders) { $arguments += @('--build-env','VN_PROBE_RELEASE_PROVIDERS=1') }
 if ($CheckPranaReplies) { $arguments += @('--build-env','VN_CHECK_PRANA_REPLIES=1') }
+if ($CheckPranaDiagnostic) { $arguments += @('--build-env','VN_PRANA_DIAGNOSTIC=1') }
 & (Join-Path $PSScriptRoot 'vercel-vastunord.ps1') -CliArguments $arguments

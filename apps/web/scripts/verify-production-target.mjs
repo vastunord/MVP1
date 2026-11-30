@@ -9,6 +9,27 @@ import {
   productionRuntimeRole,
 } from "../src/server/production-target.ts";
 if (process.env.VERCEL_ENV === "production") {
+  if (process.env.VN_PRANA_DIAGNOSTIC === "1") {
+    const {get} = await import("@vercel/blob");
+    try {
+      const record = await get("operations/prana/visitor-quota-v1.json", {access:"private", storeId:process.env.BLOB_STORE_ID, useCache:false});
+      const window = record?.statusCode === 200 ? await new Response(record.stream).json() : null;
+      const hour = Math.floor(Date.now()/3600000);
+      const entries = window?.day === Math.floor(hour/24) && Array.isArray(window.entries) ? window.entries : [];
+      console.log("Prana quota diagnostic", JSON.stringify({present:!!record, today:entries.length, currentHour:entries.filter(entry=>entry.hour===hour).length}));
+    } catch (error) { console.log("Prana quota diagnostic failed", error?.name); }
+    try {
+      const endpoint = new URL(process.env.AzureProjectEndPoint);
+      if (endpoint.protocol !== "https:" || !/(?:\.services\.ai\.azure\.com|\.openai\.azure\.com)$/i.test(endpoint.hostname)) throw Error("Invalid endpoint");
+      const response = await fetch(endpoint.href.replace(/\/$/,"")+"/openai/v1/chat/completions", {
+        method:"POST", redirect:"error", signal:AbortSignal.timeout(30000),
+        headers:{"api-key":process.env.AzureOpenAIAPI,"Content-Type":"application/json"},
+        body:JSON.stringify({model:process.env.AZURE_OPENAI_DEPLOYMENT,max_completion_tokens:900,messages:[{role:"user",content:"Reply with a short suggestion for reading-room lighting."}]}),
+      });
+      const result = await response.json().catch(()=>({}));
+      console.log("Prana Azure diagnostic", JSON.stringify({status:response.status, code:result?.error?.code, completion:!!result?.choices?.[0]?.message?.content, finish:result?.choices?.[0]?.finish_reason}));
+    } catch (error) { console.log("Prana Azure diagnostic failed",error?.name); }
+  }
   if (process.env.VN_PROBE_RELEASE_PROVIDERS === "1") {
     const { probeReleaseProviders, checkPranaReplies } = await import("./probe-release-providers.mjs");
     console.log("VN read-only provider evidence", await probeReleaseProviders(process.env));
