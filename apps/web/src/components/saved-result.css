@@ -1,0 +1,280 @@
+.saved-canvas-actions,
+.saved-detail {
+  color: var(--text);
+  min-width: 0;
+  scroll-margin-block-start: 6.25rem;
+}
+.saved-canvas-actions {
+  padding: clamp(0.8rem, 2vw, 1.25rem);
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius);
+  background: var(--glass-panel);
+  box-shadow: var(--glass-depth);
+}
+.saved-hero-actions,
+.saved-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.saved-links,
+.saved-view-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  align-items: center;
+}
+.saved-links :is(a, button),
+.saved-context > a,
+.saved-favorite button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: inherit;
+  text-underline-offset: 0.2em;
+}
+.saved-links a,
+.saved-context a {
+  text-decoration: underline;
+}
+.saved-links button,
+.saved-view-tools button,
+.saved-favorite button {
+  border: 1px solid var(--glass-edge, var(--border));
+  border-radius: 0.7rem;
+  padding: 0.45rem 0.7rem;
+  background: var(--glass-control, var(--surface));
+  color: inherit;
+  cursor: pointer;
+}
+.saved-detail-head {
+  margin: 0 0 1.15rem;
+}
+.saved-detail-head h1 {
+  line-height: 1.1;
+  font-size: clamp(1.5rem, 4vw, 2.8rem);
+  margin: 0.15rem 0 0.4rem;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.025em;
+}
+.saved-project,
+.saved-state {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.saved-project {
+  font-weight: 600;
+}
+.saved-state {
+  font-size: 0.9rem;
+}
+.saved-state span {
+  color: var(--muted);
+}
+html body a.saved-download {
+  display: inline-flex;
+  gap: 0.65rem;
+  min-height: 48px;
+  justify-content: center;
+  align-items: center;
+  flex: 0 1 auto;
+  padding: 0.72rem 1.15rem;
+  font: inherit;
+  font-weight: 650;
+  color: #fff;
+  background: var(--navy);
+  border: 1px solid color-mix(in srgb, var(--sage) 65%, var(--navy));
+  border-radius: 0.85rem;
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 #ffffff38,
+    var(--glass-shadow);
+}
+.saved-download svg {
+  flex: none;
+}
+.saved-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 19rem);
+  gap: clamp(0.8rem, 2vw, 1.5rem);
+  align-items: start;
+}
+.saved-viewer,
+.saved-context {
+  min-width: 0;
+  border: 1px solid var(--glass-edge, var(--border));
+  box-shadow: var(--glass-depth);
+  border-radius: var(--glass-radius, 1rem);
+  background: var(--glass-panel, var(--surface));
+}
+.saved-viewer {
+  overflow: hidden;
+}
+.saved-viewer :is(p, video) {
+  max-width: 100%;
+}
+.saved-viewer p {
+  padding: 0.5rem 1rem;
+}
+.saved-view-tools {
+  padding: 0.6rem;
+  gap: 0.4rem;
+}
+.saved-view-tools button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.saved-view-tools button[aria-pressed="true"],
+.saved-favorite button[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+}
+.saved-view-tools button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+.saved-pan {
+  position: relative;
+  container-type: inline-size;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(68dvh, 55rem);
+  background: color-mix(in srgb, var(--ink) 86%, var(--navy));
+}
+.saved-loading {
+  position: absolute;
+  inset: 1rem auto auto 1rem;
+  z-index: 1;
+  padding: 0.45rem 0.8rem;
+  border-radius: 0.5rem;
+  background: var(--navy);
+  color: white;
+}
+.saved-viewer .vn-private-comparison {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3/2;
+  height: calc(min(66.666cqw, 68dvh, 55rem) * var(--result-zoom, 1));
+}
+.saved-detail-head h1 {
+  scroll-margin-block-start: 6rem;
+}
+.saved-viewer .vn-private-comparison > img,
+.saved-viewer .vn-private-comparison-before img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.saved-viewer .vn-private-comparison-before {
+  position: absolute;
+  inset: 0;
+}
+.saved-viewer .vn-private-comparison[data-pair="true"] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.saved-viewer .vn-private-comparison[data-pair="true"] .vn-private-comparison-before {
+  position: static;
+  order: -1;
+}
+.saved-viewer:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--text);
+}
+.saved-viewer:fullscreen .saved-pan {
+  max-height: calc(100dvh - 10rem);
+}
+.saved-viewer:fullscreen .vn-private-comparison {
+  min-height: 50dvh;
+}
+.saved-divider {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+}
+.saved-divider input {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--brand-action);
+}
+.saved-context {
+  padding: clamp(0.9rem, 2vw, 1.5rem);
+  display: grid;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.saved-context h2 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.saved-context dl {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.65rem 0.9rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.saved-context dd {
+  margin: 0;
+  font-weight: 600;
+}
+.saved-favorite {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+}
+.saved-favorite button {
+  gap: 0.45rem;
+}
+.saved-favorite span {
+  font-size: 0.9rem;
+}
+.saved-detail :is(a, button, input, [tabindex]):focus-visible,
+.saved-canvas-actions :is(a, button):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .saved-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .saved-canvas-actions {
+    scroll-margin-block-start: 4.5rem;
+  }
+}
+@media (max-width: 500px) {
+  .saved-detail-head {
+    display: grid;
+  }
+  .saved-detail-head .saved-download,
+  .saved-hero-actions .saved-download {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .saved-detail,
+  .saved-canvas-actions {
+    animation: saved-result-in 0.22s ease-out;
+  }
+  @keyframes saved-result-in {
+    from {
+      transform: translateY(6px);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}

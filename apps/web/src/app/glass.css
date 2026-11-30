@@ -1,4 +1,14 @@
 :root {
+  --material-blur: 16px;
+  --material-rule: color-mix(in srgb, var(--navy) 20%, var(--surface));
+  --material-reading: color-mix(in srgb, var(--surface) 96%, var(--sage));
+  --material-inset: inset 0 1px 1px var(--glass-highlight), inset 0 -1px 0 color-mix(in srgb, var(--navy) 12%, transparent);
+  --material-sheen: linear-gradient(152deg, color-mix(in srgb, white 16%, transparent), transparent 32%);
+  --space-panel: clamp(1rem, 2vw, 1.85rem);
+  --type-caption: .8125rem;
+  --motion-tap: 150ms;
+  --motion-arrive: 240ms;
+  --ease-arrive: cubic-bezier(.2,.72,.22,1);
   --glass-solid: var(--surface);
   --glass-surface: var(--glass-solid);
   --glass-edge: color-mix(in srgb, var(--text) 21%, var(--surface));
@@ -6,11 +16,11 @@
   --glass-shadow: 0 10px 28px -14px color-mix(in srgb, var(--navy) 38%, transparent);
   --glass-radius: clamp(14px, 1.35vw, 24px);
   --ambient-light: radial-gradient(ellipse at 8% 8%, color-mix(in srgb, var(--sage) 38%, transparent), transparent 48%), radial-gradient(ellipse at 98% 65%, color-mix(in srgb, var(--sand) 26%, transparent), transparent 54%);
-  --glass-panel: linear-gradient(126deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 76%, transparent));
+  --glass-panel: var(--material-sheen), linear-gradient(126deg, color-mix(in srgb, var(--surface) 96%, transparent), color-mix(in srgb, var(--surface) 82%, var(--sage)));
   --glass-control: linear-gradient(125deg, color-mix(in srgb, var(--surface) 86%, transparent), color-mix(in srgb, var(--surface) 68%, transparent));
   --glass-depth: inset 0 1px 0 var(--glass-highlight), inset 1px 0 0 color-mix(in srgb, white 16%, transparent), 0 18px 44px -32px var(--navy);
 }
-html[data-theme=dark] { --glass-highlight: #ffffff2b; }
+html[data-theme=dark] { --glass-highlight: #ffffff2b; --material-rule:color-mix(in srgb,var(--sage) 35%,var(--navy)); }
 @media (prefers-color-scheme:dark) { html[data-theme=system] { --glass-highlight:#ffffff2b; } }
 @supports (backdrop-filter:blur(1px)) {
   :root { --glass-surface: color-mix(in srgb, var(--surface) 88%, transparent); }
@@ -76,7 +86,7 @@ html body .studio-library .tool-card-copy > span {margin-top:.5rem;}
 /* Architectural light behind the navigation, reading surfaces and work area. */
 .mk-site, .vn-workspace, body:has(.auth-panel) {background: var(--ambient-light), var(--bg);}
 html body :is(.mk-site .mk-section:not(.dark):not(.sand), .vn-workspace .vn-main) {background-color: transparent;}
-html body :is(.ac-cover,.ac-card,.ac-plans,.auth-panel,.mp-read,.mp-plans article,.mp-article-body,.v8-faq details,.studio-library .tool-card,.vn-private-files,.home-process,.vn-scene-dialog) {
+html body :is(.ac-cover,.ac-card,.ac-plans,.auth-panel,.mp-read,.mp-plans article:first-child,.mp-article-body,.v8-faq details,.studio-library .tool-card,.vn-private-files,.home-process,.vn-scene-dialog) {
   background: var(--glass-panel), var(--glass-surface); border:1px solid var(--glass-edge); border-radius:var(--glass-radius); box-shadow:var(--glass-depth);
 }
 html body :is(.vg-header,.vn-workspace-bar,.library-toolbar) {
@@ -237,6 +247,55 @@ html body .ac-workspace h3 {font-size:.9rem;line-height:1.4;}
 .ac-security-disclosure>button {margin-top:.8rem;}
 .ac-signin-method+.ac-security-disclosure {border-top:1px solid var(--glass-edge);}
 .ac-sensitive-actions {box-shadow:none!important;}
+
+/* A framed image, a legible reading surface and a floating control carry
+   different visual weights. Keep translucent layers off the photographs. */
+.vn-workspace .vn-main {
+  background-image: linear-gradient(112deg, color-mix(in srgb,var(--sage) 13%,transparent), transparent 42%);
+}
+.vn-side .vn-nav-group + .vn-nav-group {border-block-start:1px solid var(--material-rule);}
+.vn-side a[aria-current=page] {
+  box-shadow: inset 3px 0 var(--orange), var(--material-inset);
+}
+html body :is(.ac-workspace .ac-profile-form fieldset,.mp-article-body,.ac-workspace table,.prana-question textarea) {
+  background-color:var(--material-reading);
+}
+.mp-article-body :is(p,li), .ac-workspace .ac-help {line-height:1.65;}
+.mp-copy h1,.mp-read-copy strong,.ac-workspace :is(h1,h2),.tool-card-copy strong {
+  text-wrap:balance; overflow-wrap:break-word;
+}
+.ac-balances > article,.ac-balances > section {
+  border-inline-start:3px solid var(--sage);
+}
+.ac-number {letter-spacing:-.045em;line-height:1.1;}
+.ac-row small,.ac-signin-method p,.ac-access-methods dd,.ac-project-link small {
+  font-size:var(--type-caption);line-height:1.55;
+}
+.studio-library .tool-card:focus-within,.mp-read:focus-within {outline:2px solid var(--focus);outline-offset:3px;}
+.prana-tabs [aria-selected=true] {box-shadow:inset 0 -2px var(--orange);}
+.upload-box .source-drop-area {
+  display:grid;gap:.5rem;padding:var(--space-panel);margin-block:.75rem;
+  border:1px dashed var(--muted);border-radius:var(--glass-radius);
+  background:var(--glass-panel);color:var(--text);cursor:pointer;min-width:0;
+}
+.source-drop-area:focus-within {outline:3px solid var(--focus);outline-offset:2px;}
+.source-drop-area input {max-width:100%;min-width:0;}
+.source-drop-area small {font-size:var(--type-caption);line-height:1.5;}
+.upload-box progress {accent-color:var(--brand-action);width:100%;height:.45rem;}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .mp-read a img,.studio-library .tool-card img {transition:transform var(--motion-arrive) var(--ease-arrive);}
+  .mp-read a:hover img,.studio-library .tool-card:hover img {transform:scale(1.025);}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .vn-search-dialog[open],.vn-scene-dialog[open],.ac-plans[open],.prana-reader [role=tabpanel]:not([hidden]) {
+    animation:vn-panel-enter var(--motion-arrive) var(--ease-arrive);
+  }
+  @keyframes vn-panel-enter {from {opacity:.65;translate:0 .35rem;} to {opacity:1;translate:0;}}
+}
+@media(forced-colors:active),(prefers-reduced-transparency:reduce) {
+  :root {--material-sheen:none;--material-reading:var(--surface);}
+  .upload-box .source-drop-area{background:var(--surface);}
+}
 @supports (backdrop-filter:blur(1px)) {.ac-workspace :is(.ac-card,.ac-cover) {backdrop-filter:blur(12px);}}
 @media(max-width:1000px) {.ac-profile-layout {grid-template-columns:minmax(0,1fr);}.ac-profile-aside {grid-template-columns:repeat(2,minmax(0,1fr));}.ac-profile-aside .ac-help-card {grid-column:1/-1;}}
 @media(max-width:600px) {

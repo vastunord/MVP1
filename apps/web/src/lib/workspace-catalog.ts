@@ -70,6 +70,7 @@ export const translated = (pair: readonly [string, string], locale: Locale) =>
 
 export const destinations = [
   { group: 0, href: "/app/dashboard", description: ["Gjenåpne arbeid og studier.", "Return to recent work and studies."], title: ["Oversikt", "Overview"], icon: "grid" },
+  { group: 0, href: "/app/my-studio", description: ["Dine private bilder og lagrede resultater.", "Your private images and saved results."], title: ["Mitt Studio", "My Studio"], icon: "image" },
   {
     group: 0,
     href: "/app/projects", description: ["Samle rom og bilder i prosjekter.", "Organize rooms and photos by project."],

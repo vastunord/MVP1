@@ -1,7 +1,7 @@
 "use client";
 import { StudioChoices } from "./studio-choices";
 import { AssetSharingConsent } from "./asset-sharing-consent";
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { publicHref, type Locale } from "@/lib/i18n";
@@ -126,10 +126,10 @@ export function PrivateUpload({
   const hasLocalImage = useRef(false);
   const previewCallback = useRef(onPreview);
   useEffect(() => { previewCallback.current = onPreview; }, [onPreview]);
-  function rememberMedia(projectId: string, source: string, references: string[]) {
+  const rememberMedia = useCallback((projectId: string, source: string, references: string[]) => {
     if (!draftUserId || !draftToolId || !projectId) return;
     try { sessionStorage.setItem(mayaDraftKey(draftUserId, projectId, draftToolId) + ":media", JSON.stringify({ version: 1, source, references })); } catch { /* Optional storage. */ }
-  }
+  }, [draftUserId, draftToolId]);
   function rememberProject(projectId: string) {
     if (!draftUserId || !draftToolId) return;
     try { sessionStorage.setItem(mayaDraftKey(draftUserId, "project-selection", draftToolId), projectId); } catch { /* Optional storage. */ }
@@ -146,7 +146,8 @@ export function PrivateUpload({
   }, [project, selectedAsset, referenceIds, assets, onSelection]);
   const [file, setFile] = useState<File | null>(null);
   const [localUrl, setLocalUrl] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState<"upload" | "delete" | null>(null);
+  const busy = operation !== null;
   const [status, setStatus] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const editorPath = studioReturn(usePathname()) ?? "/app/library";
@@ -159,6 +160,7 @@ export function PrivateUpload({
   const uploadInFlight = useRef(false);
   const focusUploadAfterCreate = useRef(false);
   const checkedReloadHint = useRef(false);
+  const versionSourceApplied = useRef(false);
   const unsavedFileKey = draftUserId && draftToolId
     ? mayaDraftKey(draftUserId, "", draftToolId) + ":unsaved-file"
     : "vn-unsaved-studio-image";
@@ -243,7 +245,9 @@ export function PrivateUpload({
           setProjects((current) => [...rows, ...current.filter((item) => !rows.some((row) => row.id === item.id))]);
           let remembered = "";
           try { if (draftUserId && draftToolId) remembered = sessionStorage.getItem(mayaDraftKey(draftUserId, "project-selection", draftToolId)) ?? ""; } catch { /* Optional storage. */ }
-          setProject((current) => current || rows.find((row) => row.id === remembered)?.id || rows[0]?.id || "");
+          const requested = new URLSearchParams(window.location.search).get("project");
+          setProject((current) => current || rows.find(row => row.id === requested)?.id ||
+            rows.find((row) => row.id === remembered)?.id || rows[0]?.id || "");
         }
       })
       .catch(() => {
@@ -271,6 +275,20 @@ export function PrivateUpload({
           const accessible = rows.filter(isPhoto);
           setAssets(accessible);
           if (draftUserId && draftToolId && revision === selectionRevision.current && !hasLocalImage.current) {
+            const query = new URLSearchParams(window.location.search);
+            const requestedSource = query.get("source");
+            if (!versionSourceApplied.current && query.get("project") === project && requestedSource) {
+              versionSourceApplied.current = true;
+              if (accessible.some(asset => asset.id === requestedSource)) {
+                setSelectedAsset(requestedSource);
+                setReferenceIds([]);
+                previewCallback.current(`/api/assets/${encodeURIComponent(requestedSource)}/download`);
+                rememberMedia(project, requestedSource, []);
+              } else {
+                setStatus(en ? "That original is unavailable. Choose a project image to continue." : "Originalen er utilgjengelig. Velg et prosjektbilde for å fortsette.");
+              }
+              return;
+            }
             try {
               const raw = sessionStorage.getItem(mayaDraftKey(draftUserId, project, draftToolId) + ":media");
               const saved = raw ? JSON.parse(raw) : null;
@@ -297,7 +315,7 @@ export function PrivateUpload({
     return () => {
       active = false;
     };
-  }, [project, enabled, en, draftUserId, draftToolId]);
+  }, [project, enabled, en, draftUserId, draftToolId, rememberMedia]);
   useEffect(
     () => () => {
       if (localUrl) URL.revokeObjectURL(localUrl);
@@ -338,7 +356,7 @@ export function PrivateUpload({
     if (!file || !project || busy || creating || uploadInFlight.current) return;
     uploadInFlight.current = true;
     onUploadState?.("saving");
-    setBusy(true);
+    setOperation("upload");
     setStatus(en ? "Uploading…" : "Laster opp…");
     try {
       const response = await fetch(
@@ -375,7 +393,7 @@ export function PrivateUpload({
       );
     } finally {
       uploadInFlight.current = false;
-      setBusy(false);
+      setOperation(null);
     }
   }
   async function remove() {
@@ -387,7 +405,7 @@ export function PrivateUpload({
       )
     )
       return;
-    setBusy(true);
+    setOperation("delete");
     try {
       const response = await fetch(
         `/api/assets/${encodeURIComponent(selectedAsset)}`,
@@ -408,7 +426,7 @@ export function PrivateUpload({
           : "Slettingen feilet. Prøv igjen.",
       );
     } finally {
-      setBusy(false);
+      setOperation(null);
     }
   }
   if (!enabled)
@@ -456,25 +474,28 @@ export function PrivateUpload({
           {creating ? (en ? "Creating…" : "Oppretter…") : (en ? "Create project and continue" : "Opprett prosjekt og fortsett")}
         </button>
       </details>
-      <label>
+      <label className="source-drop-area">
         {en ? "Choose or drop an image" : "Velg eller slipp et bilde"}
         <input
           ref={uploadInput}
           type="file"
+          aria-label={en ? "Choose or drop an image" : "Velg eller slipp et bilde"}
+          aria-describedby="private-upload-types"
           accept={IMAGE_TYPES.join(",")}
           disabled={busy || creating || !project}
           onChange={(event: ChangeEvent<HTMLInputElement>) =>
             choose(event.target.files?.[0])
           }
         />
+        <small id="private-upload-types">JPEG, PNG, WebP · {MAX_IMAGE_MIB} MiB</small>
       </label>
-      <p className="small">JPEG, PNG, WebP · {MAX_IMAGE_MIB} MiB</p>
       {file && <p className="small">{file.name}</p>}
       <form id={uploadFormId} onSubmit={(event) => { event.preventDefault(); void upload(); }}>
         <button id="studio-upload-image" type="submit" className="button" disabled={!file || !project || busy || creating}>
-          {busy ? (en ? "Uploading…" : "Laster opp…") : (en ? "Upload image" : "Last opp bilde")}
+          {operation === "upload" ? (en ? "Uploading…" : "Laster opp…") : (en ? "Upload image" : "Last opp bilde")}
         </button>
       </form>
+      {operation === "upload" && <progress aria-label={en ? "Saving your private image" : "Lagrer det private bildet ditt"} />}
       {status && <p role="status">{status}</p>}
       {needsSignIn && (
         <p><Link href={publicHref("/login", locale) + "?" + studioAuthQuery(false, editorPath)}>

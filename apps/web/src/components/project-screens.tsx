@@ -156,6 +156,11 @@ export function ProjectsScreen({
           {selected && (
             <>
               <h2>{selected.name}</h2>
+              {!selected.archivedAt && (
+                <Link className="button" href={"/app/my-studio?project=" + encodeURIComponent(selected.id)}>
+                  {en ? "View project images" : "Vis prosjektbilder"}
+                </Link>
+              )}
               <p>{selected.description}</p>
               <p>
                 {selected.archivedAt

@@ -896,10 +896,10 @@ export function PersonalWorkspace({
                   {t("Dine prosjekter", "Your projects")}{" "}
                   <span aria-hidden="true">↗</span>
                 </Link>
-                <a href="#private-library">
-                  {t("Ditt private bibliotek", "Your private library")}{" "}
-                  <span aria-hidden="true">↓</span>
-                </a>
+                <Link href="/app/my-studio">
+                  {t("Mitt Studio", "My Studio")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </Link>
               </div>
               {space.projects.length > 0 && (
                 <div className="ac-recent-projects">
@@ -997,7 +997,7 @@ export function PersonalWorkspace({
               </button>
             </section>
           )}
-          <section className="ac-card">
+          <section className="ac-card" id="current-renders">
             <h2>{t("Bildejobber", "Current renders")}</h2>
             {!space.jobs.length && (
               <p>{t("Ingen bildejobber ennå.", "No renders yet.")}</p>
@@ -1065,13 +1065,13 @@ export function PersonalWorkspace({
               )}
             </p>
           </div>
-          <Link className="ac-text-link" href="/app/projects">
-            {t("Se prosjekter", "View projects")}{" "}
+          <Link className="ac-text-link" href="/app/my-studio">
+            {t("Alle bilder i Mitt Studio", "All images in My Studio")}{" "}
             <span aria-hidden="true">↗</span>
           </Link>
         </div>
         <label className="ac-library-filter">
-          {t("Filtrer etter prosjekt", "Filter by project")}{" "}
+          {t("Filtrer de siste bildene etter prosjekt", "Filter recent images by project")}{" "}
           <input
             type="search"
             value={query}
@@ -1131,9 +1131,8 @@ export function PersonalWorkspace({
                       </Link>
                     )}
                     <a
-                      download
                       href={
-                        "/api/assets/" + encodeURIComponent(a.id) + "/download"
+                        "/api/assets/" + encodeURIComponent(a.id) + "/download?attachment=1"
                       }
                     >
                       {t("Last ned", "Download")}

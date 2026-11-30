@@ -6,6 +6,7 @@ GRANT SELECT, INSERT ON "Workspace", "Membership", "Project" TO vastunord_prod_r
 GRANT UPDATE ("name","description","updatedAt","archivedAt","deletedAt") ON "Project" TO vastunord_prod_runtime;
 GRANT SELECT, INSERT, DELETE ON "Asset", "UploadIntent" TO vastunord_prod_runtime;
 GRANT UPDATE ("state","mimeType","byteSize") ON "Asset" TO vastunord_prod_runtime;
+GRANT UPDATE ("isFavorite") ON "Asset" TO vastunord_prod_runtime;
 GRANT UPDATE ("completedAt") ON "UploadIntent" TO vastunord_prod_runtime;
 GRANT SELECT, INSERT ON "AssetVersion", "ConsentGrant", "AuditEvent", "RenderJob" TO vastunord_prod_runtime;
 GRANT UPDATE ("state","revokedAt") ON "ConsentGrant" TO vastunord_prod_runtime;

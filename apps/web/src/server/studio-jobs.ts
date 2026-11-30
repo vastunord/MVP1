@@ -261,8 +261,9 @@ export async function projectJobs(
       workspaceId: actor.workspaceId,
       projectId,
       ...(jobId ? { id: jobId } : {}),
-      ...(toolId ? { toolId } : { state: "SUCCEEDED" }),
-      requestHash: { not: null },
+      ...(toolId
+        ? { toolId, requestHash: { not: null } }
+        : { state: "SUCCEEDED", outputAssetId: { not: null } }),
       project: {
         archivedAt: null,
         deletedAt: null,
@@ -276,12 +277,13 @@ export async function projectJobs(
   if (!assetIds.length) return rows.map(status);
   const assets = await db.asset.findMany({
     where: { id: { in: assetIds }, workspaceId: actor.workspaceId, projectId, ownerId: actor.userId, state: "VALIDATED" },
-    select: { id: true, width: true, height: true },
+    select: { id: true, width: true, height: true, mimeType: true },
   });
   const dimensions = new Map(assets.flatMap(asset => asset.width && asset.height
     ? [[asset.id, { width: asset.width, height: asset.height }] as const] : []));
   return rows.map(row => ({
     ...status(row),
+    outputMimeType: assets.find(asset => asset.id === row.outputAssetId)?.mimeType,
     sourceSize: row.sourceAssetId ? dimensions.get(row.sourceAssetId) : undefined,
     outputSize: row.outputAssetId ? dimensions.get(row.outputAssetId) : undefined,
   }));

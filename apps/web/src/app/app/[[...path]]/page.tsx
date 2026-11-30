@@ -44,6 +44,8 @@ import {
   personalWorkspace,
 } from "@/server/personal-account";
 import { PersonalWorkspace } from "@/components/personal-workspace";
+import { MyStudio } from "@/components/my-studio";
+import { PrivateRenderGallery } from "@/components/private-render-gallery";
 export async function generateMetadata({
   params,
 }: {
@@ -62,6 +64,7 @@ export async function generateMetadata({
       "files",
       "assets",
       "renders",
+      "my-studio",
     ].includes(path[0])
       ? { robots: { index: false, follow: false } }
       : {}),
@@ -77,6 +80,7 @@ export default async function Page({
     sample?: string | string[];
     project?: string | string[];
     render?: string | string[];
+    kind?: string | string[];
   }>;
 }) {
   const path = (await params).path ?? [];
@@ -304,6 +308,11 @@ export default async function Page({
       />
     );
   } else if (personalContent) content = personalContent;
+  else if (path.length === 1 && path[0] === "my-studio") {
+    if (!editorUserId) redirect(publicHref("/login?returnTo=%2Fapp%2Fmy-studio", locale));
+    const projectFilter = typeof requested.project === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(requested.project) ? requested.project : "";
+    content = <MyStudio key={editorUserId + projectFilter} accountId={editorUserId} locale={locale} initialProject={projectFilter} initialKind={requested.kind === "result" ? "result" : requested.kind === "upload" ? "upload" : "all"} />;
+  }
   else if (isProfile)
     redirect(publicHref("/login?returnTo=%2Fapp%2Fprofile", locale));
   else if (isDashboard)
@@ -342,7 +351,9 @@ export default async function Page({
     ["renders", "gallery", "files", "assets"].includes(path[0])
   ) {
     const album = studies.find((s) => s.id === requestedAlbum)?.id;
-    content = (
+    if (resultLocation && signedIn) content = <PrivateRenderGallery locale={locale} />;
+    else if (signedIn && location === "/app/renders" && !album) redirect("/app/my-studio?kind=result");
+    else content = (
       <Gallery
         key={path[0] + (album || "")}
         locale={locale}

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import {
@@ -28,10 +28,9 @@ test("version-specific owner consent, channel separation, editorial withdrawal a
   });
   let db;
   try {
-    for (const name of [
-      "20261121_phase02c_initial",
-      "20261121_phase02d_auth_projects",
-    ]) {
+    const migrations = new URL("../prisma/migrations/", import.meta.url);
+    const folders = (await readdir(migrations, {withFileTypes:true})).filter(entry => entry.isDirectory());
+    for (const name of folders.map(entry => entry.name).sort()) {
       await memory.exec(
         await readFile(
           new URL(

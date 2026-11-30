@@ -42,8 +42,10 @@ async function handle(request: Request, write: boolean) {
     if (!write) {
       const toolId = query.get("toolId") || undefined;
       const jobId = query.get("id") || undefined;
-      if (jobId && (!jobIdPattern.test(jobId) || !toolId || toolId.length > 100))
-        throw new RenderError(400, "Render and tool required");
+      // Completed image links can reference a stored Prisma ID as well as a submission UUID.
+      const idPattern = toolId ? jobIdPattern : /^[A-Za-z0-9_-]{1,100}$/;
+      if ((jobId && !idPattern.test(jobId)) || (toolId && toolId.length > 100))
+        throw new RenderError(400, "Invalid render selection");
       return Response.json(
         await projectJobs(ctx.db, actor, id, toolId, jobId),
         { headers: privateHeaders },

@@ -1,5 +1,6 @@
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import {personalWorkspace} from "../src/server/personal-account.ts";
+import {ownedImages,setImageFavorites} from "../src/server/image-library.ts";
 import {accountChanges} from "../src/lib/account-preferences.ts";
 import {commitProfileImages, discardProfileImage, profileDraftId} from "../src/server/profile-media.ts";
 import { test } from "node:test";
@@ -88,6 +89,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     await memory.exec(await readFile(new URL("../prisma/migrations/20261127_maya_submission_settings/migration.sql", import.meta.url), "utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261128_controlled_render_campaign/migration.sql", import.meta.url), "utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261129_workspace_preferences/migration.sql", import.meta.url), "utf8"));
+    await memory.exec(await readFile(new URL("../prisma/migrations/20261130_owned_image_favorites/migration.sql", import.meta.url), "utf8"));
     assert.equal(
       await studioPersistenceReady(db),
       true,
@@ -374,6 +376,14 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal(done.state, "SUCCEEDED");
     const savedGeometry = (await projectJobs(db, actor, "pa")).find(row => row.id === input.id);
     assert.deepEqual(savedGeometry.outputSize, { width: 32, height: 24 }, "gallery receives its owned output dimensions before download");
+    assert.equal(savedGeometry.outputMimeType, "image/webp", "details uses the stored output rather than the input's PNG format");
+    const imported = await db.renderJob.create({data:{workspaceId:"wa",projectId:"pa",toolId:input.toolId,
+      sourceAssetId:"asseta",outputAssetId:done.outputAssetId,state:"SUCCEEDED"}});
+    assert.equal((await projectJobs(db, actor, "pa", undefined, imported.id))[0].outputAssetId,done.outputAssetId,
+      "a read-only library link supports an older completed job without a submission hash");
+    assert.deepEqual(await projectJobs(db, other, "pb", undefined, imported.id),[]);
+    assert.deepEqual(await projectJobs(db, wrongUser, "pa", undefined, imported.id),[]);
+    await db.renderJob.delete({where:{id:imported.id}});
     assert.ok(
       (await projectJobs(db, actor, "pa")).some(
         (row) => row.id === input.id && row.toolId === "room-reimagination",
@@ -674,6 +684,69 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.deepEqual(savedIntent, {...originalIntent, id:"profile-saved-" + alreadySaved.id});
     await discard(actor.userId,alreadySaved.id);
     assert.deepEqual(removedProfileKeys,[spare.privateObjectKey], "a committed image is kept even after detaching");
+
+    // Real store queries on the isolated database. Seed a dedicated project so
+    // this suite can grow additional jobs without changing these page counts.
+    const shelf = await db.project.create({data:{workspaceId:actor.workspaceId,name:"Reading nook 100%"}});
+    const now = Date.now();
+    await db.asset.createMany({data:Array.from({length:27}, (_, index) => ({
+      id:"library-" + index, projectId:shelf.id, workspaceId:actor.workspaceId, ownerId:actor.userId,
+      state:"VALIDATED", origin:"USER", mimeType:"image/jpeg", byteSize:128n,
+      createdAt:new Date(now - (30 - index) * 3600_000),
+      privateObjectKey:"private/fixture/library-" + index,
+    }))});
+    await db.asset.update({where:{id:"library-0"},data:{createdAt:new Date(now - 99 * 86_400_000)}});
+    await db.renderJob.create({data:{id:"library-result",workspaceId:actor.workspaceId,projectId:shelf.id,
+      toolId:"room-reimagination",sourceAssetId:"library-25",outputAssetId:"library-26",state:"SUCCEEDED"}});
+    const list = (query = {}, userId = actor.userId) =>
+      ownedImages(db,userId,new URLSearchParams({project:shelf.id,locale:"en",...query}));
+    const first = await list();
+    assert.equal(first.total,27);
+    assert.equal(first.images.length,24);
+    assert.equal(first.images[0].renderId,"library-result");
+    assert.equal(first.images[0].title,"Room Reimagination · Reading nook 100% · BRARY-26");
+    assert.equal(new Set(first.images.map(image => image.title)).size,first.images.length);
+    assert.deepEqual((await list({q:"brary-26"})).images.map(image => image.id),["library-26"]);
+    assert.equal(first.images[0].favorite,false);
+    assert.ok(first.images[0].createdAt.endsWith("Z"));
+    assert.equal("privateObjectKey" in first.images[0], false);
+    assert.ok(first.projects.some(p => p.id === shelf.id));
+    assert.equal((await list({page:"2"})).images.length,3);
+    assert.equal((await list({page:"3"})).total,27);
+    assert.equal((await list({q:"100%"})).total,27);
+    assert.equal((await list({q:"%_"})).total,0);
+    assert.equal((await list({q:"Room Reimagination"})).total,1);
+    assert.equal((await list({sort:"oldest",kind:"upload"})).images[0].id,"library-0");
+    assert.equal((await list({kind:"upload",days:"30"})).total,25);
+    assert.equal((await list({kind:"result",id:"library-26"})).total,1);
+    assert.equal((await list({id:alreadySaved.id,project:""})).total,0,"exclude projectless profile uploads");
+    assert.equal((await list({},other.userId)).total,0);
+    assert.ok(!(await list({},other.userId)).projects.some(p => p.id === shelf.id));
+    const update = (ids,favorite,user = actor.userId) => setImageFavorites(db,user,{ids,favorite});
+    await assert.rejects(update(["library-1","assetb"],true), {status:404});
+    assert.equal((await list({favorite:"1"})).total,0,"foreign batch rolls back all changes");
+    assert.deepEqual(await update(["library-0","library-26","library-0"],true),{updated:2});
+    await update(["library-26"],true);
+    assert.equal((await list({favorite:"1"})).total,2);
+    assert.equal((await list({favorite:"1",kind:"result"})).total,1);
+    await update(["library-0"],false);
+    assert.equal((await list({favorite:"1"})).total,1);
+    // Overlapping API calls express an absolute target state, never a toggle.
+    // This disposable fixture queues transactions on one PostgreSQL connection.
+    const overlap = await Promise.all([
+      update(["library-4","library-5"],true),
+      update(["library-5","library-6"],true),
+    ]);
+    assert.deepEqual(overlap,[{updated:2},{updated:2}]);
+    assert.equal((await list({favorite:"1"})).total,4);
+    await assert.rejects(update(["library-26"],false,other.userId),{status:404});
+    await db.project.update({where:{id:shelf.id},data:{archivedAt:new Date()}});
+    assert.equal((await list()).total,0);
+    await assert.rejects(update(["library-26"],false),{status:404});
+    await db.project.update({where:{id:shelf.id},data:{archivedAt:null,deletedAt:new Date()}});
+    assert.equal((await list()).total,0);
+    await assert.rejects(update(["library-26"],false),{status:404});
+    console.log("Owned library search, pagination, generated provenance, favorite rollback, archive and account isolation passed.");
   } finally {
     await db?.$disconnect();
     await socket.stop();

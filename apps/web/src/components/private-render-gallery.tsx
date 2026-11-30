@@ -6,27 +6,24 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { studioAuthQuery, studioReturn } from "@/lib/studio-return";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { RenderStatus } from "@/lib/studio-render";
-import { useImagePair } from "./use-image-pair";
+import { ImageDetails } from "./image-details";
 
 type Project = { id: string; name: string };
 
 export function PrivateRenderGallery({ locale }: { locale: Locale }) {
   const en = locale === "en";
-  const destination = studioReturn(usePathname()) ?? "/app/renders";
+  const pathname = usePathname();
+  const router = useRouter();
   const search=useSearchParams();
   const requestedProject=search.get("project"), requestedRender=search.get("render");
+  const destination = studioReturn(pathname + "?" + search.toString()) ?? studioReturn(pathname) ?? "/app/renders";
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState("");
   const [renders, setRenders] = useState<RenderStatus[]>([]);
   const [failedThumbnails, setFailedThumbnails] = useState<string[]>([]);
   const [selected, setSelected] = useState<RenderStatus | null>(null);
-  const [divider, setDivider] = useState(50);
-  const pair = useImagePair(selected?.sourceAssetId, selected?.outputAssetId, selected?.sourceSize, selected?.outputSize);
-  const differentProportions = pair.different;
-  const [sourceError, setSourceError] = useState(false);
-  const [outputError, setOutputError] = useState(false);
   const [status, setStatus] = useState<
     "loading" | "ready" | "signin" | "error"
   >("loading");
@@ -56,12 +53,15 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
         }
         if (!response.ok) throw new Error("Projects unavailable");
         const rows = (await response.json()) as Project[];
+        if (abort.signal.aborted) return;
         setProjects(rows);
-        setProject((current) =>
-          rows.find(item=>item.id===requestedProject)?.id ??
-            (rows.some(item=>item.id===current)?current:rows[0]?.id??""),
-        );
-        if (!rows.length) setStatus("ready");
+        const requested = rows.find(item => item.id === requestedProject);
+        setProject(current => requestedProject ? requested?.id ?? "" : rows.some(item => item.id === current) ? current : rows[0]?.id ?? "");
+        if (!rows.length || (requestedProject && !requested)) {
+          setSelected(null);
+          setRenders([]);
+          setStatus("ready");
+        }
       })
       .catch(() => {
         if (!abort.signal.aborted) {
@@ -74,10 +74,10 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
   }, [attempt,requestedProject]);
 
   useEffect(() => {
-    if (!project) return;
+    if (!project || (requestedProject && project !== requestedProject)) return;
     const abort = new AbortController();
     fetch(
-      `/api/studio/renders?${new URLSearchParams({ projectId: project })}`,
+      `/api/studio/renders?${new URLSearchParams(project === requestedProject && requestedRender ? {projectId: project, id: requestedRender} : {projectId: project})}`,
       { signal: abort.signal, cache: "no-store" },
     )
       .then(async (response) => {
@@ -92,7 +92,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
         if (!response.ok) throw new Error("Renders unavailable");
         const rows = (await response.json()) as RenderStatus[];
         if (abort.signal.aborted) return;
-        if(project===requestedProject) setSelected(rows.find(r=>r.id===requestedRender && r.state==="SUCCEEDED" && r.outputAssetId)??null);
+        setSelected(project === requestedProject && requestedRender ? rows.find(r => r.id === requestedRender && r.state === "SUCCEEDED" && r.outputAssetId) ?? null : null);
         setRenders(
           rows.filter((row) => row.state === "SUCCEEDED" && row.outputAssetId),
         );
@@ -112,9 +112,12 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
   return (
     <section
       className="vn-private-renders"
-      aria-labelledby="private-renders-title"
+      aria-label={en ? "Private renders" : "Private bilder"}
     >
-      <h2 id="private-renders-title">
+      {selected?.outputAssetId && selected.id === requestedRender && project === requestedProject && status === "ready" ? (
+        <ImageDetails key={selected.id} row={selected} assetId={selected.outputAssetId}
+          locale={locale} projectId={project} projectName={projects.find(item=>item.id===project)?.name}/>
+      ) : <><h2 id="private-renders-title">
         {en ? "Your private renders" : "Dine private bilder"}
       </h2>
       <p>
@@ -170,6 +173,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
                 setRenders([]);
                 setFailedThumbnails([]);
                 setSelected(null);
+                window.history.replaceState(null, "", window.location.pathname);
                 setStatus("loading");
               }}
             >
@@ -178,7 +182,8 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
           ))}
         </div>
       )}
-      {status === "ready" && project && !renders.length && (
+      {requestedRender && status === "ready" && !selected && <p role="status">{en ? "This saved result is unavailable in this project." : "Dette lagrede resultatet er ikke tilgjengelig i prosjektet."} <Link href="/app/my-studio">{en ? "My Studio" : "Mitt Studio"}</Link></p>}
+      {status === "ready" && project && !renders.length && !requestedRender && (
         <p>
           {en
             ? "No saved renders in this project yet."
@@ -191,9 +196,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
             key={row.id}
             onClick={() => {
               setSelected(row);
-              setDivider(50);
-              setSourceError(false);
-              setOutputError(false);
+              router.push(pathname + "?" + new URLSearchParams({project,render:row.id}), {scroll: false});
             }}
           >
             {row.media === "image" && row.outputAssetId && !failedThumbnails.includes(row.id) ? (
@@ -217,91 +220,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
           </button>
         ))}
       </div>
-      {selected?.outputAssetId && (
-        <div className="vn-private-result">
-          <h3>{en ? "Saved result" : "Lagret resultat"}</h3>
-          {outputError && (
-            <p role="alert">
-              {en
-                ? "The saved result could not be loaded. Try opening it again."
-                : "Det lagrede resultatet kunne ikke lastes. Prøv å åpne det igjen."}
-            </p>
-          )}
-          {sourceError && (
-            <p role="alert">
-              {en
-                ? "The original image is unavailable, so comparison is temporarily unavailable. You can still view the saved result."
-                : "Originalbildet er ikke tilgjengelig, så sammenligning er midlertidig utilgjengelig. Du kan fortsatt se det lagrede resultatet."}
-            </p>
-          )}
-          {selected.media === "image" && !selected.sourceAssetId && (
-            <p role="status">
-              {en
-                ? "No original image is recorded for this result, so comparison is unavailable."
-                : "Det finnes ikke noe registrert originalbilde for dette resultatet, så sammenligning er utilgjengelig."}
-            </p>
-          )}
-          {selected.media === "image" ? (
-            <div className="vn-private-comparison" data-pair={differentProportions && !sourceError && !outputError}>
-              {!outputError && <Image
-                unoptimized
-                width={selected.outputSize?.width ?? 768}
-                height={selected.outputSize?.height ?? 512}
-                src={url(selected.outputAssetId)}
-                alt={en ? "Generated image" : "Generert bilde"}
-                onLoad={({currentTarget}) => pair.measureResult(currentTarget)}
-                onError={() => setOutputError(true)}
-              />}
-              {outputError && selected.sourceAssetId && !sourceError && <Image
-                unoptimized width={selected.sourceSize?.width ?? 768} height={selected.sourceSize?.height ?? 512}
-                src={url(selected.sourceAssetId)} alt={en ? "Original image" : "Originalbilde"}
-                onError={() => setSourceError(true)}
-              />}
-              {selected.sourceAssetId && !sourceError && !outputError && (
-                <div
-                  className="vn-private-comparison-before"
-                  style={differentProportions ? undefined : { clipPath: `inset(0 ${100 - divider}% 0 0)` }}
-                >
-                  <Image
-                    unoptimized
-                    width={selected.sourceSize?.width ?? 768}
-                    height={selected.sourceSize?.height ?? 512}
-                    src={url(selected.sourceAssetId)}
-                    alt={en ? "Original image" : "Originalbilde"}
-                    onLoad={({currentTarget}) => pair.measureSource(currentTarget)}
-                    onError={() => setSourceError(true)}
-                  />
-                </div>
-              )}
-            </div>
-          ) : (
-            <video controls src={url(selected.outputAssetId)} />
-          )}
-          {differentProportions && !sourceError && !outputError && <p>{en ? "Original and result have different proportions. Original first, result second." : "Originalen og resultatet har ulike proporsjoner. Originalen vises først, deretter resultatet."}</p>}
-          {selected.media === "image" && selected.sourceAssetId && !sourceError && !outputError && !differentProportions && (
-            <label>
-              {en
-                ? "Compare original and result"
-                : "Sammenlign original og resultat"}
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={divider}
-                onChange={(event) => setDivider(Number(event.target.value))}
-              />
-            </label>
-          )}
-          <p>
-            {!outputError && <><a href={url(selected.outputAssetId) + "?attachment=1"}>
-              {en ? "Download result" : "Last ned resultat"}
-            </a>{" "}·{" "}</>}
-            <Link href={`/app/tools/${encodeURIComponent(selected.toolId)}`}>
-              {en ? "Open Studio" : "Åpne Studio"}
-            </Link>
-          </p>
-        </div>
-      )}
+      </>}
     </section>
   );
 }

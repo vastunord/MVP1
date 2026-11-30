@@ -15,7 +15,7 @@ export async function GET(request: Request) {
           id: true, name: true, description: true, createdAt: true, archivedAt: true, deletedAt: true,
           jobs: { select: { id: true, toolId: true, state: true, sourceAssetId: true, outputAssetId: true, createdAt: true } },
         } } } },
-        assets: { select: { id: true, projectId: true, mimeType: true, width: true, height: true, createdAt: true } },
+        assets: { select: { id: true, projectId: true, mimeType: true, width: true, height: true, createdAt: true, isFavorite: true } },
         consentGrants: { select: { assetVersionId: true, channel: true, state: true, grantedAt: true, revokedAt: true } },
       },
     });

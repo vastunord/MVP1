@@ -142,9 +142,12 @@
   border-radius: 1.25rem;
 }
 .mp-plans article:last-child {
-  background: var(--navy);
+  background: var(--material-sheen, none), var(--navy);
   color: var(--on-brand);
+  box-shadow: var(--glass-depth);
 }
+.mp-plans article:last-child a:not(.button) { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
+.mp-plans article:last-child a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 .mp-plans h3 {
   font-size: clamp(2rem, 4vw, 3.5rem);
   line-height: 1;

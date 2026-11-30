@@ -201,6 +201,7 @@ model Asset {
   width Int?
   height Int?
   retentionUntil DateTime?
+  isFavorite Boolean @default(false)
   createdAt DateTime @default(now())
   workspace Workspace @relation(fields: [workspaceId], references: [id])
   project Project? @relation(fields: [projectId, workspaceId], references: [id, workspaceId])

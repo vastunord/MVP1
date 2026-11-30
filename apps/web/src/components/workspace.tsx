@@ -61,7 +61,7 @@ export function Directory({
   const en = locale === "en";
   const [query, setQuery] = useState("");
   const entries = [
-    ...destinations.map((d) => ({
+    ...destinations.filter(d => personal ? d.href !== "/app/renders" : d.href !== "/app/my-studio").map((d) => ({
       label: translated(d.title, locale),
       href: d.href,
       icon: d.icon,
@@ -154,7 +154,7 @@ export function StudioShell({
             <div key={group} className="vn-nav-group">
               <h2>{group}</h2>
               {destinations
-                .filter((d) => d.group === i)
+                .filter((d) => d.group === i && (userId ? d.href !== "/app/renders" : d.href !== "/app/my-studio"))
                 .map((d) => (
                   <Link
                     key={d.href}

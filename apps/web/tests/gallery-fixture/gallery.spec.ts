@@ -1,7 +1,83 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+  test(`saved detail at ${width}px opens the exact result with visible download and no new job`, async ({page})=>{
+    await page.setViewportSize({width,height:width===320?600:850});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    let generationRequests = 0;
+    let lookup = "";
+    let favorite = false;
+    await page.route("**/api/projects", r=>r.fulfill({json:[{id:"project-a",name:"Dining room"}]}));
+    await page.route("**/api/studio/renders?**", r=>{
+      if (r.request().method()!=="GET") generationRequests++;
+      lookup = new URL(r.request().url()).searchParams.get("id") || "";
+      return r.fulfill({json:lookup==="saved-a" ? [{id:"saved-a",state:"SUCCEEDED",toolId:"room-reimagination",
+        sourceAssetId:"source",outputAssetId:"output",media:"image",outputMimeType:"image/png",
+        submissionSettings:{version:1,resolved:{profile:"prajna-lite-v1"}}}] : []});
+    });
+    await page.route("**/api/account/images**", r=>{
+      if(r.request().method()==="PATCH") favorite=r.request().postDataJSON().favorite;
+      return r.fulfill({json:{images:[{id:"output",favorite}],updated:1}});
+    });
+    await page.route("**/api/assets/*/download",r=>r.fulfill({contentType:"image/png",body:png}));
+    await page.route("**/api/assets/output/download?attachment=1", r=>r.fulfill({contentType:"image/png",
+      headers:{"Content-Disposition":'attachment; filename="result.png"'},body:png}));
+    await page.goto("/?project=project-a&render=saved-a");
+    const download = page.getByRole("link",{name:"Download result", exact:true});
+    await expect(download).toBeInViewport({ratio:1});
+    expect(lookup).toBe("saved-a");
+    const [file] = await Promise.all([page.waitForEvent("download"),download.click()]);
+    expect(file.suggestedFilename()).toBe("result.png");
+    expect(await readFile((await file.path())!)).toEqual(png);
+    await page.getByRole("button",{name:"Zoom in"}).click();
+    await expect(page.getByText("150%",{exact:true})).toBeVisible();
+    await page.getByRole("button",{name:"Fit",exact:true}).click();
+    await page.getByRole("button",{name:"Compare",exact:true}).click();
+    await expect(page.getByRole("slider")).toHaveCount(0);
+    await page.getByRole("button",{name:"Compare",exact:true}).click();
+    const range = page.getByRole("slider");
+    await range.press("ArrowRight");
+    await expect(range).toHaveValue("51");
+    await page.getByRole("button",{name:"Favorite",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Favorite",exact:true})).toHaveAttribute("aria-pressed","true");
+    await expect(page.getByText("Prajñā Lite v1.0")).toBeVisible();
+    await expect(page.getByText("PNG",{exact:true})).toBeVisible();
+    await expect(page.getByRole("link",{name:"Download original"})).toHaveAttribute("href","/api/assets/source/download?attachment=1");
+    await expect(page.getByRole("link",{name:"Create another version"})).toHaveAttribute("href","/app/tools/room-reimagination?project=project-a&source=source#desired-result");
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(generationRequests).toBe(0);
+  });
+}
 
 // Synthetic browser responses exercise gallery UI only, not API authorization.
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+for (const width of [320, 1440]) {
+  test(`Studio shows Download above the completed image at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({width, height:width === 320 ? 600 : 900});
+    const calls: string[] = [];
+    await page.route("**/api/studio/renders**", route => {
+      calls.push(route.request().method());
+      return route.fulfill({json:[{id:"saved-studio",state:"SUCCEEDED",toolId:"room-reimagination",
+        sourceAssetId:"source", outputAssetId:"output",media:"image"}]});
+    });
+    await page.route("**/api/account/usage?**",route => route.fulfill({json:{row:null}}));
+    await page.route("**/api/assets/*/download",route => route.fulfill({contentType:"image/png",body:png}));
+    await page.route("**/api/assets/output/download?attachment=1",route => route.fulfill({
+      contentType:"image/png", headers:{"Content-Disposition":'attachment; filename="studio.png"'},body:png}));
+    await page.goto("/poll");
+    await page.getByText("Project renders",{exact:true}).click();
+    await page.getByRole("button",{name:/saved-st/}).click();
+    const download=page.getByRole("link",{name:"Download result"});
+    await expect(download).toBeInViewport({ratio:1});
+    const [file] = await Promise.all([page.waitForEvent("download"),download.click()]);
+    expect(await readFile((await file.path())!)).toEqual(png);
+    await expect(page.getByRole("link",{name:"Image details"})).toHaveAttribute("href","/app/renders?project=project&render=saved-studio");
+    await page.getByRole("button",{name:"Compare with source"}).click();
+    await expect(page.getByRole("slider",{name:"Before and after comparison"})).toBeVisible();
+    expect(calls).toEqual(["GET"]);
+  });
+}
 test("different source and output proportions show two undistorted images", async ({ page }) => {
   let loadImages!: () => void;
   const imagesReady = new Promise<void>(resolve => { loadImages = resolve; });

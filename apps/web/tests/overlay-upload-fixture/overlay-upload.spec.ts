@@ -42,3 +42,23 @@ test("pending private upload continues through Prana and cookie interactions wit
   await expect(page.getByTestId("preview")).toContainText("/api/assets/synthetic-asset/download");
   expect(uploadRequests).toBe(1);
 });
+for (const source of ["owned", "other"]) {
+  test(`Create another version restores only its owned original (${source})`, async ({ page }) => {
+    let writes = 0;
+    await page.route("**/api/**", route => {
+      if (route.request().method() !== "GET") writes++;
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/projects") return route.fulfill({json:[{id:"first",name:"First room"},{id:"selected",name:"Selected room"}]});
+      if (path === "/api/projects/selected/assets") return route.fulfill({json:[{id:"owned", mimeType:"image/webp",createdAt:"2026-11-30T10:00:00Z"}]});
+      return route.fulfill({status:404});
+    });
+    await page.goto("/app/tools/demo?project=selected&source=" + source + "#desired-result");
+    if (source === "owned") {
+      await expect(page.getByTestId("preview")).toHaveText("/api/assets/owned/download");
+    } else {
+      await expect(page.getByText(/That original is unavailable/)).toBeVisible();
+      await expect(page.getByTestId("preview")).toBeEmpty();
+    }
+    expect(writes).toBe(0);
+  });
+}

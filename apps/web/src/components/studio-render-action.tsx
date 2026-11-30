@@ -54,7 +54,7 @@ type Props = {
 };
 function renderResult(row: RenderStatus): StudioResult | null {
   return row.outputAssetId
-    ? { source: row.sourceAssetId, output: row.outputAssetId, media: row.media }
+    ? { jobId: row.id, source: row.sourceAssetId, output: row.outputAssetId, media: row.media }
     : null;
 }
 export function StudioRenderAction({

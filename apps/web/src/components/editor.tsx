@@ -628,6 +628,9 @@ export function Editor({
               : undefined
           }
           outputMedia={result?.media}
+          savedResult={result && selection.projectId ? {
+            jobId: result.jobId, projectId: selection.projectId, sourceId: result.source,
+          } : undefined}
           sample={preview ? undefined : sample}
           values={values}
           manual={manual}

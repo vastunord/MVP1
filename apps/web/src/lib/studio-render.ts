@@ -64,6 +64,7 @@ export function supportedWorkflows(toolId: string, hasReference: boolean): Studi
   return hasReference && renderMode(toolId) ? ["design", "style"] : ["design"];
 }
 export type StudioResult = {
+  jobId: string;
   source: string | null;
   output: string;
   media: "image" | "video";
@@ -120,6 +121,7 @@ export interface RenderStatus {
   outputAssetId: string | null;
   sourceSize?: { width: number; height: number };
   outputSize?: { width: number; height: number };
+  outputMimeType?: string;
   waitingForSubmission: boolean;
   media: "image" | "video";
   submissionSettings?: unknown;
