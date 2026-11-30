@@ -92,6 +92,15 @@ test("a result without a recorded original explains why comparison is absent", a
   await expect(page.getByRole("status")).toContainText("No original image is recorded");
   await expect(page.getByRole("slider")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Download result" })).toBeVisible();
+  await page.route("**/api/assets/output/download?attachment=1", route => route.fulfill({
+    contentType: "image/png", headers: {"Content-Disposition": 'attachment; filename="result.png"'}, body: png,
+  }));
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", {name:"Download result"}).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("result.png");
+  expect(await download.failure()).toBeNull();
 });
 
 test("a failed job reports the recorded unit outcome for its funding source", async ({ page }) => {

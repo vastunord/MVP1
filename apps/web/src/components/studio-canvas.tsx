@@ -195,7 +195,7 @@ export function StudioCanvas({
                     : "Sammenlign eksempel"}
             </button>
           )}
-          {output && <a className="button" href={output} download>{en ? "Download result" : "Last ned resultat"}</a>}
+          {output && <a className="button" href={output + "?attachment=1"}>{en ? "Download result" : "Last ned resultat"}</a>}
         </figcaption>
       </figure>}
       {!manual && comparing && !output && !preview && example && (

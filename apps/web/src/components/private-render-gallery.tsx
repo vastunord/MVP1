@@ -293,7 +293,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
             </label>
           )}
           <p>
-            {!outputError && <><a href={url(selected.outputAssetId)} download>
+            {!outputError && <><a href={url(selected.outputAssetId) + "?attachment=1"}>
               {en ? "Download result" : "Last ned resultat"}
             </a>{" "}·{" "}</>}
             <Link href={`/app/tools/${encodeURIComponent(selected.toolId)}`}>

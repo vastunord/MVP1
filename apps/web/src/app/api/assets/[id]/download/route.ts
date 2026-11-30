@@ -3,6 +3,7 @@ import { createPrivateMedia } from "@/server/media";
 import { createPrismaMediaRepository } from "@/server/prisma-media-repository";
 import { createVercelPrivateDriver } from "@/server/vercel-private-media";
 import { readServerConfig } from "@/server/config";
+import { getDownloadUrl } from "@vercel/blob";
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, context: Context) {
@@ -24,9 +25,12 @@ export async function GET(request: Request, context: Context) {
       { userId: ctx.userId, workspaceId: space.id },
       (await context.params).id,
     );
+    // The final storage response sets the disposition. A browser may ignore
+    // an anchor's download attribute after a redirect to another origin.
+    const attachment = new URL(request.url).searchParams.get("attachment") === "1";
     return new Response(null, {
       status: 302,
-      headers: { Location: url, "Cache-Control": "no-store" },
+      headers: { Location: attachment ? getDownloadUrl(url) : url, "Cache-Control": "private, no-store" },
     });
   } catch (error) {
     return apiError(error);
