@@ -206,6 +206,10 @@
     border-bottom: 0;
   }
 }
+@media (min-width: 44.001rem) and (max-width: 52rem) {
+  .vg-bar { gap: .45rem; padding-inline: .8rem; }
+  .vg-brand img { width: 9rem; }
+}
 @media (max-width: 44rem) {
   :root {
     --vg-height: 7rem;

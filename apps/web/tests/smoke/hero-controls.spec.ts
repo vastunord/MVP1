@@ -19,8 +19,10 @@ for (const width of [390, 768, 1280, 1440]) {
     await slider.press("End");
     const a = (await original.boundingBox())!;
     const b = (await concept.boundingBox())!;
-    if (width>600) { expect(b.width/a.width).toBeCloseTo(2,1); expect(b.x).toBeGreaterThan(a.x+a.width); }
-    else { expect(b.y).toBeGreaterThan(a.y); }
+    // The rotation stage keeps both photographs beside one another at every width.
+    expect(b.width / a.width).toBeCloseTo(2, 1);
+    expect(b.x).toBeGreaterThan(a.x + a.width);
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
     for (const value of [0,25,50,75,100]) {
       await slider.fill(String(value));
       await expect(original).toHaveCSS("opacity",String(value/100));

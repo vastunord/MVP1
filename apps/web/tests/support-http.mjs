@@ -23,7 +23,7 @@ const localOnly = "data:text/javascript," + encodeURIComponent(`
   };`);
 
 test("built support routes authenticate two local users, protect admin operations and record contact and cookie choices", {timeout:120000}, async () => {
-  const memory = await PGlite.create(), socket = new PGLiteSocketServer({db:memory, host:"127.0.0.1",port:0});
+  const memory = await PGlite.create(), socket = new PGLiteSocketServer({db:memory, host:"127.0.0.1",port:0,maxConnections:12});
   let server;
   try {
     const dir = new URL("../prisma/migrations/", import.meta.url);
@@ -59,18 +59,19 @@ test("built support routes authenticate two local users, protect admin operation
       const cookie = response.headers.getSetCookie().map(c=>c.split(";")[0]).join("; ");
       assert.ok(cookie); return cookie;
     }
-    const operator = await login("operator"), customer = await login("customer");
     const input = {id:randomUUID(),name:"Fixture",email:"visitor@example.invalid",phone:"",message:"Can you help with a renovation?",
       topic:"support",locale:"en",permission:true,policy:"contact-reply-v1"};
     assert.equal((await send("/api/contact",input,null,"POST","https://example.invalid")).status,403);
     assert.equal((await send("/api/contact",{...input,permission:false})).status,400);
-    assert.equal((await send("/api/contact",input)).status,201);
+    const firstIntake = await send("/api/contact",input);
+    assert.equal(firstIntake.status,201,"support intake; fixture socket " + JSON.stringify(socket.getStats()));
     assert.equal((await send("/api/contact",input)).status,201);
     assert.equal((await send("/api/contact",{...input,message:"Different content for same ID."})).status,409);
     const choice = {id:randomUUID(),version:1,marketing:false,statistics:false,decidedAt:new Date().toISOString()};
     assert.equal((await send("/api/privacy/choices",choice)).status,201);
     assert.equal((await send("/api/privacy/choices",choice)).status,200);
     assert.equal((await send("/api/privacy/choices",{...choice,marketing:true})).status,409);
+    const operator = await login("operator"), customer = await login("customer");
     for(const [cookie,status] of [[null,401],[customer,403],[operator,200]]) {
       const answer=await fetch(origin+"/api/admin/support",{headers:cookie?{cookie}:{}});
       assert.equal(answer.status,status);

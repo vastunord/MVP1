@@ -27,7 +27,7 @@ test("anonymous, unavailable service and account allowance gates offer distinct 
     ["anonymous", "Sign in to save and render your photo"], ["service", "Private rendering is temporarily unavailable"],
     ["expired", "Your test allowance has expired"], ["held", "Units are held for existing jobs"], ["empty", "You have no available image units"],
   ]) {
-    await page.goto("/app/tools/room-reimagination?gate=" + gate);
+    await page.goto("/app/tools/room-reimagination?gate=" + gate, {waitUntil:"domcontentloaded"});
     const help = page.locator("#action-help");
     await expect(help).toContainText(message);
     if (gate === "anonymous") await expect(help.getByRole("link")).toHaveAttribute("href", /login\?returnTo=/);
@@ -276,7 +276,9 @@ test("Studio return survives sign-in errors and recovery links, then opens the i
   await page.getByLabel("Email", { exact: true }).fill("visitor@example.invalid");
   await page.getByLabel("Password", { exact: true }).fill("fixture-only");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.locator(".auth-panel").getByRole("alert")).toHaveText("The email or password is incorrect.");
+  const loginError = page.locator(".auth-panel").getByRole("alert");
+  await expect(loginError).toContainText("The email or password is incorrect.");
+  await expect(loginError.getByRole("link", {name:"Contact support"})).toHaveAttribute("href", "/en/contact?topic=support#contact-form");
   const successfulLogin = page.waitForResponse(response => response.url().endsWith("/api/auth/sign-in/email") && response.status() === 200);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await successfulLogin;
@@ -294,7 +296,7 @@ test("first visit can skip naming and retry into the Studio library", async ({ p
   await page.goto("/onboarding");
   const skip = page.getByRole("button", { name: "Skip naming and open Studio" });
   await skip.click();
-  await expect(page.locator(".auth-panel").getByRole("alert")).toHaveText("Studio could not be set up.");
+  await expect(page.locator(".auth-panel").getByRole("alert")).toContainText("Studio could not be set up.");
   await skip.click();
   await expect(page).toHaveURL(/\/app\/library$/);
   await expect(page.getByRole("link").filter({ hasText: "Room Reimagination" }).first()).toBeVisible();
