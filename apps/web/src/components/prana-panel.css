@@ -1,6 +1,25 @@
 .prana-content {
   color: var(--text);
 }
+.vn-visitor-dialog.vn-prana-dialog {
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(38rem, calc(100dvh - 5rem));
+  scrollbar-width: none;
+}
+.vn-prana-dialog::-webkit-scrollbar,
+.vn-prana-dialog .prana-conversation-log::-webkit-scrollbar { display: none; }
+.vn-prana-dialog .prana-conversation-log { scrollbar-width: none; max-height: 12rem; }
+.vn-prana-dialog .vn-panel-heading { padding: .3rem .6rem; }
+.vn-prana-dialog .vn-panel-heading h2 { font-size: .95rem; }
+.vn-prana-dialog .prana-reader { padding: .25rem .7rem .7rem; }
+.vn-prana-dialog .prana-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; }
+.vn-prana-dialog .prana-tabs button { min-width: 0; font-size: .75rem; padding-inline: .2rem; }
+.vn-prana-dialog .prana-reader [role="tabpanel"] { margin-top: .5rem; }
+.vn-prana-dialog .prana-reader p.prana-intro { font-size: .8rem; margin: .4rem 0; }
+.vn-prana-dialog .prana-starters { display: none; }
+.vn-prana-dialog .prana-question textarea { min-height: 4rem; resize: vertical; }
+.vn-prana-dialog .prana-question { gap: .35rem; }
+.vn-prana-dialog .prana-guide-card img { max-height: 5rem; width: 100%; object-fit: cover; }
 .prana-film {
   display: block;
   width: 100%;

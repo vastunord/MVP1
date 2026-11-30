@@ -308,9 +308,6 @@ function VisitorDialog({
     >
       <div className="vn-panel-heading">
         <h2 id="vn-panel-title">
-          {layer === "prana" && (
-            <Image alt="" src="/brand/prana.svg" width={37} height={37} />
-          )}
           {title}
         </h2>
         <button
@@ -474,7 +471,6 @@ export function VisitorExperience({
   }
   useNewsletterDelay(
     rawOffer !== undefined &&
-      newsletterEnabled &&
       Boolean(choices) &&
       !display &&
       !layer &&
@@ -509,7 +505,7 @@ export function VisitorExperience({
             <DockIcon kind="cookie" />
           </button>
         )}
-        {newsletterEnabled && dockRoute && display === "minimized" && choices && (
+        {dockRoute && display === "minimized" && choices && (
           <button
             ref={newsletterDock}
             type="button"
@@ -540,7 +536,7 @@ export function VisitorExperience({
           layer={layer}
           title={
             layer === "prana"
-              ? "VastuNord Prana"
+              ? (en ? "Ask Prana" : "Spør Prana")
               : layer === "newsletter"
                 ? en
                   ? "Vastu Nord newsletter"

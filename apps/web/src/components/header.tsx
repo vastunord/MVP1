@@ -91,12 +91,10 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
         id="theme"
         tabIndex={-1}
       >
-        <select aria-label={t.theme} className="vg-theme-select" disabled={saving} value={selection}
-          onChange={event => { const next = event.target.value; if (next === "light" || next === "dark" || next === "system") void chooseTheme(next); }}>
-          <option value="system">System</option>
-          <option value="light">{locale === "en" ? "Light" : "Lyst"}</option>
-          <option value="dark">{locale === "en" ? "Dark" : "Mørkt"}</option>
-        </select>
+        {(["light", "dark"] as const).map(option => <button key={option} type="button" disabled={saving}
+          aria-pressed={selection === option} onClick={() => void chooseTheme(option)}>
+          {option === "light" ? (locale === "en" ? "Light" : "Lyst") : (locale === "en" ? "Dark" : "Mørkt")}
+        </button>)}
       </div>
     </div>
   );
@@ -148,7 +146,6 @@ export function Header({
   const marketingLinks: HeaderLink[] = [
     { href: publicHref("/features", locale), label: t.features },
     { href: publicHref("/about", locale), label: t.about },
-    { href: publicHref("/pricing", locale), label: t.pricing },
     { href: publicHref("/gallery", locale), label: en ? "Gallery" : "Galleri" },
     { href: publicHref("/resources", locale), label: t.resources },
     { href: publicHref("/contact", locale), label: t.contact },
@@ -236,7 +233,7 @@ export function Header({
           <button
             type="button"
             className="vg-prana"
-            aria-label="VastuNord Prana"
+            aria-label={en ? "Ask Prana" : "Spør Prana"}
             aria-haspopup="dialog"
             onClick={() => {
               setMenuOpen(false);
@@ -250,7 +247,7 @@ export function Header({
               alt=""
               unoptimized
             />
-            <span>Prana</span>
+            <span>{en ? "Ask Prana" : "Spør Prana"}</span>
           </button>
           <div className="vg-account">{link(account)}</div>
           <Link

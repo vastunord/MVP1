@@ -1,5 +1,4 @@
 "use client";
-import Image from "next/image";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { Locale } from "@/lib/i18n";
 import {
@@ -174,19 +173,6 @@ export function PranaConsultation({
 
   return (
     <div className="prana-conversation">
-      <div className="prana-consultation-title">
-        <Image
-          src="/brand/prana.svg"
-          alt=""
-          aria-hidden="true"
-          width={74}
-          height={74}
-        />
-        <div>
-          <span className="prana-eyebrow">Vastu Nord</span>
-          <h2>{en ? "Ask Prana" : "Spør Prana"}</h2>
-        </div>
-      </div>
       <p className="prana-intro">
         {en
           ? "Describe your space in words. Prana sees only the text you send here."
@@ -296,6 +282,12 @@ export function PranaConsultation({
               aria-describedby={id + "-privacy"}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  if (!busy && question.trim().length >= (hasContext ? 1 : 3)) event.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder={
                 hasContext
                   ? en
@@ -339,8 +331,8 @@ export function PranaConsultation({
             </div>
             <small id={id + "-privacy"}>
               {en
-                ? "Your question and up to three recent exchanges go to Groq for context. Closing this panel clears its chat history. Leave out addresses and personal details."
-                : "Spørsmålet og opptil tre nylige utvekslinger sendes til Groq for sammenheng. Samtalehistorikken tømmes når du lukker panelet. Utelat adresser og personopplysninger."}
+                ? "Your question and up to three recent exchanges go to Azure OpenAI for context. Closing this panel clears its chat history. Leave out addresses and personal details."
+                : "Spørsmålet og opptil tre nylige utvekslinger sendes til Azure OpenAI for sammenheng. Samtalehistorikken tømmes når du lukker panelet. Utelat adresser og personopplysninger."}
             </small>
           </form>
         </>

@@ -461,10 +461,10 @@ export function Editor({
               </section>
             )}
             {room && !video && workflow !== "upscale" && settings}
-            <details className="inspector-group studio-engine room-drawer">
-              <summary>
+            <section className="inspector-group studio-engine">
+              <h2>
                 Model{activePrajnaProfile(tool.id, engine, workflow) && " · Prajñā Lite v1.0"}
-              </summary>
+              </h2>
               <div>
                 {supportedWorkflows(tool.id, Boolean(tool.reference)).length > 1 && <label className="profile-operation">
                   <input type="checkbox" checked={workflow === (enhance ? "upscale" : "style")}
@@ -503,7 +503,7 @@ export function Editor({
                   </p>
                 )}
               </div>
-            </details>
+            </section>
             {!video && !imageOnly && <p className="inspector-help">{english ? "Design choices are included as instructions to the image provider; exact changes are not guaranteed." : "Designvalgene sendes som instrukser til bildeleverandøren. Eksakte endringer kan ikke garanteres."}</p>}
             {!room && !video &&
               workflow !== "upscale" &&

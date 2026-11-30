@@ -19,9 +19,9 @@ const taskLinks: Record<string, [string, string, string]> = {
   upload: ["/app/tools/room-reimagination#source-image", "Velg et bilde", "Choose a photo"],
   reopen: ["/app/projects", "Åpne prosjektene dine", "Open your projects"],
   pending: ["/app/credits", "Se forbruk", "View usage"],
-  support: ["mailto:contact@vastu.no", "Send e-post til brukerstøtte", "Email support"],
+  support: ["/contact", "Kontakt brukerstøtte", "Contact support"],
 };
-export function MarketingFaq({locale, checkoutReady = false}: {locale: Locale; checkoutReady?: boolean}) {
+export function MarketingFaq({locale, checkoutReady = false, embedded = false}: {locale: Locale; checkoutReady?: boolean; embedded?: boolean}) {
   const [query, setQuery] = useState("");
   const en = locale === "en";
   const language = en ? "en" : "nb";
@@ -36,7 +36,7 @@ export function MarketingFaq({locale, checkoutReady = false}: {locale: Locale; c
   })).filter(row => [row.question, row.answer, faqCategories[row.category][en ? 1 : 0]]
     .join(" ").toLocaleLowerCase(locale).includes(term));
   return <article className="v8-faq">
-    <h1>{en ? "Frequently asked questions" : "Vanlige spørsmål"}</h1>
+    {embedded ? <h2>{en ? "Frequently asked questions" : "Vanlige spørsmål"}</h2> : <h1>{en ? "Frequently asked questions" : "Vanlige spørsmål"}</h1>}
     <label>{en ? "Search questions and answers" : "Søk i spørsmål og svar"}
       <input type="search" value={query} onChange={event => setQuery(event.target.value)}/>
     </label>

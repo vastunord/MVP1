@@ -150,11 +150,11 @@ export function StudioShell({
     <div key={userId ? "account:" + userId : "guest"} className={"workspace vn-workspace" + (editing && !showNavigation ? " vn-focused-editor" : "")}>
       <aside id="studio-navigation" className="sidebar vn-side">
         <nav aria-label="Studio">
-          {groups.map((group, i) => (
+          {groups.slice(0, 1).map((group) => (
             <div key={group} className="vn-nav-group">
               <h2>{group}</h2>
               {destinations
-                .filter((d) => d.group === i && (userId ? d.href !== "/app/renders" : d.href !== "/app/my-studio"))
+                .filter((d) => ["/app/dashboard", "/app/profile", "/app/settings"].includes(d.href))
                 .map((d) => (
                   <Link
                     key={d.href}

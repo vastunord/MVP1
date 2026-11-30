@@ -8,7 +8,7 @@ const channel = "https://www.youtube.com/@VastuNord";
 export function PranaFilm({ locale, featured }: { locale: Locale; featured?: string }) {
   const en = locale === "en";
   const [video, setVideo] = useState<string | null | undefined>(featured);
-  const [play, setPlay] = useState(false);
+  const [play, setPlay] = useState(true);
   useEffect(() => {
     if (featured) return;
     const controller = new AbortController();
@@ -31,7 +31,7 @@ export function PranaFilm({ locale, featured }: { locale: Locale; featured?: str
       {video ? <>
         {play ? (
           <iframe className="prana-film" title={en ? "Vastu Nord film" : "Film fra Vastu Nord"}
-            src={`https://www.youtube-nocookie.com/embed/${video}?autoplay=1&mute=0&playsinline=1`}
+            src={`https://www.youtube-nocookie.com/embed/${video}?autoplay=1&mute=1&playsinline=1`}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
         ) : <>
           <p>{en ? "Play the film with sound using YouTube’s player." : "Spill filmen med lyd i YouTubes avspiller."}</p>
