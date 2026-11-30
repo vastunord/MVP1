@@ -102,7 +102,11 @@ test("a failed job reports the recorded unit outcome for its funding source", as
   await page.route("**/api/studio/renders?**", route => route.fulfill({json: jobs.map(job => ({
     id: job.id, state: "FAILED", toolId: "room-reimagination", media: "image", waitingForSubmission: false,
   }))}));
-  await page.route("**/api/account/usage?**", route => route.fulfill({json: {rows: jobs.map(job => ({...job, jobId:job.id, state:"FAILED"}))}}));
+  await page.route("**/api/account/usage?**", route => {
+    const jobId = new URL(route.request().url()).searchParams.get("jobId");
+    const job = jobs.find(row => row.id === jobId);
+    return route.fulfill({json: {row: job ? {...job, jobId, state:"FAILED"} : null}});
+  });
   await page.goto("/poll");
   await page.getByText("Project renders", {exact:true}).click();
   await page.getByRole("button", {name:/held-tes/}).click();

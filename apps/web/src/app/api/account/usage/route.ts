@@ -1,5 +1,5 @@
 import { apiError, requestContext } from "@/server/request-auth";
-import { usageHistory, personalAllowance } from "@/server/personal-account";
+import { jobUsage, usageHistory, personalAllowance } from "@/server/personal-account";
 
 export async function GET(request: Request) {
   const ctx = await requestContext(request);
@@ -8,6 +8,12 @@ export async function GET(request: Request) {
     const query = new URL(request.url).searchParams,
       days = Number(query.get("days") ?? 30),
       page = Number(query.get("page") ?? 0);
+    const jobId = query.get("jobId");
+    if (jobId !== null) {
+      if (!/^[a-zA-Z0-9_-]{1,100}$/.test(jobId)) return Response.json({error: "Invalid job reference"}, {status: 400});
+      const row = await jobUsage(ctx.db, ctx.userId, jobId);
+      return Response.json({row}, { headers: { "Cache-Control": "private, no-store" } });
+    }
     if (
       ![7, 30, 90].includes(days) ||
       !Number.isSafeInteger(page) ||

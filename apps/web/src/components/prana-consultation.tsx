@@ -101,12 +101,18 @@ export function PranaConsultation({
             ? "Open Prana on the Vastu Nord website and try again."
             : "Åpne Prana på nettstedet til Vastu Nord og prøv igjen.",
         );
-      if (response.status === 429)
+      if (response.status === 429) {
+        const limit = await response.json().catch(() => null);
+        if (limit?.reason === "consultation_allowance")
+          throw new ConsultationFailure(en
+            ? "The current consultation allowance is unavailable. Quick Tips are still open."
+            : "Den gjeldende samtalekvoten er utilgjengelig. Du kan fortsatt lese Quick Tips.");
         throw new ConsultationFailure(
           en
             ? "Prana is at capacity. Try again shortly or explore Quick Tips."
             : "Prana har stor pågang. Prøv igjen snart, eller utforsk Quick Tips.",
         );
+      }
       if (!response.ok) throw new Error();
       const data = await response.json();
       if (

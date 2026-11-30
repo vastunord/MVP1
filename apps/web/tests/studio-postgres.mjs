@@ -1,6 +1,7 @@
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import {personalWorkspace} from "../src/server/personal-account.ts";
 import {accountChanges} from "../src/lib/account-preferences.ts";
+import {commitProfileImages, discardProfileImage, profileDraftId} from "../src/server/profile-media.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -641,6 +642,36 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.ok(b.assets.some(asset=>asset.id==="assetb"));
     assert.ok(!b.assets.some(asset=>asset.id==="asseta"));
     assert.ok(!b.jobs.some(job=>a.jobs.some(owned=>owned.id===job.id)));
+    const spare = await db.asset.create({data:{
+      workspaceId: actor.workspaceId, ownerId: actor.userId, origin:"USER", state:"VALIDATED",
+      privateObjectKey:"private/wa/temporary-profile.png", mimeType:"image/png", byteSize: 8n,
+    }});
+    const removedProfileKeys = [];
+    const discard = (userId,id) => discardProfileImage(db,userId,id,async key=>{removedProfileKeys.push(key);});
+    await discard(other.userId,spare.id);
+    await discard(actor.userId,"asseta");
+    await discard(actor.userId,spare.id);
+    assert.deepEqual(removedProfileKeys,[], "an unmarked projectless asset is never disposable");
+    await db.uploadIntent.create({data:{id:profileDraftId(spare.id),assetId:spare.id,workspaceId:actor.workspaceId,actorId:actor.userId,expiresAt:new Date(Date.now()+60_000)}});
+    await db.user.update({where:{id:actor.userId},data:{profilePhotoId:spare.id}});
+    await discard(actor.userId,spare.id);
+    assert.deepEqual(removedProfileKeys,[]);
+    await db.user.update({where:{id:actor.userId},data:{profilePhotoId:null}});
+    await db.asset.update({where:{id:spare.id},data:{retentionUntil:new Date(Date.now()+60_000)}});
+    await discard(actor.userId,spare.id);
+    assert.deepEqual(removedProfileKeys,[]);
+    await db.asset.update({where:{id:spare.id},data:{retentionUntil:null}});
+    await discard(actor.userId,spare.id);
+    assert.deepEqual(removedProfileKeys,[spare.privateObjectKey]);
+    assert.equal((await db.asset.findUniqueOrThrow({where:{id:spare.id}})).state,"DELETED");
+    const alreadySaved = await db.asset.create({data:{
+      workspaceId: actor.workspaceId, ownerId: actor.userId, origin:"USER", state:"VALIDATED",
+      privateObjectKey:"private/wa/saved-profile.png", mimeType:"image/png", byteSize:8n,
+    }});
+    await db.uploadIntent.create({data:{id:profileDraftId(alreadySaved.id),assetId:alreadySaved.id,workspaceId:actor.workspaceId,actorId:actor.userId,expiresAt:new Date()}});
+    await db.$transaction(tx => commitProfileImages(tx,actor.userId,[alreadySaved.id]));
+    await discard(actor.userId,alreadySaved.id);
+    assert.deepEqual(removedProfileKeys,[spare.privateObjectKey], "a committed image is kept even after detaching");
   } finally {
     await db?.$disconnect();
     await socket.stop();

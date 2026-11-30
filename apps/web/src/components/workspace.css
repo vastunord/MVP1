@@ -614,7 +614,7 @@ html body .vn-search-dialog[open] {
 .vn-search-dialog .vn-directory { min-height: 0; display: flex; flex-direction: column; padding: 1rem; }
 .vn-search-dialog .vn-directory > label, .vn-search-dialog .vn-directory > p { flex: none; }
 .vn-search-dialog .vn-directory > p { margin: .65rem 0; font-size: .82rem; }
-.vn-search-dialog .vn-search-results { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .2rem; gap: .4rem; }
+.vn-search-dialog .vn-search-results { min-height: 0; grid-auto-rows: max-content; align-content: start; overflow-y: auto; overscroll-behavior: contain; padding: .2rem; gap: .4rem; }
 .vn-search-dialog .vn-search-results .vn-directory-entry {
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr);

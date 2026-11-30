@@ -147,7 +147,7 @@ function ProfileDetailsEditor({
   en: boolean;
   date: (value: Date) => string;
   saving: boolean;
-  onSave: (values: AccountChanges, section: ProfileSection) => Promise<void>;
+  onSave: (values: AccountChanges, section: ProfileSection) => Promise<boolean>;
   onCancel: () => void;
 }) {
   const [bio, setBio] = useState(user.bio ?? "");
@@ -155,10 +155,27 @@ function ProfileDetailsEditor({
   useEffect(() => {
     input.current?.focus();
   }, []);
-  const uploadCache = useRef(new WeakMap<File, string>());
+  const staged = useRef(new Set<string>());
   const uploadLock = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  async function discardUnused() {
+    // The server rechecks current attachments under lock, including after an uncertain save.
+    const batch = Array.from(staged.current);
+    for (const id of batch) {
+      try {
+        const response = await fetch("/api/account/profile-image?id=" + encodeURIComponent(id), {method: "DELETE", keepalive: true});
+        if (response.ok) staged.current.delete(id);
+      } catch { /* Unconfirmed removals remain retryable. */ }
+    }
+    return staged.current.size === 0;
+  }
+  async function cancel() {
+    setUploading(true);
+    if (await discardUnused()) onCancel();
+    else setUploadError(en ? "Could not discard the unused upload. Check your connection and try again." : "Kunne ikke fjerne den ubrukte opplastingen. Kontroller tilkoblingen og prøv igjen.");
+    setUploading(false);
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (uploadLock.current || saving) return;
@@ -167,22 +184,18 @@ function ProfileDetailsEditor({
     setUploading(true);
     setUploadError("");
     try {
+      if (!(await discardUnused())) throw Error();
       for (const field of ["profilePhotoId", "profileCoverId"]) {
         const file = data.get(field + "File");
         if (!(file instanceof File) || !file.size) continue;
-        let id = uploadCache.current.get(file);
-        if (!id) {
-          const response = await fetch("/api/account/profile-image", { method: "POST", headers: { "Content-Type": file.type }, body: file });
-          if (!response.ok) throw Error();
-          const result = await response.json();
-          if (typeof result.assetId !== "string" || !result.assetId) throw Error();
-          const uploadedId: string = result.assetId;
-          uploadCache.current.set(file, uploadedId);
-          id = uploadedId;
-        }
-        data.set(field, id);
+        const response = await fetch("/api/account/profile-image", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+        if (!response.ok) throw Error();
+        const result = await response.json();
+        if (typeof result.assetId !== "string" || !result.assetId) throw Error();
+        staged.current.add(result.assetId);
+        data.set(field, result.assetId);
       }
-      await onSave(
+      const saved = await onSave(
         {
           name: String(data.get("name") ?? ""),
           bio,
@@ -191,7 +204,10 @@ function ProfileDetailsEditor({
         },
         "details",
       );
+      if (saved) staged.current.clear();
+      else await discardUnused();
     } catch {
+      await discardUnused();
       setUploadError(en ? "Could not save the private image. Check the image and try again." : "Kunne ikke lagre det private bildet. Kontroller bildet og prøv igjen.");
     } finally { uploadLock.current = false; setUploading(false); }
   }
@@ -258,7 +274,7 @@ function ProfileDetailsEditor({
                 ? "Save profile"
                 : "Lagre profil"}
           </button>
-          <button type="button" onClick={onCancel}>
+          <button type="button" onClick={cancel}>
             {en ? "Cancel" : "Avbryt"}
           </button>
         </div>
@@ -279,7 +295,7 @@ function PreferencesEditor({
   locale: Locale;
   en: boolean;
   saving: boolean;
-  onSave: (values: AccountChanges, section: ProfileSection) => Promise<void>;
+  onSave: (values: AccountChanges, section: ProfileSection) => Promise<boolean>;
   onCancel: () => void;
 }) {
   const input = useRef<HTMLSelectElement>(null);
@@ -510,7 +526,7 @@ export function PersonalWorkspace({
     values: AccountChanges | { markRead: true },
     section?: ProfileSection,
   ) {
-    if (saving) return;
+    if (saving) return false;
     setSaving(true);
     setNotice(null);
     try {
@@ -528,6 +544,7 @@ export function PersonalWorkspace({
         section,
       });
       router.refresh();
+      return true;
     } catch {
       setNotice({
         text: t(
@@ -537,6 +554,7 @@ export function PersonalWorkspace({
         error: true,
         section,
       });
+      return false;
     } finally {
       setSaving(false);
     }

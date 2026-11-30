@@ -1,5 +1,6 @@
 import "server-only";
 import { withdrawDeletedAsset } from "./asset-consent.ts";
+import { profileDraftId } from "./profile-media.ts";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { Actor, MediaRepository } from "./media";
 
@@ -78,7 +79,7 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
             privateObjectKey: objectKey,
             mimeType: contentType,
             byteSize: BigInt(byteSize),
-            uploadIntent: { create: { actorId: actor.userId, expiresAt } },
+            uploadIntent: { create: { ...(projectId === null ? {id: profileDraftId(id)} : {}), actorId: actor.userId, expiresAt } },
           },
         });
       });

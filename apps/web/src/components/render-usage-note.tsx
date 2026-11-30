@@ -6,17 +6,18 @@ import { usageOutcome } from "@/lib/usage-outcome";
 
 type Entry = Awaited<ReturnType<typeof usageHistory>>["rows"][number];
 export function RenderUsageNote({ jobId, en }: { jobId: string; en: boolean }) {
-  const [entry, setEntry] = useState<Entry | null>();
+  const [result, setResult] = useState<{ jobId: string; row: Entry | null }>();
+  const entry = result?.jobId === jobId ? result.row : null;
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch("/api/account/usage?days=90&page=0", {cache: "no-store", signal: controller.signal});
+        const response = await fetch("/api/account/usage?jobId=" + encodeURIComponent(jobId), {cache: "no-store", signal: controller.signal});
         if (!response.ok) throw Error();
-        const data: {rows: Entry[]} = await response.json();
-        if (!controller.signal.aborted) setEntry(data.rows.find(row => row.jobId === jobId) ?? null);
+        const data: {row: Entry | null} = await response.json();
+        if (!controller.signal.aborted) setResult({jobId, row: data.row?.jobId === jobId ? data.row : null});
       } catch {
-        if (!controller.signal.aborted) setEntry(null);
+        if (!controller.signal.aborted) setResult({jobId, row: null});
       }
     }
     void load();

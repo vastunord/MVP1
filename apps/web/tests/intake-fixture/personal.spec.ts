@@ -332,6 +332,29 @@ test("profile image can be previewed, cancelled, and saved without a room projec
   expect(uploads).toBe(1);
 });
 
+test("a failed cover upload discards just the newly staged profile photo", async ({page}) => {
+  const discarded: string[] = [];
+  let uploads = 0;
+  await page.route("**/api/account/profile-image", route => {
+    uploads++;
+    return uploads === 1 ? route.fulfill({status: 201,json:{assetId:"temp-photo"}}) : route.fulfill({status: 503,json:{}});
+  });
+  await page.route("**/api/account/profile-image?id=*", route => {
+    expect(route.request().method()).toBe("DELETE");
+    discarded.push(new URL(route.request().url()).searchParams.get("id")!);
+    return route.fulfill({status: 204});
+  });
+  await page.goto("/personal?mode=profile&lang=en&theme=light");
+  await page.getByRole("button",{name:"Edit profile",exact:true}).click();
+  const file = {name:"photo.png",mimeType:"image/png",buffer:Buffer.from("fixture")};
+  await page.getByLabel("Upload profile photo").setInputFiles(file);
+  await page.getByLabel("Upload cover image").setInputFiles(file);
+  await page.getByRole("button",{name:"Save profile",exact:true}).click();
+  await expect(page.getByRole("form", {name:"Edit personal information"}).getByRole("alert")).toContainText("Could not save the private image");
+  await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  expect(discarded).toEqual(["temp-photo"]);
+});
+
 test("signup offers resend for the submitted address and honors the server retry time", async ({page}) => {
   await page.route("**/api/auth/sign-up/email", route => route.fulfill({json:{user:{id:"fixture"}}}));
   let calls = 0;

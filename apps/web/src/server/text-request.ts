@@ -81,7 +81,7 @@ export async function answerTextRequest(
           userId,
         ))
       )
-        return reply({ status: "limited" }, 429);
+        return reply({ status: "limited", reason: "consultation_allowance" }, 429);
     }
     const result = abuse
       ? pranaRedirect("abuse", language)
@@ -112,7 +112,7 @@ export async function answerTextRequest(
     );
   } catch (error) {
     return error instanceof GroqLimitReached
-      ? reply({ status: "limited" }, 429)
+      ? reply({ status: "limited", reason: "provider_capacity" }, 429)
       : reply({ status: "unavailable" }, 503);
   }
 }

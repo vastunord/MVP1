@@ -1,6 +1,7 @@
 import { apiError, requestBody, requestContext } from "@/server/request-auth";
 import { identityFields } from "@/server/personal-account";
 import { accountChanges } from "@/lib/account-preferences";
+import { commitProfileImages, lockProfile } from "@/server/profile-media";
 
 export async function GET(request: Request) {
   const ctx = await requestContext(request);
@@ -38,6 +39,7 @@ export async function PATCH(request: Request) {
       ),
     ];
     const row = await ctx.db.$transaction(async (tx) => {
+      if (ids.length) await lockProfile(tx, ctx.userId);
       if (
         ids.length &&
         (await tx.asset.count({
@@ -51,6 +53,7 @@ export async function PATCH(request: Request) {
         })) !== ids.length
       )
         return null;
+      if (ids.length) await commitProfileImages(tx, ctx.userId, ids);
       return tx.user.update({
         where: { id: ctx.userId, deletionRequestedAt: null },
         data,

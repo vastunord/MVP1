@@ -142,6 +142,24 @@ export async function personalAllowance(
   return { test: tests.at(0) ?? null, paid };
 }
 
+type UsageRow = {
+  jobId: string;
+  projectId: string;
+  toolId: string;
+  source: string;
+  state: string;
+  createdAt: Date;
+  settlement: string | null;
+};
+
+export async function jobUsage(db: Pick<PrismaClient, "$queryRaw">, userId: string, jobId: string) {
+  const rows = await db.$queryRaw<UsageRow[]>`
+    SELECT "jobId","projectId","toolId",source,state::text,"createdAt","campaignSettlement" settlement
+    FROM "AccountRenderUsage" WHERE "userId"=${userId} AND "jobId"=${jobId} AND source IN ('ACCEPTANCE','PAID')
+    LIMIT 1`;
+  return rows[0] ?? null;
+}
+
 export async function usageHistory(
   db: Pick<PrismaClient, "$queryRaw">,
   userId: string,
@@ -160,17 +178,7 @@ export async function usageHistory(
     SELECT day::text, count(*) FILTER(WHERE used)::int AS used, count(*) FILTER(WHERE held)::int AS held FROM activity
     WHERE day BETWEEN (now() AT TIME ZONE 'Europe/Oslo')::date-(${range}::int-1) AND (now() AT TIME ZONE 'Europe/Oslo')::date
     GROUP BY day ORDER BY day`;
-  const rows = await db.$queryRaw<
-    {
-      jobId: string;
-      projectId: string;
-      toolId: string;
-      source: string;
-      state: string;
-      createdAt: Date;
-      settlement: string | null;
-    }[]
-  >`
+  const rows = await db.$queryRaw<UsageRow[]>`
     SELECT "jobId","projectId","toolId",source,state::text,"createdAt","campaignSettlement" settlement
     FROM "AccountRenderUsage" WHERE "userId"=${userId} AND source IN ('ACCEPTANCE','PAID')
     AND "createdAt">=((((now() AT TIME ZONE 'Europe/Oslo')::date-(${range}::int-1))::timestamp AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'UTC')

@@ -11,7 +11,7 @@ import {
 import { reserveSubscriptionUsage } from "../src/server/billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply, renderFunding,settleRetailSupply } from "../src/server/retail-render-budget.ts";
 import { productionPool, productionStore } from "../src/server/production-target.ts";
-import { personalAllowance, usageHistory } from "../src/server/personal-account.ts";
+import { jobUsage, personalAllowance, usageHistory } from "../src/server/personal-account.ts";
 import { accountChanges } from "../src/lib/account-preferences.ts";
 
 const require = createRequire(import.meta.url);
@@ -281,6 +281,10 @@ test("owned paid period, idempotent webhook, decline, later capture, rollback, u
     assert.equal(ledger.rows.filter(row=>row.jobId==="j2").length,1);
     assert.equal(ledger.points.reduce((total,p)=>total+p.held,0)>=1,true);
     assert.equal((await usageHistory(db,"b",90,0)).rows.length,0);
+    await pg.exec(`RESET ROLE; UPDATE "RenderJob" SET "createdAt"=now()-interval '120 days' WHERE id='j2'; SET ROLE vastunord_prod_runtime`);
+    assert.ok(!(await usageHistory(db,"a",90,0)).rows.some(row => row.jobId === "j2"));
+    assert.equal((await jobUsage(db,"a","j2")).settlement,"UNCERTAIN");
+    assert.equal(await jobUsage(db,"b","j2"),null);
     await pg.exec(`UPDATE "TestRenderAttempt" SET state='SETTLED',"settledMicrousd"=0 WHERE id='j2'`);
     const settled=(await personalAllowance(db,"a")).test;
     assert.deepEqual([settled.used,settled.held,settled.available],[1,0,4]);
