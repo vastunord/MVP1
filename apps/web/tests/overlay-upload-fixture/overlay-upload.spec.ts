@@ -17,6 +17,7 @@ test("image source choice switches between upload and the owned saved images", a
   await page.getByRole("button", {name:/Room · owned/}).click();
   await expect(page.getByTestId("preview")).toContainText("/api/assets/owned/download");
   await expect(page.getByText("Saved image selected. New renders will be saved in Other room.")).toBeVisible();
+  await expect(page.getByRole("button", {name:/Room · owned/})).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", {name:"Upload new"}).click();
   await expect(page.getByLabel("Choose or drop an image")).toBeVisible();
 });

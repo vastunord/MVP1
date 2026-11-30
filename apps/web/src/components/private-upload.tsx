@@ -517,7 +517,7 @@ export function PrivateUpload({
           {en ? "Sign in again to return to Studio" : "Logg inn igjen for å gå tilbake til Studio"}
         </Link></p>
       )}
-      {sourceMode === "existing" && <OwnedImagePicker locale={locale} onSelect={async image => {
+      {sourceMode === "existing" && <OwnedImagePicker locale={locale} selectedId={selectedAsset} onSelect={async image => {
         if (busy || creating) return;
         const revision = ++selectionRevision.current;
         try {

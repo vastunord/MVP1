@@ -5,7 +5,13 @@ import { useEffect, useState } from "react";
 import type { ImageLibraryPage, LibraryImage } from "@/lib/image-library";
 import type { Locale } from "@/lib/i18n";
 
-export function OwnedImagePicker({locale, onSelect}: {locale: Locale; onSelect: (image: LibraryImage) => void}) {
+function ImagePreview({image, en}: {image: LibraryImage; en: boolean}) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <span>{en ? "Preview unavailable" : "Forhåndsvisning utilgjengelig"}</span> :
+    <Image unoptimized src={"/api/assets/" + encodeURIComponent(image.id) + "/download"} width={120} height={80} alt="" onError={() => setFailed(true)} />;
+}
+
+export function OwnedImagePicker({locale, selectedId, onSelect}: {locale: Locale; selectedId: string; onSelect: (image: LibraryImage) => void}) {
   const en = locale === "en";
   const [search, setSearch] = useState("");
   const [project, setProject] = useState("");
@@ -49,8 +55,8 @@ export function OwnedImagePicker({locale, onSelect}: {locale: Locale; onSelect: 
     {state === "ready" && data && <>
       {!data.images.length && <p>{en ? "No matching saved images." : "Ingen lagrede bilder passer."}</p>}
       <div className="owned-image-grid">
-        {data.images.map(image => <button type="button" key={image.id} onClick={() => onSelect(image)}>
-          <Image unoptimized src={"/api/assets/" + encodeURIComponent(image.id) + "/download"} width={120} height={80} alt="" />
+        {data.images.map(image => <button type="button" key={image.id} aria-pressed={selectedId === image.id} onClick={() => onSelect(image)}>
+          <ImagePreview image={image} en={en} />
           <span>{image.title}</span><small>{image.projectName} · {image.kind === "upload" ? (en ? "Upload" : "Opplasting") : (en ? "Result" : "Resultat")}</small>
         </button>)}
       </div>
