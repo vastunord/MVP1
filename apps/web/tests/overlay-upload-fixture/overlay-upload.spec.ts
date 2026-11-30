@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+test("image source choice switches between upload and the owned saved images", async ({ page }) => {
+  await page.route("**/api/projects**", route => {
+    if (route.request().url().includes("/assets"))
+      return route.fulfill({json:[{id:"owned",mimeType:"image/webp",createdAt:"2026-11-30T10:00:00Z"}]});
+    return route.fulfill({json:[{id:"synthetic-project",name:"My room"}]});
+  });
+  await page.goto("/app/tools/demo");
+  await expect(page.getByLabel("Choose or drop an image")).toBeEnabled();
+  await page.getByRole("button", {name:"Use saved image"}).click();
+  await expect(page.getByLabel("Choose or drop an image")).toHaveCount(0);
+  await expect(page.getByText("Saved images", {exact:true})).toBeVisible();
+  await page.getByRole("button", {name:"Upload new"}).click();
+  await expect(page.getByLabel("Choose or drop an image")).toBeVisible();
+});
+
 test("pending private upload continues through Prana and cookie interactions without an automatic offer", async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {
@@ -27,7 +42,7 @@ test("pending private upload continues through Prana and cookie interactions wit
   await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();
   expect(uploadRequests).toBe(1);
   await page.getByRole("button", { name: "Open Prana assistant" }).click();
-  await expect(page.getByRole("dialog", { name: "VastuNord Prana" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ask Prana" })).toBeVisible();
   await page.clock.fastForward(60_000);
   await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();

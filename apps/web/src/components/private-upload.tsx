@@ -145,6 +145,7 @@ export function PrivateUpload({
     });
   }, [project, selectedAsset, referenceIds, assets, onSelection]);
   const [file, setFile] = useState<File | null>(null);
+  const [sourceMode, setSourceMode] = useState<"upload" | "existing">("upload");
   const [localUrl, setLocalUrl] = useState("");
   const [operation, setOperation] = useState<"upload" | "delete" | null>(null);
   const busy = operation !== null;
@@ -444,6 +445,8 @@ export function PrivateUpload({
       onDrop={drop}
     >
       <h2>{en ? "Private image" : "Privat bilde"}</h2>
+      <details className="room-drawer" open={!project || undefined}>
+      <summary>{en ? "Choose a workspace" : "Velg arbeidsområde"}</summary>
       <button type="button" disabled={busy || creating} onClick={() => createProject(true)}>
         {en ? "Start without a project" : "Start uten prosjekt"}
       </button>
@@ -474,6 +477,16 @@ export function PrivateUpload({
           {creating ? (en ? "Creating…" : "Oppretter…") : (en ? "Create project and continue" : "Opprett prosjekt og fortsett")}
         </button>
       </details>
+      </details>
+      <div role="group" aria-label={en ? "Image source" : "Bildekilde"}>
+        <button type="button" aria-pressed={sourceMode === "upload"} onClick={() => setSourceMode("upload")}>
+          {en ? "Upload new" : "Last opp nytt"}
+        </button>
+        <button type="button" aria-pressed={sourceMode === "existing"} onClick={() => setSourceMode("existing")}>
+          {en ? "Use saved image" : "Bruk lagret bilde"}
+        </button>
+      </div>
+      {sourceMode === "upload" && <>
       <label className="source-drop-area">
         {en ? "Choose or drop an image" : "Velg eller slipp et bilde"}
         <input
@@ -496,13 +509,15 @@ export function PrivateUpload({
         </button>
       </form>
       {operation === "upload" && <progress aria-label={en ? "Saving your private image" : "Lagrer det private bildet ditt"} />}
+      </>}
       {status && <p role="status">{status}</p>}
       {needsSignIn && (
         <p><Link href={publicHref("/login", locale) + "?" + studioAuthQuery(false, editorPath)}>
           {en ? "Sign in again to return to Studio" : "Logg inn igjen for å gå tilbake til Studio"}
         </Link></p>
       )}
-      {assets.length > 0 && (
+      {sourceMode === "existing" && assets.length === 0 && <p>{en ? "No saved images in this workspace yet." : "Ingen lagrede bilder i dette arbeidsområdet ennå."}</p>}
+      {sourceMode === "existing" && assets.length > 0 && (
         <StudioChoices
           label={en ? "Saved images" : "Lagrede bilder"}
           disabled={busy || creating}
