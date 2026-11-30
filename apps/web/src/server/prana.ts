@@ -24,10 +24,9 @@ function azureSettings(env: Environment) {
 
 export function pranaSettings(env: Environment) {
   const stage = env.APP_ENV;
-  const key = (env.GroqAPI || env.GROQ_API_KEY)?.trim();
+  const azure = azureSettings(env);
   if (
-    !key ||
-    key.startsWith("xai-") ||
+    !azure ||
     env.PRANA_ENABLED === "false" ||
     !["development", "preview", "production"].includes(stage || "") ||
     (env.VERCEL_ENV && env.VERCEL_ENV !== stage) ||
@@ -46,7 +45,7 @@ export function pranaSettings(env: Environment) {
       (origin.protocol !== "https:" && !(local && origin.protocol === "http:"))
     )
       return null;
-    return { key, origin: origin.origin, azure: azureSettings(env) };
+    return { origin: origin.origin, azure };
   } catch {
     return null;
   }
@@ -172,8 +171,7 @@ export async function askPrana(
   input: {
     question: string;
     language: PranaLanguage;
-    key: string;
-    azure?: {key: string; deployment: string; endpoint: string};
+    azure: {key: string; deployment: string; endpoint: string};
     notes?: string;
     mode?: "improve";
     history?: PranaTurn[];
@@ -194,73 +192,21 @@ export async function askPrana(
     (input.mode === "improve"
       ? " For home design briefs only, rewrite the visitor's text as a concise render prompt. Preserve requested room, constraints, materials, furniture and style. Do not invent dimensions, identify people or append a follow-up question. Refuse unrelated or abusive content using its classification."
       : "\nPublished Vastu Nord notes:\n" + (input.notes || ""));
-  let response = await send(
-    "https://api.groq.com/openai/v1/chat/completions",
-    {
-      method: "POST",
-      cache: "no-store",
-      redirect: "error",
-      signal: input.signal
-        ? AbortSignal.any([input.signal, AbortSignal.timeout(20000)])
-        : AbortSignal.timeout(20000),
-      headers: {
-        Authorization: "Bearer " + input.key,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: pranaModel,
-        reasoning_effort: "low",
-        max_completion_tokens: 900,
-        messages: [
-          { role: "system", content: instructions },
-          ...history.map((turn) => ({
-            role: turn.role,
-            content: turn.content,
-          })),
-          { role: "user", content: input.question },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: {
-            name: "vastunord_reply",
-            strict: true,
-            schema: {
-              type: "object",
-              additionalProperties: false,
-              required: ["kind", "sentences"],
-              properties: {
-                kind: {
-                  type: "string",
-                  enum: ["home", "outside", "abuse", "unsafe"],
-                },
-                sentences: { type: "array", items: { type: "string" } },
-              },
-            },
-          },
-        },
-      }),
-    },
-  );
-  // Retry only explicit provider rejections. An interrupted request may have
-  // been processed, so it must not trigger another paid inference.
-  if (input.azure && !input.signal?.aborted &&
-      response.status === 429) {
-    await response.body?.cancel();
-    response = await send(input.azure.endpoint, {
-      method: "POST", cache: "no-store", redirect: "error",
-      signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
-      headers: {"api-key": input.azure.key, "Content-Type": "application/json"},
-      body: JSON.stringify({
-        model: input.azure.deployment,
-        messages: [
-          {role: "system", content: instructions + " Return a JSON object with kind and sentences."},
-          ...history.map(turn => ({role: turn.role, content: turn.content})),
-          {role: "user", content: input.question},
-        ],
-        response_format: {type: "json_object"},
-      }),
-    });
-  }
+  const response = await send(input.azure.endpoint, {
+    method: "POST", cache: "no-store", redirect: "error",
+    signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+    headers: {"api-key": input.azure.key, "Content-Type": "application/json"},
+    body: JSON.stringify({
+      model: input.azure.deployment,
+      max_completion_tokens: 900,
+      messages: [
+        {role: "system", content: instructions + " Return a JSON object with kind and sentences."},
+        ...history.map(turn => ({role: turn.role, content: turn.content})),
+        {role: "user", content: input.question},
+      ],
+      response_format: {type: "json_object"},
+    }),
+  });
   if (response.status === 429) throw new GroqLimitReached();
   if (!response.ok) throw new Error("Consultation unavailable");
   const result = await readCompletion(response);
