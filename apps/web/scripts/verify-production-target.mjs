@@ -10,7 +10,7 @@ import {
 } from "../src/server/production-target.ts";
 if (process.env.VERCEL_ENV === "production") {
   if (process.env.VN_PRANA_DIAGNOSTIC === "1") {
-    const {get, put} = await import("@vercel/blob");
+    const {get, put, head} = await import("@vercel/blob");
     try {
       const record = await get("operations/prana/visitor-quota-v1.json", {access:"private", storeId:process.env.BLOB_STORE_ID, useCache:false});
       const window = record?.statusCode === 200 ? await new Response(record.stream).json() : null;
@@ -19,7 +19,9 @@ if (process.env.VERCEL_ENV === "production") {
       console.log("Prana quota diagnostic", JSON.stringify({present:!!record, today:entries.length, currentHour:entries.filter(entry=>entry.hour===hour).length, legacy:!!window?.callers, legacyCurrent:window?.hour===hour, legacyCount:Array.isArray(window?.callers)?window.callers.length:0}));
       if (record && window) {
         try {
-          await put("operations/prana/visitor-quota-v1.json", JSON.stringify(window), {access:"private",storeId:process.env.BLOB_STORE_ID,contentType:"application/json",addRandomSuffix:false,allowOverwrite:true,ifMatch:record.blob.etag});
+          const metadata = await head("operations/prana/visitor-quota-v1.json", {storeId:process.env.BLOB_STORE_ID});
+          console.log("Prana quota etag comparison", JSON.stringify({same:metadata.etag===record.blob.etag, weak:record.blob.etag.startsWith("W/"), readQuoted:record.blob.etag.startsWith('"'), headQuoted:metadata.etag.startsWith('"')}));
+          await put("operations/prana/visitor-quota-v1.json", JSON.stringify(window), {access:"private",storeId:process.env.BLOB_STORE_ID,contentType:"application/json",addRandomSuffix:false,allowOverwrite:true,ifMatch:metadata.etag});
           console.log("Prana quota conditional write", "ok");
         } catch (error) {
           const message = String(error?.message || "");
