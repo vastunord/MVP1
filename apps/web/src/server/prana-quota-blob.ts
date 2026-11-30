@@ -1,5 +1,5 @@
 import "server-only";
-import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
+import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
 import { productionStore } from "./production-target";
 import type { QuotaStore } from "./prana-quota";
 
@@ -11,10 +11,18 @@ export function visitorQuotaStore(): QuotaStore {
     throw Error("Private quota store unavailable");
   return {
     async read() {
+      const metadata = await head(pathname, { storeId: productionStore }).catch(error => {
+        if (error instanceof BlobNotFoundError) return null;
+        throw error;
+      });
       const result = await get(pathname, { access: "private", storeId: productionStore, useCache: false });
       if (result === null) return null;
       if (result.statusCode !== 200 || result.blob.size > 65_536) throw Error("Quota read failed");
-      return { window: await new Response(result.stream).json(), etag: result.blob.etag };
+      const window = await new Response(result.stream).json();
+      if (!metadata) throw Error("Quota version unavailable");
+      const after = await head(pathname, { storeId: productionStore });
+      if (metadata.etag !== after.etag) throw Error("Quota changed while reading");
+      return { window, etag: after.etag };
     },
     async save(value, etag) {
       try {
