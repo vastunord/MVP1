@@ -10,6 +10,18 @@ type Decision = "home" | "outside" | "abuse" | "unsafe";
 type Consultation = { kind: Decision; answer: string };
 export const pranaModel = "openai/gpt-oss-20b";
 
+function azureSettings(env: Environment) {
+  const key = env.AzureOpenAIAPI?.trim();
+  const deployment = env.AZURE_OPENAI_DEPLOYMENT?.trim();
+  try {
+    const url = new URL(env.AzureProjectEndPoint?.trim() || "");
+    if (!key || !deployment || !/^[\w.-]{1,128}$/.test(deployment) ||
+        url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
+        !/(?:\.services\.ai\.azure\.com|\.openai\.azure\.com)$/i.test(url.hostname)) return undefined;
+    return {key, deployment, endpoint: url.href.replace(/\/$/, "") + "/openai/v1/chat/completions"};
+  } catch { return undefined; }
+}
+
 export function pranaSettings(env: Environment) {
   const stage = env.APP_ENV;
   const key = (env.GroqAPI || env.GROQ_API_KEY)?.trim();
@@ -34,7 +46,7 @@ export function pranaSettings(env: Environment) {
       (origin.protocol !== "https:" && !(local && origin.protocol === "http:"))
     )
       return null;
-    return { key, origin: origin.origin };
+    return { key, origin: origin.origin, azure: azureSettings(env) };
   } catch {
     return null;
   }
@@ -161,6 +173,7 @@ export async function askPrana(
     question: string;
     language: PranaLanguage;
     key: string;
+    azure?: {key: string; deployment: string; endpoint: string};
     notes?: string;
     mode?: "improve";
     history?: PranaTurn[];
@@ -181,7 +194,7 @@ export async function askPrana(
     (input.mode === "improve"
       ? " For home design briefs only, rewrite the visitor's text as a concise render prompt. Preserve requested room, constraints, materials, furniture and style. Do not invent dimensions, identify people or append a follow-up question. Refuse unrelated or abusive content using its classification."
       : "\nPublished Vastu Nord notes:\n" + (input.notes || ""));
-  const response = await send(
+  let response = await send(
     "https://api.groq.com/openai/v1/chat/completions",
     {
       method: "POST",
@@ -228,6 +241,26 @@ export async function askPrana(
       }),
     },
   );
+  // Retry only explicit provider rejections. An interrupted request may have
+  // been processed, so it must not trigger another paid inference.
+  if (input.azure && !input.signal?.aborted &&
+      response.status === 429) {
+    await response.body?.cancel();
+    response = await send(input.azure.endpoint, {
+      method: "POST", cache: "no-store", redirect: "error",
+      signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
+      headers: {"api-key": input.azure.key, "Content-Type": "application/json"},
+      body: JSON.stringify({
+        model: input.azure.deployment,
+        messages: [
+          {role: "system", content: instructions + " Return a JSON object with kind and sentences."},
+          ...history.map(turn => ({role: turn.role, content: turn.content})),
+          {role: "user", content: input.question},
+        ],
+        response_format: {type: "json_object"},
+      }),
+    });
+  }
   if (response.status === 429) throw new GroqLimitReached();
   if (!response.ok) throw new Error("Consultation unavailable");
   const result = await readCompletion(response);

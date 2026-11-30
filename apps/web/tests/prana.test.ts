@@ -45,6 +45,26 @@ const consultation = {
   key: "fixture",
   notes: "Use layered light.",
 };
+test("Azure fallback runs after an explicit Groq rate limit and retains validation", async () => {
+  let calls = 0;
+  const azure = {key:"azure-fixture", deployment:"test-model", endpoint:"https://fixture.services.ai.azure.com/api/projects/test/openai/v1/chat/completions"};
+  const answer = await askPrana({...consultation, azure}, async (url, init) => {
+    calls++;
+    if (calls === 1) return new Response(null, {status:429});
+    assert.equal(url, azure.endpoint);
+    assert.equal(new Headers(init?.headers).get("api-key"), azure.key);
+    assert.equal(JSON.parse(String(init?.body)).model, azure.deployment);
+    return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify({kind:"home",sentences:["Use warm light."]})}}]});
+  });
+  assert.equal(calls, 2);
+  assert.equal(answer.answer, "Use warm light.");
+});
+test("Azure requires an approved endpoint and explicit deployment", () => {
+  const env = {...development, AzureOpenAIAPI:"fixture", AzureProjectEndPoint:"https://example.services.ai.azure.com/api/projects/test", AZURE_OPENAI_DEPLOYMENT:"model"};
+  assert.ok(pranaSettings(env)?.azure);
+  assert.equal(pranaSettings({...env, AzureProjectEndPoint:"https://attacker.example"})?.azure, undefined);
+  assert.equal(pranaSettings({...env, AZURE_OPENAI_DEPLOYMENT:""})?.azure, undefined);
+});
 function respond(
   kind: string,
   sentences: string[],

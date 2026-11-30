@@ -89,6 +89,7 @@ export async function answerTextRequest(
           question: question.trim(),
           language,
           key: settings.key,
+          azure: settings.azure,
           history,
           signal: request.signal,
           mode: mode === "improve" ? "improve" : undefined,
