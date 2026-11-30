@@ -19,19 +19,20 @@ export type AssetRecord = {
   uploadExpiresAt?: Date | null;
   retentionUntil?: Date | null;
 };
-export type UploadRequest = {
-  projectId: string;
+type ImageMetadata = {
   contentType: string;
   byteSize: number;
   filename: string;
 };
+export type UploadRequest = ImageMetadata & { projectId: string };
+type ProfileUpload = ImageMetadata & { projectId: null; purpose: "profile" };
 export type MediaRepository = {
   canEditProject(actor: Actor, projectId: string): Promise<boolean>;
   findAsset(id: string): Promise<AssetRecord | null>;
   createPending(input: {
     id: string;
     actor: Actor;
-    projectId: string;
+    projectId: string | null;
     objectKey: string;
     contentType: string;
     byteSize: number;
@@ -67,7 +68,7 @@ export function authorizeAsset(actor: Actor, asset: AssetRecord) {
     return false;
   return asset.origin === "USER" && asset.ownerId === actor.userId;
 }
-export function validateUpload(input: UploadRequest) {
+export function validateUpload(input: UploadRequest | ProfileUpload) {
   if (!IMAGE_TYPES.includes(input.contentType as (typeof IMAGE_TYPES)[number]))
     throw new Error("Unsupported media type");
   if (
@@ -82,7 +83,7 @@ export function validateUpload(input: UploadRequest) {
     /[\\/\x00-\x1f]/.test(input.filename)
   )
     throw new Error("Invalid filename");
-  if (!input.projectId) throw new Error("Project required");
+  if (!input.projectId && !("purpose" in input && input.purpose === "profile" && input.projectId === null)) throw new Error("Project required");
 }
 export function matchesMagic(type: string, bytes: Uint8Array) {
   const start = (...v: number[]) => v.every((b, i) => bytes[i] === b);
@@ -102,14 +103,14 @@ export function createPrivateMedia(
   now: () => Date = () => new Date(),
 ) {
   return {
-    async upload(actor: Actor, input: UploadRequest, bytes: Uint8Array) {
+    async upload(actor: Actor, input: UploadRequest | ProfileUpload, bytes: Uint8Array) {
       validateUpload(input);
       if (
         bytes.byteLength !== input.byteSize ||
         !matchesMagic(input.contentType, bytes)
       )
         throw new Error("Media verification failed");
-      if (!(await repo.canEditProject(actor, input.projectId)))
+      if (input.projectId !== null && !(await repo.canEditProject(actor, input.projectId)))
         throw new Error("Project access denied");
       const id = randomUUID();
       const ext =

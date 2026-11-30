@@ -6,6 +6,7 @@ import { Header } from "@/components/header";
 import { StudioShell, Directory } from "@/components/workspace";
 import { Library } from "@/components/library";
 import { Editor } from "@/components/editor";
+import { editorialSample } from "@/lib/visual-studies";
 import { pranaSettings } from "@/server/prana";
 import { studioPersistenceReady } from "@/server/studio-readiness";
 import { mnmlConfig } from "@/server/mnml";
@@ -36,6 +37,7 @@ import { readServerConfig } from "@/server/config";
 import { studioPageTitle } from "@/lib/studio-metadata";
 import { studioAuthQuery, studioReturn } from "@/lib/studio-return";
 import { renderFunding } from "@/server/retail-render-budget";
+import type { SubmissionGate } from "@/lib/studio-render";
 import {
   identityFields,
   personalAllowance,
@@ -98,7 +100,7 @@ export default async function Page({
   const tool =
     path.length === 2 && path[0] === "tools" ? findTool(path[1]) : undefined;
   const sample = tool
-    ? findStudioSample((await searchParams).sample)
+    ? findStudioSample((await searchParams).sample) ?? editorialSample((await searchParams).sample)
     : undefined;
   const requestedAlbum = (await searchParams).album;
   const location = path.length ? "/app/" + path.join("/") : "/app";
@@ -116,7 +118,7 @@ export default async function Page({
         )
       : null;
   const returnLocation =
-    resultLocation ??
+    resultLocation ?? (sample ? studioReturn(location + "?sample=" + sample.id) : null) ??
     (typeof requestedAlbum === "string" &&
     /^[A-Za-z0-9_-]{1,100}$/.test(requestedAlbum)
       ? location + "?album=" + requestedAlbum
@@ -131,6 +133,8 @@ export default async function Page({
   let renderReady = false;
   let testerMaySubmit = false;
   let fundingSource: "retail" | "acceptance" | undefined;
+  let availableUnits: number | undefined;
+  let submissionGate: SubmissionGate | undefined;
   let googleLink: "linked" | "available" | undefined;
   if (authEnabled) {
     const requestHeaders = await headers();
@@ -256,6 +260,20 @@ export default async function Page({
         renderReady = canRender;
         testerMaySubmit = Boolean(hasAllowance);
         fundingSource = hasAllowance?.source;
+        if (tool) {
+          const balance = await personalAllowance(db, userId).catch(() => null);
+          if (hasAllowance) {
+            availableUnits = fundingSource === "retail" ? balance?.paid.available : balance?.test?.available;
+          } else if (!canRender || !mnmlConfig() || process.env.MNML_SUBMISSION_ENABLED !== "true" || !balance || balance.paid.available > 0 || (balance.test?.available ?? 0) > 0) {
+            submissionGate = "service";
+          } else if (balance.paid.held || balance.test?.held) {
+            submissionGate = "held";
+          } else if (balance.test && balance.test.expires <= new Date()) {
+            submissionGate = "expired";
+          } else {
+            submissionGate = "empty";
+          }
+        }
         if (!personal && !sample && !tool && !isLibrary)
           redirect(publicHref("/onboarding" + loginIntent, locale));
         if (isDashboard && personal) recentProjects = personal.projects;
@@ -279,6 +297,9 @@ export default async function Page({
         renderEnabled={signedIn && renderReady}
         submissionEnabled={renderReady && testerMaySubmit}
         fundingSource={fundingSource}
+        availableUnits={availableUnits}
+        submissionGate={submissionGate}
+        loginUrl={!signedIn && authEnabled ? publicHref("/login" + loginIntent, locale) : undefined}
         improveEnabled={Boolean(pranaSettings(process.env))}
       />
     );

@@ -34,6 +34,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const journal = page === "resources" && segments[1] === "journal" && Boolean(journalOrigin(process.env));
   const journalArticle = journal && segments.length === 3 ? await readJournalEntry(segments[2],locale) : null;
   const alternateUrls = publicPageUrls("/" + segments.join("/"), sitemapOrigin(process.env));
+  const descriptions: Record<string, [string, string]> = {
+    resources: ["Les praktiske guider og utforsk illustrerte bildestudier om rom, materialer og lys.", "Read practical guides and explore illustrated studies of rooms, materials and light."],
+    features: ["Oppdag arbeidsflyter for interiør, fasader og uterom i Studio.", "Discover Studio workflows for interiors, façades and outdoor spaces."],
+    pricing: ["Se tilgang til Studio, bildeenheter og aktuelle betalingsmuligheter.", "Explore Studio access, image units and available payment options."],
+    faq: ["Finn svar om bilder, rendring, prosjekter, personvern og betaling.", "Find answers about photos, rendering, projects, privacy and payment."],
+    about: ["Les om Vastu Nord og Shenoy Gruppen i Asker.", "Meet Vastu Nord and its operator, Shenoy Gruppen in Asker."],
+    contact: ["Kontakt Vastu Nord om kontoen din, bilder eller betaling.", "Contact Vastu Nord about your account, images or billing."],
+    privacy: ["Se hvordan Vastu Nord behandler private bilder, kontodata og personvernvalg.", "Learn how Vastu Nord handles private images, account data and privacy choices."],
+    terms: ["Les vilkårene for bruk av Vastu Nord og KI-genererte bilder.", "Read the terms for using Vastu Nord and AI-generated images."],
+  };
   const index = publicIndexingEnabled(process.env) &&
     (segments.length <= 1 ? indexableSections.some(section => section === (page || "")) : Boolean(article || journalArticle || (journal && segments.length===2)));
   return {
@@ -42,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       (page === "gallery" ? (locale === "en" ? "Gallery" : "Galleri") : page === "privacy" ? privacyTitle(locale) : page && page in t ? t[page as MessageKey] : "Vastu Nord"),
     description: journalArticle?.summary ?? article?.intro ?? (page === "gallery"
       ? (locale === "en" ? "Browse Vastu Nord’s architectural studies by subject and explore a photo in Studio." : "Bla i Vastu Nords arkitekturstudier etter motiv og utforsk et bilde i Studio.")
-      : t.intro),
+      : descriptions[page]?.[locale === "en" ? 1 : 0] ?? t.intro),
     alternates: {
       canonical: alternateUrls[locale],
       languages: alternateUrls,

@@ -31,7 +31,9 @@ export function MarketingPricing({ locale }: { locale: Locale }) {
           {offer ? <><p>{new Intl.NumberFormat(locale,{style:"currency",currency:"NOK"}).format(offer.amount)} {en ? "per month" : "per måned"}</p>
             <p>{offer.units} {en ? "render units per month" : "bildeenheter per måned"}</p>
             <Action href="/app/billing">{en ? "View subscription details" : "Se abonnementsdetaljer"}</Action></>
-            : <p role="status">{en ? "Payments are currently unavailable." : "Betaling er for øyeblikket utilgjengelig."}</p>}
+            : <><p role="status">{en ? "Payments are currently unavailable." : "Betaling er for øyeblikket utilgjengelig."}</p>
+              <a href="mailto:contact@vastu.no">{en ? "Ask about paid access" : "Spør om betalt tilgang"}</a></>}
+          <p>{en ? "One purchased image unit covers one completed still render. Comparing, downloading and reopening a saved image use no additional units." : "Én kjøpt bildeenhet dekker ett ferdig stillbilde. Sammenligning, nedlasting og gjenåpning av lagrede bilder bruker ingen ekstra enheter."}</p>
         </article>
       </div>
     </Section>

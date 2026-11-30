@@ -8,9 +8,10 @@ for (const height of [600, 750, 900]) {
       localStorage.setItem("vn-newsletter-display", JSON.stringify({ version: 1, state: "confirmed" }));
     });
     await page.goto("/app/tools/room-reimagination");
-    const status = page.locator(".editor-availability");
+    await page.getByRole("link", {name: /^(Review|Se over)$/}).click();
+    const status = page.locator("#action-help");
     await expect(status).toBeVisible();
-    await expect(status).toContainText(/Bildegenerering er ikke aktivert|Image generation is not enabled/);
+    await expect(status).toContainText(/Privat generering er midlertidig utilgjengelig|Private rendering is temporarily unavailable|Logg inn for å lagre og generere|Sign in to save and render your photo/);
     const statusBox = await status.boundingBox();
     expect(statusBox).not.toBeNull();
     expect(statusBox!.y).toBeGreaterThanOrEqual(0);

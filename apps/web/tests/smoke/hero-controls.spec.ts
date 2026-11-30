@@ -11,6 +11,8 @@ for (const width of [390, 768, 1280, 1440]) {
     const slider = reveal.getByRole("slider");
     const original = reveal.locator(".reveal-original");
     const concept = reveal.locator(".reveal-concept");
+    // This comparison lives below the homepage hero. Its images load on approach.
+    await reveal.scrollIntoViewIfNeeded();
     await expect(reveal.getByRole("button")).toBeEnabled();
     await reveal.evaluate(el=>Promise.all(Array.from(el.querySelectorAll("img"),i=>i.decode())));
     await slider.focus();
@@ -39,9 +41,15 @@ test("reduced motion opens directly on a sharp pair and anonymous Studio lists a
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/en");
   const reveal=page.locator(".possibility-comparison .transformation-reveal");
-  await expect(reveal.getByRole("slider")).toHaveCount(0);
+  const slider = reveal.getByRole("slider");
+  await expect(slider).toHaveValue("100");
+  await slider.focus();
+  await slider.press("Home");
+  await expect(slider).toHaveValue("0");
+  await expect(reveal.locator(".reveal-result")).toHaveCSS("clip-path", /100%/);
+  await slider.press("End");
+  await expect(slider).toHaveValue("100");
   await expect(reveal.locator(".reveal-original")).toHaveCSS("opacity","1");
-  await expect(reveal.locator(".reveal-result")).toHaveCSS("clip-path","none");
   await page.locator(".photo-hero-actions a").first().click();
   const cards=page.locator(".studio-library .tool-card");
   await expect(cards).toHaveCount(17);

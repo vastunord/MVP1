@@ -23,7 +23,7 @@ test("initial mobile Design link is wholly clear of the cookie launcher", async 
     localStorage.setItem("vn-newsletter-display", JSON.stringify({ version: 1, state: "confirmed" }));
   });
   await page.goto("/app/tools/room-reimagination");
-  const link = page.locator(".room-section-links a[href='#room-settings']");
+  const link = page.locator(".room-section-links a[href='#desired-result']");
   const dock = page.locator(".vn-cookie-dock");
   const [a, b] = await Promise.all([link.boundingBox(), dock.boundingBox()]);
   expect(a).not.toBeNull();
@@ -40,7 +40,7 @@ for (const locale of ["nb", "en"]) for (const width of [320, 360, 390]) for (con
       localStorage.setItem("vn-newsletter-display", JSON.stringify({ version: 1, state: "confirmed" }));
     });
     await page.goto("/app/tools/room-reimagination");
-    await expect(page.locator(".room-section-links a").nth(1)).toHaveText(locale === "en" ? "Image & brief" : "Bilde og beskrivelse");
+    await expect(page.locator(".room-section-links a").nth(1)).toHaveText(locale === "en" ? "Desired result" : "Ønsket resultat");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const boxes = await page.locator(".room-section-links a").all();
     const nav = await page.locator(".room-section-links").boundingBox();
@@ -68,7 +68,7 @@ test("initial mobile Studio Design link remains pointer-accessible", async ({ pa
     localStorage.setItem("vn-newsletter-display", JSON.stringify({ version: 1, state: "confirmed" }));
   });
   await page.goto("/app/tools/room-reimagination");
-  const link = page.locator(".room-section-links a[href='#room-settings']");
+  const link = page.locator(".room-section-links a[href='#desired-result']");
   await expect(page.locator(".vn-cookie-dock")).toBeVisible();
   const result = await link.evaluate(node => {
     const a = node.getBoundingClientRect();
@@ -80,7 +80,7 @@ test("initial mobile Studio Design link remains pointer-accessible", async ({ pa
   console.log(JSON.stringify(result));
   expect(result.centerHit).toBe(true);
   await link.click();
-  await expect(page).toHaveURL(/#room-settings$/);
+  await expect(page).toHaveURL(/#desired-result$/);
 });
 
 test("pointer cancellation restores keyboard-style focus correction", async ({ page }) => {
@@ -123,7 +123,7 @@ test.describe("touch-enabled browser", () => {
       localStorage.setItem("vn-newsletter-display", JSON.stringify({ version: 1, state: "confirmed" }));
     });
     await page.goto("/app/tools/room-reimagination");
-    await page.locator(".room-section-links a[href='#room-settings']").tap();
-    await expect(page).toHaveURL(/#room-settings$/);
+    await page.locator(".room-section-links a[href='#desired-result']").tap();
+    await expect(page).toHaveURL(/#desired-result$/);
   });
 });

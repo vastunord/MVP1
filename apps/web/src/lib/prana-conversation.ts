@@ -5,6 +5,7 @@ export type PranaExchange = {
   answer?: string;
   state: "pending" | "answered" | "failed" | "cancelled";
   error?: string;
+  reading?: {title: string; href: string};
 };
 
 // Browser memory only. Every follow-up still uses the existing consultation quota.
@@ -94,7 +95,7 @@ export function startPranaExchange(
 export function finishPranaExchange(
   exchanges: PranaExchange[],
   id: string,
-  outcome: Pick<PranaExchange, "state" | "answer" | "error">,
+  outcome: Pick<PranaExchange, "state" | "answer" | "error" | "reading">,
 ): PranaExchange[] {
   return exchanges.map((exchange) =>
     exchange.id === id && exchange.state === "pending"

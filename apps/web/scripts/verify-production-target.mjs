@@ -39,8 +39,10 @@ if (process.env.VERCEL_ENV === "production") {
       statement_timeout: 4000,
       application_name: "vastunord-release-readiness",
     });
+    let probeStage = "connect";
     try {
       await db.connect();
+      probeStage = "identity";
       await db.query("BEGIN READ ONLY");
       const {
         rows: [r],
@@ -64,6 +66,7 @@ if (process.env.VERCEL_ENV === "production") {
         r.limited_role;
       verified = Boolean(restricted && r.tables && r.history);
       if (verified && serviceChecks.authentication) {
+        probeStage = "authentication";
         const { rows: [permission] } = await db.query(`SELECT NOT EXISTS (
           SELECT 1 FROM (VALUES
             ('User', 'SELECT,INSERT,UPDATE'), ('Account','SELECT,INSERT,UPDATE'),
@@ -85,6 +88,7 @@ if (process.env.VERCEL_ENV === "production") {
         }
       }
       if (verified && serviceChecks.privateMedia) {
+        probeStage = "private media";
         const { rows: [permission] } = await db.query(`SELECT
           has_table_privilege(current_user,'public."Asset"','SELECT') AND
           has_table_privilege(current_user,'public."Asset"','INSERT') AND
@@ -97,6 +101,7 @@ if (process.env.VERCEL_ENV === "production") {
         console.log("VN Production private asset permissions", verified);
       }
       if (verified && serviceChecks.rendering) {
+        probeStage = "rendering";
         // Reuse the exact parameterized schema/permission checks from the Studio.
         const queryAdapter = { async $queryRaw(parts, ...values) {
           const sql = parts.reduce((text, part, i) => text + (i ? "$" + i : "") + part, "");
@@ -106,7 +111,8 @@ if (process.env.VERCEL_ENV === "production") {
         console.log("VN Production rendering schema and permissions", verified);
         // Exhausting the test campaign must never stop sign-in or saved gallery reads.
         // The same allowance check runs before every dispatch. Here it also gates a new build.
-        if (verified && serviceChecks.controlledSubmission && process.env.VN_VERIFY_RELEASE !== "1") {
+        if (verified && serviceChecks.controlledSubmission) {
+          probeStage = "test allowance";
           const { rows } = await db.query('SELECT id FROM "User" WHERE email=$1 AND "emailVerified"=true',
             ["contact@vastu.no"]);
           verified = rows.length === 1 && await controlledRenderingAllowanceReady(queryAdapter, rows[0].id);
@@ -120,11 +126,11 @@ if (process.env.VERCEL_ENV === "production") {
         r.history && r.tables ? "present" : "missing",
       );
       await db.query("ROLLBACK");
-    } catch {
+    } catch (error) {
       verified = false;
-      console.log(
-        "VN Production verification | pinned pool: matched | read-only connection: unverified",
-      );
+      const code = typeof error?.code === "string" && /^(?:[0-9A-Z]{5}|ETIMEDOUT|ENOTFOUND|ECONNRESET|ECONNREFUSED)$/.test(error.code)
+        ? error.code : "unclassified";
+      console.log("VN Production read-only release check failed", { stage: probeStage, code });
     } finally {
       await db.end().catch(() => {});
     }

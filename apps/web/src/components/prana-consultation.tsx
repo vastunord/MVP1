@@ -29,6 +29,7 @@ export function PranaConsultation({
   const followNewest = useRef(true);
   const nextId = useRef(0);
   const [question, setQuestion] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [exchanges, setExchanges] = useState<PranaExchange[]>([]);
   const hasContext = exchanges.some(
@@ -123,6 +124,7 @@ export function PranaConsultation({
         finishPranaExchange(current, exchangeId, {
           state: "answered",
           answer: data.answer,
+          reading: typeof data.reading?.title === "string" && /^(?:\/en)?\/resources\/(?:design-trends|choosing-the-right-interior-style)$/.test(data.reading.href) ? data.reading : undefined,
         }),
       );
     } catch (error) {
@@ -156,7 +158,9 @@ export function PranaConsultation({
   }
 
   function restart() {
+    if (!window.confirm(en ? "Clear this conversation and start again?" : "Tømme denne samtalen og starte på nytt?")) return;
     stop();
+    setCopyStatus("");
     setExchanges([]);
     setQuestion("");
     input.current?.focus();
@@ -179,14 +183,24 @@ export function PranaConsultation({
       </div>
       <p className="prana-intro">
         {en
-          ? "A conversation about your space. Ask a question, then explore the next step together."
-          : "En samtale om rommet ditt. Still et spørsmål, og utforsk neste steg sammen."}
+          ? "Describe your space in words. Prana sees only the text you send here."
+          : "Beskriv rommet med egne ord. Prana ser bare teksten du sender her."}
       </p>
       {enabled ? (
         <>
+          {!exchanges.length && <div className="prana-starters">
+            {(en ? ["How can I brighten a narrow hall?", "Which finishes suit an oak floor?", "How should I arrange a small living room?"] : ["Hvordan kan jeg lysne en smal gang?", "Hvilke overflater passer til eikegulv?", "Hvordan kan jeg møblere en liten stue?"]).map(starter => <button key={starter} type="button" onClick={() => {setQuestion(starter); input.current?.focus();}}>{starter}</button>)}
+          </div>}
           {exchanges.length > 0 && (
             <div className="prana-conversation-tools">
               <span>{en ? "Your conversation" : "Din samtale"}</span>
+              <button type="button" className="prana-text-link" onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(exchanges.map(turn => [turn.question, turn.answer].filter(Boolean).join("\n")).join("\n\n"));
+                  setCopyStatus(en ? "Copied." : "Kopiert.");
+                } catch { setCopyStatus(en ? "Select the conversation text to copy it." : "Marker samtaleteksten for å kopiere den."); }
+              }}>{en ? "Copy conversation" : "Kopier samtalen"}</button>
+              <span role="status">{copyStatus}</span>
               <button
                 type="button"
                 className="prana-text-link"
@@ -224,7 +238,7 @@ export function PranaConsultation({
                 <div className="prana-message prana-message-assistant">
                   <span className="prana-message-author">Prana</span>
                   {exchange.state === "answered" ? (
-                    <p>{exchange.answer}</p>
+                    <><p>{exchange.answer}</p>{exchange.reading && <a href={exchange.reading.href}>{en ? "Related reading" : "Les videre"} · {exchange.reading.title}</a>}</>
                   ) : exchange.state === "pending" ? (
                     <p className="prana-thinking">
                       {en ? "Thinking…" : "Tenker …"}

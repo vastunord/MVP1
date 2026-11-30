@@ -14,6 +14,13 @@ const destinations = {
   "/login": ["Logg inn", "Sign in"],
   "/pricing": ["Priser", "Pricing"],
 };
+const taskLinks: Record<string, [string, string, string]> = {
+  studio: ["/app/", "Åpne Studio", "Open Studio"],
+  upload: ["/app/tools/room-reimagination#source-image", "Velg et bilde", "Choose a photo"],
+  reopen: ["/app/projects", "Åpne prosjektene dine", "Open your projects"],
+  pending: ["/app/credits", "Se forbruk", "View usage"],
+  support: ["mailto:contact@vastu.no", "Send e-post til brukerstøtte", "Email support"],
+};
 export function MarketingFaq({locale, checkoutReady = false}: {locale: Locale; checkoutReady?: boolean}) {
   const [query, setQuery] = useState("");
   const en = locale === "en";
@@ -33,7 +40,7 @@ export function MarketingFaq({locale, checkoutReady = false}: {locale: Locale; c
     <label>{en ? "Search questions and answers" : "Søk i spørsmål og svar"}
       <input type="search" value={query} onChange={event => setQuery(event.target.value)}/>
     </label>
-    <p role="status">{rows.length} {en ? "questions" : "spørsmål"}</p>
+    <p role="status">{rows.length} {en ? (rows.length === 1 ? "question" : "questions") : "spørsmål"}</p>
     {Object.entries(faqCategories).map(([category, names]) => {
       const questions = rows.filter(row => row.category === category);
       return questions.length > 0 && <section key={category} aria-labelledby={`faq-${category}`}>
@@ -41,7 +48,7 @@ export function MarketingFaq({locale, checkoutReady = false}: {locale: Locale; c
         {questions.map(row => <details id={row.id} key={row.id}>
           <summary>{row.question}</summary>
           <p>{row.answer}</p>
-          <p><Link href={publicHref(row.policyPath, locale)}>{destinations[row.policyPath][en ? 1 : 0]}</Link></p>
+          <p>{taskLinks[row.id] ? <a href={taskLinks[row.id][0]}>{taskLinks[row.id][en ? 2 : 1]}</a> : <Link href={publicHref(row.policyPath, locale)}>{destinations[row.policyPath][en ? 1 : 0]}</Link>}</p>
         </details>)}
       </section>;
     })}

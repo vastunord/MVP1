@@ -310,3 +310,46 @@ test("security shows the actual sign-in method and preserves private account act
     page.getByLabel("Current password", { exact: true }),
   ).toBeVisible();
 });
+
+test("profile image can be previewed, cancelled, and saved without a room project", async ({page}) => {
+  let uploads = 0;
+  let selected: unknown;
+  await page.route("**/api/account/profile-image", route => { uploads++; return route.fulfill({ status: 201, json: {assetId:"private-profile"} }); });
+  await page.route("**/api/account", route => { selected = route.request().postDataJSON().profilePhotoId; return route.fulfill({ json: {} }); });
+  await page.goto("/personal?mode=profile&lang=en&theme=light");
+  const open = page.getByRole("button",{name:"Edit profile",exact:true});
+  const choose = page.getByLabel("Upload profile photo", {exact:false});
+  const file = {name:"photo.png",mimeType:"image/png",buffer:Buffer.from("fixture")};
+  await open.click();
+  await choose.setInputFiles(file);
+  await expect(page.locator('.ac-image-preview img[src^="blob:"]')).toHaveCount(1);
+  await page.getByRole("button",{name:"Cancel",exact:true}).click();
+  expect(uploads).toBe(0);
+  await open.click();
+  await choose.setInputFiles(file);
+  await page.getByRole("button",{name:"Save profile",exact:true}).click();
+  await expect.poll(() => selected).toBe("private-profile");
+  expect(uploads).toBe(1);
+});
+
+test("signup offers resend for the submitted address and honors the server retry time", async ({page}) => {
+  await page.route("**/api/auth/sign-up/email", route => route.fulfill({json:{user:{id:"fixture"}}}));
+  let calls = 0;
+  await page.route("**/api/auth/send-verification-email", route => {
+    calls++; expect(route.request().postDataJSON().email).toBe("test@example.invalid");
+    return route.fulfill({ status:429,headers:{"retry-after":"5"},json:{code:"RATE_LIMIT_EXCEEDED",message:"Wait"} });
+  });
+  await page.goto("/login?mode=signup");
+  await page.getByLabel("Your name").fill("Studio Tester");
+  await page.getByLabel("Email",{exact:true}).fill("test@example.invalid");
+  await page.getByLabel("Password",{exact:true}).fill("fixture-password");
+  await page.getByRole("button",{name:"Show password"}).click();
+  await expect(page.getByLabel("Password",{exact:true})).toHaveAttribute("type","text");
+  await page.getByRole("button",{name:"Create account",exact:true}).click();
+  const resend = page.getByRole("button",{name:"Resend verification email"});
+  await resend.click();
+  await expect(resend).toBeDisabled();
+  expect(calls).toBe(1);
+  await page.getByRole("button",{name:"Use another address"}).click();
+  await expect(page.getByLabel("Email",{exact:true})).toBeVisible();
+});

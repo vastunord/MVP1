@@ -7,8 +7,9 @@ import { useState, type CSSProperties } from "react";
 import type { ToolDefinition } from "@vastunord/contracts/tools";
 import { messages, type Locale } from "@/lib/i18n";
 import { translated, type StudioSample } from "@/lib/workspace-catalog";
-import { comparisonExamples } from "@/lib/tool-example";
+import { comparisonExamples, toolExample } from "@/lib/tool-example";
 import { TransformationReveal } from "./transformation-reveal";
+import { useImagePair } from "./use-image-pair";
 import { canvasDescription, toolDescription } from "./tool-presentation";
 import "./comparison-examples.css";
 
@@ -46,12 +47,15 @@ export function StudioCanvas({
         : "/reference/" + sample.image
       : "/media/canvas/" + tool.id + ".webp");
   const examples = comparisonExamples(tool.id, en, sample?.id);
+  const specificExample = toolExample(tool.id, en, sample?.id);
   const exampleContext = tool.id + ":" + (sample?.id ?? "");
   const example = examples.find((item) => exampleSelection?.context === exampleContext && item.id === exampleSelection.id) ?? examples[0];
   const canCompare = output
     ? Boolean(preview) && outputMedia !== "video"
     : !preview && Boolean(example);
   const comparing = compare && canCompare;
+  const pair = useImagePair(preview, output);
+  const separateImages = Boolean(comparing && output && pair.different);
 
   const devicePreview = preview.startsWith("blob:");
   const sourceAlt = devicePreview
@@ -83,6 +87,7 @@ export function StudioCanvas({
                 ? "selected-stage"
                 : "")
           }
+          data-separate={separateImages}
           style={{ "--divider": position + "%" } as CSSProperties}
         >
           {output && outputMedia === "video" ? (
@@ -97,6 +102,7 @@ export function StudioCanvas({
             <Image
               style={output || comparing ? undefined : photoAppearance(tool.id, values)}
               src={output || source}
+              onLoad={output ? ({currentTarget}) => pair.measureResult(currentTarget) : undefined}
               alt={
                 output
                   ? en
@@ -116,13 +122,14 @@ export function StudioCanvas({
               <div className="sample-before">
                 <Image
                   src={source}
+                  onLoad={({currentTarget}) => pair.measureSource(currentTarget)}
                   alt={sourceAlt}
                   unoptimized
                   fill
                   sizes="(max-width:850px) 95vw, 65vw"
                 />
               </div>
-              <div className="sample-divider" aria-hidden="true">
+              {!separateImages && <><div className="sample-divider" aria-hidden="true">
                 <span>↔</span>
               </div>
               <input
@@ -135,7 +142,7 @@ export function StudioCanvas({
                 aria-label={
                   en ? "Before and after comparison" : "Sammenlign før og etter"
                 }
-              />
+              /></>}
             </>
           )}
           {!comparing &&
@@ -144,6 +151,7 @@ export function StudioCanvas({
             guides && <div className="sample-guides" aria-hidden="true" />}
         </div>}
         <figcaption className="sample-caption">
+          {separateImages && <span>{en ? "Original first · result second" : "Original først · resultat deretter"}</span>}
           <span>
             {output
               ? en
@@ -182,11 +190,12 @@ export function StudioCanvas({
                   ? en
                     ? "Compare with source"
                     : "Sammenlign med original"
-                  : en
+                  : !specificExample ? (en ? "Browse example collection" : "Se eksempelsamlingen") : en
                     ? "Compare example"
                     : "Sammenlign eksempel"}
             </button>
           )}
+          {output && <a className="button" href={output} download>{en ? "Download result" : "Last ned resultat"}</a>}
         </figcaption>
       </figure>}
       {!manual && comparing && !output && !preview && example && (

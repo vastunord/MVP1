@@ -371,6 +371,8 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     const done = await syncJob(db, "fixture", actor, "pa", input.id, resumedStorage);
     assert.equal(submissions, 1, "saving retry must reuse the provider job");
     assert.equal(done.state, "SUCCEEDED");
+    const savedGeometry = (await projectJobs(db, actor, "pa")).find(row => row.id === input.id);
+    assert.deepEqual(savedGeometry.outputSize, { width: 32, height: 24 }, "gallery receives its owned output dimensions before download");
     assert.ok(
       (await projectJobs(db, actor, "pa")).some(
         (row) => row.id === input.id && row.toolId === "room-reimagination",

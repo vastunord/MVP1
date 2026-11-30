@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import "./auth-actions.css";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { productionAccountOrigin } from "@/lib/auth-navigation";
@@ -64,6 +65,14 @@ export function AuthScreen({
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
+  const [verificationAddress, setVerificationAddress] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [retryAfter, setRetryAfter] = useState(0);
+  useEffect(() => {
+    if (!retryAfter) return;
+    const timer = window.setTimeout(() => setRetryAfter(n => Math.max(0, n - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [retryAfter]);
   const [needsCanonicalOrigin, setNeedsCanonicalOrigin] = useState(false);
   function checkAuthError(error: { code?: string; status?: number } | null) {
     if (!error) return;
@@ -99,6 +108,22 @@ export function AuthScreen({
       : localized;
   };
 
+  async function sendVerification(address: string) {
+    const result = await authClient.sendVerificationEmail({
+      email: address, callbackURL: href("/login?verified=1"),
+      fetchOptions: {
+        headers: { "x-vn-locale": locale },
+        onError: ({ response }) => {
+          if (response.status !== 429) return;
+          const seconds = Number(response.headers.get("retry-after"));
+          if (Number.isFinite(seconds) && seconds > 0) setRetryAfter(Math.ceil(seconds));
+        },
+      },
+    });
+    checkAuthError(result.error);
+    setMessage(en ? "If this address can receive a verification link, check your inbox and spam folder." : "Hvis adressen kan motta en bekreftelseslenke, sjekk innboksen og søppelposten.");
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!enabled || pending) return;
@@ -121,10 +146,11 @@ export function AuthScreen({
           fetchOptions: { headers: { "x-vn-locale": locale } },
         });
         checkAuthError(result.error);
+        setVerificationAddress(address);
         setMessage(
           en
-            ? "Account created. Email verification is required before sign-in; request a new link if it does not arrive."
-            : "Kontoen er opprettet. E-post må bekreftes før innlogging; be om en ny lenke hvis den ikke kommer.",
+            ? "Check your inbox and spam folder. Open the verification email to finish signing up."
+            : "Sjekk innboksen og søppelposten. Åpne bekreftelsesmeldingen for å fullføre registreringen.",
         );
       } else if (mode === "login") {
         const result = await authClient.signIn.email({
@@ -143,8 +169,8 @@ export function AuthScreen({
         checkAuthError(result.error);
         setMessage(
           en
-            ? "Request received. If the account exists and delivery succeeds, check your inbox for a recovery link."
-            : "Forespørselen er mottatt. Hvis kontoen finnes og e-posten leveres, sjekk innboksen for lenken.",
+            ? "If an account uses this address, check your inbox and spam folder for a reset link. Check the address above to request another link."
+            : "Hvis adressen er knyttet til en konto, sjekk innboksen og søppelposten. Kontroller adressen ovenfor for å be om en ny lenke.",
         );
       } else if (mode === "reset-password") {
         const token = query.get("token");
@@ -165,17 +191,7 @@ export function AuthScreen({
             : "Passordet er oppdatert. Logg inn på nytt.",
         );
       } else if (mode === "verify-email") {
-        const result = await authClient.sendVerificationEmail({
-          email: address,
-          callbackURL: href("/login?verified=1"),
-          fetchOptions: { headers: { "x-vn-locale": locale } },
-        });
-        checkAuthError(result.error);
-        setMessage(
-          en
-            ? "Request received. Check your inbox for a new link; contact support if it does not arrive."
-            : "Forespørselen er mottatt. Sjekk innboksen for en ny lenke; kontakt brukerstøtte hvis den ikke kommer.",
-        );
+        await sendVerification(address);
       } else if (mode === "onboarding") {
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
         const skipNaming = submitter instanceof HTMLButtonElement && submitter.value === "skip";
@@ -265,7 +281,37 @@ export function AuthScreen({
               : "Innloggingen ble ikke fullført. Prøv igjen eller logg inn med e-post."}
           </p>
         )}
-        <form onSubmit={submit} className="auth-form">
+        {(mode === "login" || mode === "signup") && !verificationAddress && enabled && providers.map((provider) => (
+          <button
+            key={provider}
+            type="button"
+            className="button auth-provider-action"
+            disabled={pending}
+            onClick={async () => {
+              setPending(true);
+              setError("");
+              setNeedsCanonicalOrigin(false);
+              try {
+                const result = await authClient.signIn.social({
+                  provider, callbackURL: workspaceEntry, errorCallbackURL: href("/login?oauth=incomplete"),
+                });
+                checkAuthError(result.error);
+              } catch (failure) {
+                setError(failure instanceof Error && failure.message
+                  ? failure.message
+                  : en ? "Sign-in could not be started. Please try again." : "Innloggingen kunne ikke startes. Prøv igjen.");
+              } finally {
+                setPending(false);
+              }
+            }}
+          >
+            {en ? "Continue with " : "Fortsett med "}{providerNames[provider]}
+          </button>
+        ))}
+        {(mode === "login" || mode === "signup") && enabled && providers.length > 0 && !verificationAddress && (
+          <p className="auth-method-divider">{en ? "or continue with email" : "eller fortsett med e-post"}</p>
+        )}
+        <form hidden={Boolean(verificationAddress)} onSubmit={submit} className="auth-form">
           {(mode === "signup" || mode === "onboarding") && (
             <label>
               {mode === "onboarding"
@@ -306,7 +352,9 @@ export function AuthScreen({
               {en ? "Password" : "Passord"}
               <input
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
+                aria-describedby={mode === "login" ? undefined : "password-length"}
+                maxLength={mode === "login" ? undefined : 128}
                 autoComplete={
                   mode === "login" ? "current-password" : "new-password"
                 }
@@ -316,10 +364,16 @@ export function AuthScreen({
               />
             </label>
           )}
+          {["login", "signup", "reset-password"].includes(mode) && <div className="auth-password-tools">
+            {mode !== "login" && <small id="password-length">{en ? "Use 12–128 characters." : "Bruk 12–128 tegn."}</small>}
+            <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(shown => !shown)}>
+              {showPassword ? (en ? "Hide password" : "Skjul passord") : (en ? "Show password" : "Vis passord")}
+            </button>
+          </div>}
           <button
             className="button primary"
             type="submit"
-            disabled={!enabled || pending || (mode === "reset-password" && (!query.get("token") || query.has("error")))}
+            disabled={!enabled || pending || (mode === "verify-email" && retryAfter > 0) || (mode === "reset-password" && (!query.get("token") || query.has("error")))}
           >
             {pending ? (en ? "Please wait…" : "Vennligst vent…") : titles[mode]}
           </button>
@@ -330,6 +384,19 @@ export function AuthScreen({
           )}
         </form>
         {message && <p role="status">{message}</p>}
+        {verificationAddress && <div className="auth-verification-actions">
+          <p>{verificationAddress}</p>
+          <button className="button primary" disabled={pending || retryAfter > 0} onClick={async () => {
+            setPending(true); setError("");
+            try { await sendVerification(verificationAddress); }
+            catch (err) { setError(err instanceof Error ? err.message : (en ? "Try again." : "Prøv igjen.")); }
+            finally { setPending(false); }
+          }}>{en ? "Resend verification email" : "Send bekreftelsen på nytt"}</button>
+          <button className="button" disabled={pending} onClick={() => {setVerificationAddress(""); setMessage(""); setError("");}}>
+            {en ? "Use another address" : "Bruk en annen adresse"}
+          </button>
+        </div>}
+        {retryAfter > 0 && <p>{en ? "Try again in" : "Prøv igjen om"} {retryAfter} s</p>}
         {error && <p role="alert">{error}</p>}
         {needsCanonicalOrigin && (
           <p><a href={productionAccountOrigin + href(mode === "forgot-password" ? "/forgot-password" : "/login")}>
@@ -368,33 +435,6 @@ export function AuthScreen({
             </Link>
           </p>
         )}
-        {(mode === "login" || mode === "signup") && enabled && providers.map((provider) => (
-          <button
-            key={provider}
-            type="button"
-            className="button"
-            disabled={pending}
-            onClick={async () => {
-              setPending(true);
-              setError("");
-              setNeedsCanonicalOrigin(false);
-              try {
-                const result = await authClient.signIn.social({
-                  provider, callbackURL: workspaceEntry, errorCallbackURL: href("/login?oauth=incomplete"),
-                });
-                checkAuthError(result.error);
-              } catch (failure) {
-                setError(failure instanceof Error && failure.message
-                  ? failure.message
-                  : en ? "Sign-in could not be started. Please try again." : "Innloggingen kunne ikke startes. Prøv igjen.");
-              } finally {
-                setPending(false);
-              }
-            }}
-          >
-            {en ? "Continue with " : "Fortsett med "}{providerNames[provider]}
-          </button>
-        ))}
         <p className="small">
           {en
             ? "Account email is used for verification and recovery. Your media stays private until you explicitly approve each publication."

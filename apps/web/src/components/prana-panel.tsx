@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { Locale } from "@/lib/i18n";
@@ -92,8 +93,10 @@ export function PranaPanel({ locale, enabled, filmId }: { locale: Locale; enable
                   value={topic}
                   onChange={setTopic}
                 />
-                <h2>{t(...guide.title)}</h2>
-                <p>{t(...guide.body)}</p>
+                <article className="prana-guide-card" key={guide.id}>
+                  {tab === 1 && <Image src={"/reference/" + guide.image + ".webp"} alt="" width={480} height={180} unoptimized />}
+                  <div><h2>{t(...guide.title)}</h2><p>{t(...guide.body)}</p></div>
+                </article>
                 <Link className="prana-text-link" href="/app/knowledge">
                   {t("Se alle guider", "Browse guides")}{" "}
                   <span aria-hidden="true">↗</span>

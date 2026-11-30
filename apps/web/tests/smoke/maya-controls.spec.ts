@@ -16,7 +16,9 @@ for (const width of [390, 768, 1280, 1440]) {
   test(`Maya room controls remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/app/tools/room-reimagination");
+    await page.locator(".studio-engine > summary").click();
     await expect(page.getByRole("radio", { name:"Prajñā Lite v1.0" })).toBeVisible();
+    await page.getByText("Avanserte innstillinger", { exact:true }).click();
     const style = page.getByRole("group", { name: "Bildestil" });
     await expect(style.getByRole("radio")).toHaveCount(9);
     await expect(style.getByRole("radio", { name: "Ren 3D" })).toBeEnabled();
@@ -34,7 +36,7 @@ for (const [width, locale, theme] of [[390, "nb-NO", "light"], [768, "en", "dark
     await page.setViewportSize({ width, height: 900 });
     await context.addCookies([{ name: "vn-locale", value: locale, url: "http://127.0.0.1:3100" }, { name: "vn-theme", value: theme, url: "http://127.0.0.1:3100" }]);
     await page.goto("/app/tools/room-reimagination");
-    const advanced = page.getByText(locale === "en" ? "More options" : "Flere valg", { exact: true });
+    const advanced = page.getByText(locale === "en" ? "Advanced settings" : "Avanserte innstillinger", { exact: true });
     await advanced.click();
     await expect(page.getByText(locale === "en" ? "Using tool defaults" : "Bruker standardvalg")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);

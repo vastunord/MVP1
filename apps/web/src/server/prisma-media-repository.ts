@@ -49,7 +49,9 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
       expiresAt,
     }) {
       await db.$transaction(async (tx) => {
-        const project = await tx.project.findFirst({
+        const permitted = projectId === null ? await tx.workspace.findFirst({
+          where: { id: actor.workspaceId, personalOwnerId: actor.userId }, select: { id: true },
+        }) : await tx.project.findFirst({
           where: {
             id: projectId,
             workspaceId: actor.workspaceId,
@@ -64,7 +66,7 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
           },
           select: { id: true },
         });
-        if (!project) throw new Error("Project access denied");
+        if (!permitted) throw new Error("Private workspace access denied");
         await tx.asset.create({
           data: {
             id,
@@ -104,6 +106,8 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
           where: { id, state: "VALIDATED" },
           data: { state: "DELETED" },
         });
+        await tx.user.updateMany({ where: { profilePhotoId: id }, data: { profilePhotoId: null } });
+        await tx.user.updateMany({ where: { profileCoverId: id }, data: { profileCoverId: null } });
         await withdrawDeletedAsset(tx, id);
       });
     },

@@ -9,10 +9,11 @@ export function HomePhotoHero({locale, uploadsEnabled}: {locale:Locale; uploadsE
   return <section className="photo-hero" aria-labelledby="home-title">
     <picture className="hero-room">
       <source media="(max-width: 650px)" srcSet="/media/signature/living-room-900.webp"/>
-      <Image unoptimized priority src="/media/signature/living-room-2048.webp" width={2048} height={1157} alt=""/>
+      <Image unoptimized fetchPriority="high" loading="eager" src="/media/signature/living-room-2048.webp" width={2048} height={1157} alt=""/>
     </picture>
     <div className="photo-hero-copy">
       <h1 id="home-title">{en ? "See what’s possible." : "Se hva som er mulig."}</h1>
+      <p>{en ? "Turn a room photo into an AI design you can compare with the original." : "Gjør et romfoto om til et KI-forslag du kan sammenligne med originalen."}</p>
       <div className="photo-hero-actions"><Action href="/app/">{en ? "Open Studio" : "Åpne Studio"}</Action></div>
     </div>
     <div className="hero-foot">

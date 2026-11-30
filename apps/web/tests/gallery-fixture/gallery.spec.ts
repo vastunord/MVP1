@@ -2,6 +2,26 @@ import { expect, test } from "@playwright/test";
 
 // Synthetic browser responses exercise gallery UI only, not API authorization.
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+test("different source and output proportions show two undistorted images", async ({ page }) => {
+  let loadImages!: () => void;
+  const imagesReady = new Promise<void>(resolve => { loadImages = resolve; });
+  await page.route("**/api/projects", route => route.fulfill({json: [{id:"project", name:"Room"}]}));
+  await page.route("**/api/studio/renders?**", route => route.fulfill({json: [{id:"job",state:"SUCCEEDED",sourceAssetId:"source",outputAssetId:"output",toolId:"room-reimagination",media:"image"}]}));
+  await page.route("**/api/assets/*/download", async route => {
+    await imagesReady;
+    const width = route.request().url().includes("/source/") ? 80 : 160;
+    return route.fulfill({contentType:"image/svg+xml",body:`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="80"><rect width="100%" height="100%" fill="gray"/></svg>`});
+  });
+  await page.goto("/");
+  await page.getByRole("button",{name:/View result/}).click();
+  const stage = page.locator(".vn-private-comparison");
+  const initial = await stage.boundingBox();
+  loadImages();
+  await expect(page.getByRole("img",{name:"Original image"})).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await expect(page.getByText(/different proportions/i)).toBeVisible();
+  expect(Math.abs((await stage.boundingBox())!.height - initial!.height)).toBeLessThanOrEqual(1);
+});
 test("gallery distinguishes sign-in, first workspace, loading and error recovery", async ({ page }) => {
   let current = 401;
   let release!: () => void;
@@ -56,6 +76,7 @@ for (const missing of ["source", "output"] as const) {
       await expect(page.getByRole("link", { name: "Download result" })).toBeVisible();
     } else {
       await expect(page.locator(".vn-private-renders").getByRole("alert")).toContainText("saved result could not be loaded");
+      await expect(page.getByRole("img", {name:"Original image"})).toBeVisible();
       await expect(page.getByRole("slider")).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Download result" })).toHaveCount(0);
     }
@@ -71,6 +92,23 @@ test("a result without a recorded original explains why comparison is absent", a
   await expect(page.getByRole("status")).toContainText("No original image is recorded");
   await expect(page.getByRole("slider")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Download result" })).toBeVisible();
+});
+
+test("a failed job reports the recorded unit outcome for its funding source", async ({ page }) => {
+  const jobs = [
+    { id: "held-test", source: "ACCEPTANCE", settlement: "UNCERTAIN" },
+    { id: "paid-unit", source: "PAID", settlement: null },
+  ];
+  await page.route("**/api/studio/renders?**", route => route.fulfill({json: jobs.map(job => ({
+    id: job.id, state: "FAILED", toolId: "room-reimagination", media: "image", waitingForSubmission: false,
+  }))}));
+  await page.route("**/api/account/usage?**", route => route.fulfill({json: {rows: jobs.map(job => ({...job, jobId:job.id, state:"FAILED"}))}}));
+  await page.goto("/poll");
+  await page.getByText("Project renders", {exact:true}).click();
+  await page.getByRole("button", {name:/held-tes/}).click();
+  await expect(page.getByText(/Test allowance · 1 held/)).toBeVisible();
+  await page.getByRole("button", {name:/paid-uni/}).click();
+  await expect(page.getByText(/Purchased allowance · 1 released/)).toBeVisible();
 });
 
 test("a failed status check retries the same job without another submission", async ({ page }) => {
@@ -222,7 +260,7 @@ test("unconfirmed submissions remain explicit and are not sent automatically", a
   });
   await page.clock.install();
   await page.goto("/poll");
-  await expect(page.getByText("To revisit or check an existing job", { exact: false })).toBeVisible();
+  await expect(page.getByText("Project renders", {exact:true})).toBeVisible();
   await page.getByText("Project renders", { exact: true }).click();
   await page.getByRole("button", { name: /Queued · uncertai/ }).click();
   await expect(page.getByText("Submission is not confirmed", { exact: false })).toBeVisible();

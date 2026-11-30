@@ -272,3 +272,24 @@
     gap: 0.25rem;
   }
 }
+
+.vg-theme-select { max-width: 6.3rem; min-height: 2.5rem; padding: .3rem .15rem; background: var(--surface); color: var(--text); font: inherit; border: 0; border-radius: .45rem; }
+
+/* At high zoom a two-row mobile bar must leave room to read the page. */
+@media (max-height: 520px) {
+  html body .vg-header { position: relative; inset-block-start: auto; }
+}
+@media (max-width: 44rem) and (max-height: 24rem) {
+  :root { --vg-height: 4.25rem; scroll-padding-block-start: .5rem; }
+  .vg-header .vg-bar { min-height: 0; row-gap: 0; padding-block: .125rem; }
+  .vg-header .vg-bar :is(a, button, select) { min-height: 2rem; }
+  .vg-header .vg-prana img { width: 1.5rem; height: 1.5rem; }
+  .vg-header .vg-segment button[aria-pressed="true"]::after { bottom: 2px; }
+  .vg-header .vg-panel:not([hidden]) {
+    position: static;
+    grid-column: 1 / -1;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+}

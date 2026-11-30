@@ -119,7 +119,7 @@ test("auth safe region adapts to consent changes and viewport rotation", async (
   await expect.poll(clear).toBe(true);
   await page.locator(".vn-prana-dock").evaluate((node) => { (node as HTMLElement).style.removeProperty("min-height"); });
   await expect.poll(clear).toBe(true);
-  await page.locator(".notice").evaluate((node) => { (node as HTMLElement).style.paddingBottom = "50px"; });
+  await page.locator(".vg-header").evaluate((node) => { (node as HTMLElement).style.paddingBottom = "50px"; });
   await expect.poll(clear).toBe(true);
   await page.setViewportSize({ width: 900, height: 390 });
   await expect(main).toHaveCSS("overflow-y", "visible");

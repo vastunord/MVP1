@@ -36,37 +36,39 @@ export function Library({ locale }: { locale: Locale }) {
   );
   return (
     <div className="studio-library">
-      <div className="section-heading">
-        <h1>{t.library}</h1>
-        <p>
-          {locale === "en"
-            ? "Choose the change you want to explore, starting with a photograph of your space."
-            : "Ta utgangspunkt i et bilde av rommet eller uterommet ditt. Velg endringen du vil utforske."}
-        </p>
-      </div>
-      <div className="library-toolbar">
-        <label className="tool-search">
-          <span aria-hidden="true" className="search-mark" />
-          <input
-            type="search"
-            aria-label={t.search}
-            placeholder={locale === "en" ? "Search workflows" : "Søk etter arbeidsflyter"}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <div className="filters" role="group" aria-label={t.tools}>
-          {["all", ...categories].map((c) => (
-            <button
-              key={c}
-              aria-pressed={category === c}
-              onClick={() => setCategory(c)}
-            >
-              {t[c as keyof typeof t]}
-            </button>
-          ))}
+      <section className="library-discovery" aria-labelledby="studio-library-title">
+        <div className="section-heading">
+          <h1 id="studio-library-title">{t.library}</h1>
+          <p>
+            {locale === "en"
+              ? "Choose the change you want to explore, starting with a photograph of your space."
+              : "Ta utgangspunkt i et bilde av rommet eller uterommet ditt. Velg endringen du vil utforske."}
+          </p>
         </div>
-      </div>
+        <div className="library-toolbar">
+          <label className="tool-search">
+            <span aria-hidden="true" className="search-mark" />
+            <input
+              type="search"
+              aria-label={t.search}
+              placeholder={locale === "en" ? "Search workflows" : "Søk etter arbeidsflyter"}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <div className="filters" role="group" aria-label={t.tools}>
+            {["all", ...categories].map((c) => (
+              <button
+                key={c}
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
+              >
+                {t[c as keyof typeof t]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
       <h2 className="studio-tool-count" role="status">
         {category === "all"
           ? locale === "en"

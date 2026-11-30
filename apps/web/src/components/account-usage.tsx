@@ -7,6 +7,7 @@ import type {
   usageHistory,
 } from "@/server/personal-account";
 import { AllowanceSummary, resultHref, stateLabel } from "./personal-workspace";
+import { usageOutcome } from "@/lib/usage-outcome";
 
 type Usage = Awaited<ReturnType<typeof usageHistory>> & {
   allowance: Awaited<ReturnType<typeof personalAllowance>>;
@@ -131,13 +132,8 @@ export function AccountUsage({ locale,revision }: { locale: Locale;revision:numb
               </p>
             )}
             {data.rows.map((r) => {
-              const test = r.source === "ACCEPTANCE",
-                held = test
-                  ? ["RESERVED", "UNCERTAIN"].includes(r.settlement ?? "")
-                  : ["RUNNING", "QUEUED"].includes(r.state),
-                used = test
-                  ? ["SETTLED", "REFUNDED"].includes(r.settlement ?? "")
-                  : r.state === "SUCCEEDED";
+              const test = r.source === "ACCEPTANCE";
+              const outcome = usageOutcome(r);
               return (
                 <div className="ac-row" key={r.jobId}>
                   <div>
@@ -152,11 +148,11 @@ export function AccountUsage({ locale,revision }: { locale: Locale;revision:numb
                     </small>
                   </div>
                   <div>
-                    {used
+                    {outcome === "used"
                       ? "−1"
-                      : held
+                      : outcome === "held"
                         ? t("1 reservert", "1 held")
-                        : t("0 · frigitt", "0 · released")}
+                        : outcome === "released" ? t("0 · frigitt", "0 · released") : t("Avventer avklaring", "Awaiting confirmation")}
                     <small>
                       {stateLabel(r.state, en)}
                       {r.settlement === "REFUNDED"

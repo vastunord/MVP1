@@ -16,6 +16,15 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
           "Here is how Vastu Nord handles information when you use this website.",
         )}
       </p>
+      <section className="privacy-summary">
+        <h2>{t("Dette skjer med bildet ditt", "What happens to your photo")}</h2>
+        <ul>
+          <li>{t("Når du lagrer et bilde, tilhører det ditt private prosjekt.", "When you save a photo, it belongs to your private project.")}</li>
+          <li>{t("Når du godkjenner behandling og starter en generering, sendes det valgte bildet, referansene og beskrivelsen til MNML.", "When you consent and start a render, MNML receives the selected photo, references and brief.")}</li>
+          <li>{t("Det lagrede resultatet er privat. Publisering krever et eget valg fra deg.", "Your saved result is private. Publication requires a separate choice from you.")}</li>
+        </ul>
+        <a href="mailto:contact@vastu.no">{t("Still et personvernspørsmål", "Ask a privacy question")}</a>
+      </section>
       <section>
         <h2>{t("Valg på enheten din", "Choices on your device")}</h2>
         <p>

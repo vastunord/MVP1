@@ -64,11 +64,13 @@ export function Directory({
     ...destinations.map((d) => ({
       label: translated(d.title, locale),
       href: d.href,
+      icon: d.icon,
       caption: translated(d.description, locale),
     })),
     ...tools.map((tool) => ({
       label: tool.name,
       href: tool.route,
+      icon: "tools" as const,
       caption: en ? "Workflow" : "Arbeidsflyt",
     })),
   ].filter((d) =>
@@ -91,12 +93,13 @@ export function Directory({
         />
       </label>
       <p className="vn-muted" role="status">
-        {entries.length} {en ? "matches" : "treff"}
+        {entries.length} {en ? (entries.length === 1 ? "match" : "matches") : "treff"}
       </p>
       <div className="vn-search-results">
         {personal&&<OwnedSearch en={en} query={query} onChoose={onChoose}/>}
         {entries.map((d) => (
-          <Link key={d.href} href={d.href} onClick={onChoose}>
+          <Link key={d.href} href={d.href} onClick={onChoose} className="vn-directory-entry">
+            <WorkspaceIcon name={d.icon}/>
             <span>{d.label}</span>
             <small>{d.caption} <span aria-hidden="true">↗</span></small>
           </Link>

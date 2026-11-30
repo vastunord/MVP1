@@ -153,6 +153,9 @@ export function Editor({
   renderEnabled,
   submissionEnabled,
   fundingSource,
+  loginUrl,
+  availableUnits,
+  submissionGate,
   improveEnabled,
   sample,
   userId,
@@ -163,6 +166,9 @@ export function Editor({
   renderEnabled: boolean;
   submissionEnabled: boolean;
   fundingSource?:"retail"|"acceptance";
+  loginUrl?: string;
+  availableUnits?: number;
+  submissionGate?: import("@/lib/studio-render").SubmissionGate;
   improveEnabled: boolean;
   sample?: StudioSample;
   userId?: string;
@@ -192,6 +198,22 @@ export function Editor({
   const [uploadState, setUploadState] = useState<SourceUploadState>("idle");
   const [draftNotice, setDraftNotice] = useState(false);
   const [draftRecovered, setDraftRecovered] = useState(false);
+  const workbench = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = workbench.current;
+    if (!panel) return;
+    // The signed-in account bar, translated navigation and restored-draft notice
+    // change how much of the first screen remains for the editor.
+    function measure() {
+      const top = panel!.getBoundingClientRect().top + window.scrollY;
+      panel!.style.setProperty("--studio-top", Math.ceil(Math.max(0, top)) + "px");
+    }
+    const observer = new ResizeObserver(measure);
+    for (const el of document.querySelectorAll(".vg-header,.vn-workspace-bar,.ac-nav,.editor-topbar")) observer.observe(el);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [draftNotice, draftRecovered]);
   const interactive = useSyncExternalStore(subscribeHydration, hydrated, serverSnapshot);
   const english = locale === "en";
   const draftKey = userId ? mayaDraftKey(userId, selection.projectId, tool.id) : "";
@@ -296,20 +318,16 @@ export function Editor({
         <Link href="/app/"><span aria-hidden="true">← </span>{english ? "All workflows" : "Alle arbeidsflyter"}</Link>
         <button type="button" className="room-reset editor-reset" aria-describedby="editor-reset-help" onClick={() => setValues(Object.fromEntries(tool.controls.filter((c) => c.defaultValue !== undefined).map((c) => [c.id, c.defaultValue!])))}>{english ? "Reset tool defaults" : "Tilbakestill verktøyvalg"}</button>
       </div>
-      {!submissionEnabled && <p role="status" className="inspector-help editor-availability">{userId
-        ? <>{english?"Rendering is unavailable for this account.":"Rendring er utilgjengelig for denne kontoen."} <Link href="/app/credits">{english?"Check allowance and holds":"Se kvote og reservasjoner"}</Link></>
-        : english?"Explore a sample or sign in to check your rendering allowance.":"Utforsk et eksempel eller logg inn for å se din kvote."}</p>}
-      <div className="studio-workbench">
+      <div className="studio-workbench" ref={workbench}>
         <div className="inspector">
           {room && (
             <nav
               className="room-section-links"
               aria-label={english ? "Room controls" : "Romvalg"}
             >
-              <a href="#room-settings">Design</a>
-              <a href="#source-image">
-                {english ? "Image & brief" : "Bilde og beskrivelse"}
-              </a>
+              <a href="#source-image">{english ? "Photo" : "Bilde"}</a>
+              <a href="#desired-result">{english ? "Desired result" : "Ønsket resultat"}</a>
+              <a href="#review-render">{english ? "Review" : "Se over"}</a>
             </nav>
           )}
           <div
@@ -367,7 +385,7 @@ export function Editor({
                   </div>
                 )}
                 <div className={uploadsEnabled ? "" : "source-unavailable"}>
-                  {!uploadsEnabled && (
+                  {loginUrl ? <Link className="button" href={loginUrl}>{english ? "Sign in to upload your photo" : "Logg inn for å laste opp bildet ditt"}</Link> : !uploadsEnabled && (
                     <>
                       <span className="upload-glyph" aria-hidden="true">
                         ↑
@@ -375,7 +393,7 @@ export function Editor({
                       <strong>{t.upload}</strong>
                     </>
                   )}
-                  <PrivateUpload
+                  {!loginUrl && <PrivateUpload
                     locale={locale}
                     enabled={uploadsEnabled}
                     onPreview={(url) => {
@@ -391,9 +409,9 @@ export function Editor({
                       Boolean(tool.reference) &&
                       !["video", "concept"].includes(workflow)
                     }
-                  />
+                  />}
                 </div>
-                {tool.reference &&
+                {!loginUrl && tool.reference &&
                   !uploadsEnabled &&
                   !["video", "concept"].includes(workflow) && (
                     <RoomReferences
@@ -405,7 +423,8 @@ export function Editor({
               </div>
             </details>
             {!imageOnly && (
-              <section className="inspector-group">
+              <section className="inspector-group" id="desired-result">
+                <h2>{english ? "Desired result" : "Ønsket resultat"}</h2>
                 <StudioPrompt
                   value={prompt}
                   change={setPrompt}
@@ -441,9 +460,10 @@ export function Editor({
                 </details>
               </section>
             )}
-            <details className="inspector-group studio-engine room-drawer" open>
+            {room && !video && workflow !== "upscale" && settings}
+            <details className="inspector-group studio-engine room-drawer">
               <summary>
-                {english ? "Render setup" : "Renderoppsett"}
+                Model{activePrajnaProfile(tool.id, engine, workflow) && " · Prajñā Lite v1.0"}
               </summary>
               <div>
                 {supportedWorkflows(tool.id, Boolean(tool.reference)).length > 1 && <label className="profile-operation">
@@ -485,11 +505,9 @@ export function Editor({
               </div>
             </details>
             {!video && !imageOnly && <p className="inspector-help">{english ? "Design choices are included as instructions to the image provider; exact changes are not guaranteed." : "Designvalgene sendes som instrukser til bildeleverandøren. Eksakte endringer kan ikke garanteres."}</p>}
-            {!video &&
+            {!room && !video &&
               workflow !== "upscale" &&
-              (room ? (
-                settings
-              ) : (
+              (
                 <details className="inspector-group room-drawer" open>
                   <summary>{t.controls}{changedSettings.length > 0 && ` (${changedSettings.length})`}</summary>
                   <div>
@@ -566,7 +584,7 @@ export function Editor({
                     )}
                   </div>
                 </details>
-              ))}
+              )}
             <p className="inspector-help" id="editor-reset-help">{english ? "Your description and image are kept." : "Beskrivelsen og bildet beholdes."}</p>
           </div>
           {!manual && <StudioRenderAction
@@ -582,6 +600,10 @@ export function Editor({
             uploadState={uploadState}
             onResult={setResult}
             fundingSource={fundingSource}
+            availableUnits={availableUnits}
+            submissionGate={submissionGate}
+            loginUrl={loginUrl}
+            onUsePhotoOnly={() => {setWorkflow("design"); setResult(null);}}
             values={workflow === "upscale" ? {} : enhance ? Object.fromEntries(Object.entries(values).filter(([id]) => configured.some(c => c.id === id))) : values}
             engine={engine}
             prompt={imageOnly ? "" : prompt}

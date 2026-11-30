@@ -1,7 +1,7 @@
 import { visualEvidence } from "./visual-evidence";
 import { expect, test } from "@playwright/test";
 import { tools } from "@vastunord/contracts/tools";
-import { toolExample } from "../../src/lib/tool-example";
+import { comparisonExamples, toolExample } from "../../src/lib/tool-example";
 import sharp from "sharp";
 
 test("public glass surfaces retain headings, keyboard focus and responsive width", async ({page}, info) => {
@@ -30,8 +30,10 @@ test("every available workflow example pairs its specific sources and unavailabl
   for (const [i,tool] of tools.entries()) {
     await page.setViewportSize({width:[390,768,1280,1440][i%4],height:900});
     await page.goto(tool.route);
-    const example=toolExample(tool.id,false);
-    const button=page.getByRole("button",{name:"Sammenlign eksempel",exact:true});
+    const preferred=toolExample(tool.id,false);
+    const example=preferred ?? comparisonExamples(tool.id,false)[0];
+    const button=page.getByRole("button",{name:preferred ? "Sammenlign eksempel" : "Se eksempelsamlingen",exact:true});
+    if (!preferred) await expect(page.getByRole("button",{name:"Sammenlign eksempel",exact:true})).toHaveCount(0);
     if (example) {
       await button.click();
       const stage=page.locator(".studio-canvas .transformation-reveal");

@@ -26,6 +26,11 @@ test("mobile reader scans the bilingual study and illustrative palette", async (
   await expect(main.locator(".study-palette li")).toHaveCount(3);
   await expect(main.getByText("This image is an illustration, not a measurement of light or colour in a real room.")).toBeVisible();
   await expect(main.locator(".study-related a")).toHaveCount(2);
+  const studio = main.getByRole("link", { name: "Open Studio" });
+  await expect(studio).toHaveAttribute("href", new RegExp("^/app/tools/[a-z-]+\\?sample=study-" + slug + "$"));
+  await studio.click();
+  await expect(page.locator(".sample-caption")).toContainText("Window glow over still water");
+  await page.goBack();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

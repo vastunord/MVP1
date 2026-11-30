@@ -87,6 +87,7 @@ export function OwnedSearch({
   onChoose?: () => void;
 }) {
   const term = query.trim();
+  const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<{
     term: string;
     items: { id: string; url: string; label: string }[] | null;
@@ -140,16 +141,17 @@ export function OwnedSearch({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [term, en]);
+  }, [term, en, retry]);
   if (term.length < 2 || term.length > 100) return null;
   return (
     <section>
       <h3>{en ? "Your work" : "Ditt arbeid"}</h3>
       {result?.term !== term ? (
-        <p role="status">…</p>
+        <p role="status">{en ? "Searching your projects and renders…" : "Søker i prosjektene og bildene dine…"}</p>
       ) : result.items === null ? (
         <p role="status">
-          {en ? "Private search unavailable." : "Privat søk utilgjengelig."}
+          {en ? "Could not search your work." : "Kunne ikke søke i arbeidet ditt."}{" "}
+          <button type="button" onClick={() => { setResult(undefined); setRetry(n => n + 1); }}>{en ? "Try again" : "Prøv igjen"}</button>
         </p>
       ) : result.items.length === 0 ? (
         <p>{en ? "No matching work." : "Ingen treff i arbeidet ditt."}</p>

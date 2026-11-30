@@ -265,7 +265,7 @@ function Knowledge({ t, locale, studyCards }: ViewProps & { locale: Locale; stud
       </div>
       <div className="xp-grid">
         {guidePage.map((g) => (
-          <details key={g.id} className="xp-guide">
+          <details key={g.id} id={"guide-" + g.id} className="xp-guide">
             <summary>
               <span className="xp-thumb">
                 <ReferencePhoto image={g.image} />

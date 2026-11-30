@@ -11,6 +11,7 @@ import type {
   personalWorkspace,
 } from "@/server/personal-account";
 import type { Prisma } from "@/generated/prisma/client";
+import { IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_MIB } from "@/lib/image-upload-policy";
 import type { AccountChanges } from "@/lib/account-preferences";
 
 type Identity = Prisma.UserGetPayload<{ select: typeof identityFields }>;
@@ -41,6 +42,10 @@ function ProfileImageChoice({
   date: (value: Date) => string;
 }) {
   const [selected, setSelected] = useState(user[field] ?? "");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState("");
+  const [fileError, setFileError] = useState("");
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const currentImage = user[field];
   const photo = field === "profilePhotoId";
   const available = assets.filter((asset) =>
@@ -56,7 +61,9 @@ function ProfileImageChoice({
         }
         aria-hidden="true"
       >
-        {selected ? (
+        {preview ? (
+          <Image unoptimized src={preview} width={240} height={160} alt="" />
+        ) : selected ? (
           <PrivateImage id={selected} alt="" />
         ) : photo ? (
           initials(user.name)
@@ -75,7 +82,7 @@ function ProfileImageChoice({
         <select
           name={field}
           value={selected}
-          onChange={(event) => setSelected(event.target.value)}
+          onChange={(event) => { setSelected(event.target.value); setPreview(""); setFileError(""); if (fileInput.current) fileInput.current.value = ""; }}
         >
           <option value="">
             {photo
@@ -104,6 +111,24 @@ function ProfileImageChoice({
             : "Velg et bilde lagret i ditt private arbeidsområde."}
         </small>
       </label>
+      <label>{photo ? (en ? "Upload profile photo" : "Last opp profilbilde") : (en ? "Upload cover image" : "Last opp forsidebilde")}
+        <input ref={fileInput} name={field + "File"} type="file" accept={IMAGE_TYPES.join(",")} onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          setFileError(""); setPreview("");
+          if (!file) return;
+          if (!IMAGE_TYPES.some(type => type === file.type) || !file.size || file.size > MAX_IMAGE_BYTES) {
+            setFileError(en ? "Choose a JPEG, PNG or WebP under the size limit." : "Velg JPEG, PNG eller WebP innenfor størrelsesgrensen.");
+            event.currentTarget.value = "";
+            return;
+          }
+          setPreview(URL.createObjectURL(file));
+        }} />
+        <small>JPEG · PNG · WebP · {MAX_IMAGE_MIB} MiB</small>
+      </label>
+      {(selected || preview) && <button type="button" onClick={() => { setSelected(""); setPreview(""); setFileError(""); if (fileInput.current) fileInput.current.value = ""; }}>
+        {en ? "Remove image" : "Fjern bildet"}
+      </button>}
+      {fileError && <p role="alert">{fileError}</p>}
     </div>
   );
 }
@@ -130,18 +155,45 @@ function ProfileDetailsEditor({
   useEffect(() => {
     input.current?.focus();
   }, []);
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const uploadCache = useRef(new WeakMap<File, string>());
+  const uploadLock = useRef(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploadLock.current || saving) return;
     const data = new FormData(event.currentTarget);
-    void onSave(
-      {
-        name: String(data.get("name") ?? ""),
-        bio,
-        profilePhotoId: String(data.get("profilePhotoId") ?? ""),
-        profileCoverId: String(data.get("profileCoverId") ?? ""),
-      },
-      "details",
-    );
+    uploadLock.current = true;
+    setUploading(true);
+    setUploadError("");
+    try {
+      for (const field of ["profilePhotoId", "profileCoverId"]) {
+        const file = data.get(field + "File");
+        if (!(file instanceof File) || !file.size) continue;
+        let id = uploadCache.current.get(file);
+        if (!id) {
+          const response = await fetch("/api/account/profile-image", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+          if (!response.ok) throw Error();
+          const result = await response.json();
+          if (typeof result.assetId !== "string" || !result.assetId) throw Error();
+          const uploadedId: string = result.assetId;
+          uploadCache.current.set(file, uploadedId);
+          id = uploadedId;
+        }
+        data.set(field, id);
+      }
+      await onSave(
+        {
+          name: String(data.get("name") ?? ""),
+          bio,
+          profilePhotoId: String(data.get("profilePhotoId") ?? ""),
+          profileCoverId: String(data.get("profileCoverId") ?? ""),
+        },
+        "details",
+      );
+    } catch {
+      setUploadError(en ? "Could not save the private image. Check the image and try again." : "Kunne ikke lagre det private bildet. Kontroller bildet og prøv igjen.");
+    } finally { uploadLock.current = false; setUploading(false); }
   }
   return (
     <form
@@ -151,7 +203,7 @@ function ProfileDetailsEditor({
         en ? "Edit personal information" : "Rediger personopplysninger"
       }
     >
-      <fieldset disabled={saving}>
+      <fieldset disabled={saving || uploading}>
         <label>
           {en ? "Name" : "Navn"}
           <input
@@ -195,16 +247,7 @@ function ProfileDetailsEditor({
             />
           ))}
         </div>
-        <p className="ac-help">
-          {en
-            ? "Need another image? Save it in Studio, then return here to choose it."
-            : "Trenger du et annet bilde? Lagre det i Studio, og kom tilbake hit for å velge det."}{" "}
-          <Link href="/app/tools/room-reimagination#source-image">
-            {en
-              ? "Open image upload in Studio"
-              : "Åpne bildeopplasting i Studio"}
-          </Link>
-        </p>
+        {uploadError && <p role="alert">{uploadError}</p>}
         <div className="ac-form-actions">
           <button className="button ac-primary" type="submit">
             {saving

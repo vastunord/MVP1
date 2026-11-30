@@ -6,7 +6,6 @@ param(
     [switch] $ApplyReviewedMigrations,
     [switch] $InspectProductionSchema,
     [switch] $EnrollVerifiedTester,
-    [switch] $VerifyRuntime,
     [switch] $VerifyProviders,
     [switch] $CheckPranaReplies,
     [switch] $CheckDeployedRenderScheduler,
@@ -70,7 +69,6 @@ if ($EnrollVerifiedTester) { $arguments += @('--build-env','VN_NEON_OPERATOR=enr
 # Mask the admin binding in serving Functions. Only the explicitly opted-in
 # hosted build can consume the existing project secret to run reviewed DDL.
 $arguments += @('--env','NeonCodexAdmin=')
-if ($VerifyRuntime) { $arguments += @('--env','VN_VERIFY_RELEASE=1') }
 if ($VerifyProviders) { $arguments += @('--build-env','VN_PROBE_RELEASE_PROVIDERS=1') }
 if ($CheckPranaReplies) { $arguments += @('--build-env','VN_CHECK_PRANA_REPLIES=1') }
 & (Join-Path $PSScriptRoot 'vercel-vastunord.ps1') -CliArguments $arguments

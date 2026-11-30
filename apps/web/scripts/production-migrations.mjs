@@ -86,6 +86,19 @@ try {
           AND s."expiresAt">NOW()) AS acceptance_has_active_session,
         (SELECT count(*)::int FROM "User" WHERE email='contact@vastu.no' AND "emailVerified" AND "deletionRequestedAt" IS NULL) AS verified_engineering_tester`);
       console.log("Production catalogue and engineering ledger:", inventory);
+      // Read-only evidence for the existing campaign. Never log private media,
+      // customer details, prompts, project identifiers or session credentials.
+      const { rows: usage } = await client.query(`SELECT a.state,
+        a."settledMicrousd" AS settled_micro_usd, j.state AS job_state,
+        j."chargedUsd" AS charged_usd, j."refundedUsd" AS refunded_usd,
+        CASE WHEN j."providerJobId" ~ '^[0-9]{1,20}$' THEN j."providerJobId" END AS provider_reference,
+        j."sourceAssetId" IS NOT NULL AS has_source, j."outputAssetId" IS NOT NULL AS has_output
+        FROM "TestRenderAttempt" a JOIN "RenderJob" j ON j.id=a.id
+        JOIN "Workspace" w ON w.id=j."workspaceId" AND w."personalOwnerId"=a."userId"
+        JOIN "User" u ON u.id=a."userId" AND u."emailVerified"
+        WHERE a."campaignId"=$1 AND u.email=$2 ORDER BY a."createdAt" LIMIT 5`,
+        ["mnml-674349-release-acceptance", "contact@vastu.no"]);
+      console.log("Controlled campaign settlement evidence:", usage);
     }
     if (mode === "--enroll-tester") {
       stage = "controlled enrollment";

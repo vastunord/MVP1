@@ -24,6 +24,7 @@ function status(row: RenderJob): RenderStatus {
   return {
     id: row.id,
     toolId: row.toolId,
+    createdAt: row.createdAt.toISOString(),
     state: row.state,
     sourceAssetId: row.sourceAssetId,
     outputAssetId: row.state === "SUCCEEDED" ? row.outputAssetId : null,
@@ -271,7 +272,19 @@ export async function projectJobs(
     orderBy: { createdAt: "desc" },
     take: 12,
   });
-  return rows.map(status);
+  const assetIds = rows.flatMap(row => [row.sourceAssetId, row.outputAssetId].filter((id): id is string => !!id));
+  if (!assetIds.length) return rows.map(status);
+  const assets = await db.asset.findMany({
+    where: { id: { in: assetIds }, workspaceId: actor.workspaceId, projectId, ownerId: actor.userId, state: "VALIDATED" },
+    select: { id: true, width: true, height: true },
+  });
+  const dimensions = new Map(assets.flatMap(asset => asset.width && asset.height
+    ? [[asset.id, { width: asset.width, height: asset.height }] as const] : []));
+  return rows.map(row => ({
+    ...status(row),
+    sourceSize: row.sourceAssetId ? dimensions.get(row.sourceAssetId) : undefined,
+    outputSize: row.outputAssetId ? dimensions.get(row.outputAssetId) : undefined,
+  }));
 }
 
 // An operator may refresh accounting for a known accepted job, including a

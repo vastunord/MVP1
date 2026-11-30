@@ -1,5 +1,79 @@
 import { expect, test } from "@playwright/test";
 
+test("anonymous, unavailable service and account allowance gates offer distinct next actions", async ({page}) => {
+  let writes = 0;
+  await page.route("**/api/**", route => {
+    if (route.request().method() === "POST") writes++;
+    return route.fulfill({json:[]});
+  });
+  for (const [gate, message] of [
+    ["anonymous", "Sign in to save and render your photo"], ["service", "Private rendering is temporarily unavailable"],
+    ["expired", "Your test allowance has expired"], ["held", "Units are held for existing jobs"], ["empty", "You have no available image units"],
+  ]) {
+    await page.goto("/app/tools/room-reimagination?gate=" + gate);
+    const help = page.locator("#action-help");
+    await expect(help).toContainText(message);
+    if (gate === "anonymous") await expect(help.getByRole("link")).toHaveAttribute("href", /login\?returnTo=/);
+    if (["expired","held","empty"].includes(gate)) await expect(help.getByRole("link")).toHaveAttribute("href", "/app/credits");
+    await expect(page.getByRole("button", {name:"Generate room"})).toBeDisabled();
+  }
+  expect(writes).toBe(0);
+});
+
+for (const [width, height] of [[1363,936], [1280,800], [360,800]]) {
+  test(`ready Studio action and unit quote are reachable at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({width,height});
+    await page.route("**/api/**", route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/projects") return route.fulfill({ json:[{id:"project",name:"Fixture project"}] });
+      if (path === "/api/projects/project/assets") return route.fulfill({ json:[{id:"source",mimeType:"image/png",createdAt:"2026-01-01"}] });
+      return route.fulfill({json:[]});
+    });
+    await page.goto("/app/tools/room-reimagination");
+    await page.getByRole("radio", {name:"Fixture project"}).check();
+    await page.getByRole("group", {name:"Saved images"}).getByRole("radio", {name:"Image 1"}).check();
+    await page.getByRole("checkbox", {name:/Send this photo/}).check();
+    await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+    if (width === 360) await page.getByRole("link", {name:"Review",exact:true}).click();
+    const generate = page.getByRole("button", {name:"Generate room"});
+    await expect(generate).toBeEnabled();
+    const geometry = await page.locator(".studio-editor, .studio-workbench, .studio-workbench .inspector, .inspector-scroll, .primary-action").evaluateAll(nodes => nodes.map(node => {
+      const box = node.getBoundingClientRect(), style = getComputedStyle(node);
+      return [node.className, Math.round(box.top), Math.round(box.height), style.display, style.maxHeight];
+    }));
+    for (const item of [generate, page.getByText("5 available · 4 after reservation")]) {
+      const bounds = await item.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y + bounds!.height, JSON.stringify(geometry)).toBeLessThanOrEqual(height);
+    }
+  });
+}
+
+test("a saved source can leave reference mode and become ready without making a render request", async ({ page }) => {
+  let posts = 0;
+  await page.route("**/api/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/projects") return route.fulfill({ json: [{id:"project-a", name:"My room"}] });
+    if (path === "/api/projects/project-a/assets") return route.fulfill({ json: [{id:"saved-source", mimeType:"image/png", createdAt:"2026-01-01"}] });
+    if (path.includes("/api/assets/")) return route.fulfill({contentType:"image/svg+xml", body:'<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3"/></svg>'});
+    if (route.request().method() === "POST") posts++;
+    return route.fulfill({ json: [] });
+  });
+  await page.goto("/editor");
+  await page.getByRole("radio", { name: "My room" }).check();
+  await page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" }).check();
+  await page.locator(".studio-engine summary").click();
+  await page.getByRole("checkbox", {name:"Guide the design with a reference"}).check();
+  await page.getByRole("checkbox", {name:/Send this photo/}).check();
+  const generate = page.getByRole("button", {name:"Generate room"});
+  await expect(generate).toBeDisabled();
+  await page.getByRole("button", {name:"Use my photo only"}).click();
+  await expect(generate).toBeEnabled();
+  await expect(page.getByRole("checkbox", {name:"Guide the design with a reference"})).not.toBeChecked();
+  expect(posts).toBe(0);
+});
+
 test("a device preview becomes a render source only after the private upload succeeds", async ({ page }) => {
   let uploads = 0;
   let submissions = 0;

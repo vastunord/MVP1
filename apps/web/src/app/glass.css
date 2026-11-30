@@ -4,7 +4,11 @@
   --glass-edge: color-mix(in srgb, var(--text) 21%, var(--surface));
   --glass-highlight: color-mix(in srgb, white 55%, transparent);
   --glass-shadow: 0 10px 28px -14px color-mix(in srgb, var(--navy) 38%, transparent);
-  --glass-radius: 16px;
+  --glass-radius: clamp(14px, 1.35vw, 24px);
+  --ambient-light: radial-gradient(ellipse at 8% 8%, color-mix(in srgb, var(--sage) 38%, transparent), transparent 48%), radial-gradient(ellipse at 98% 65%, color-mix(in srgb, var(--sand) 26%, transparent), transparent 54%);
+  --glass-panel: linear-gradient(126deg, color-mix(in srgb, var(--surface) 94%, transparent), color-mix(in srgb, var(--surface) 76%, transparent));
+  --glass-control: linear-gradient(125deg, color-mix(in srgb, var(--surface) 86%, transparent), color-mix(in srgb, var(--surface) 68%, transparent));
+  --glass-depth: inset 0 1px 0 var(--glass-highlight), inset 1px 0 0 color-mix(in srgb, white 16%, transparent), 0 18px 44px -32px var(--navy);
 }
 html[data-theme=dark] { --glass-highlight: #ffffff2b; }
 @media (prefers-color-scheme:dark) { html[data-theme=system] { --glass-highlight:#ffffff2b; } }
@@ -40,8 +44,8 @@ html body .profile-operation {display:flex;align-items:center;gap:.5rem;font-siz
 .reveal-photo .reveal-result {clip-path:inset(0 var(--unrevealed) 0 0);}
 .reveal-panes figcaption {font-size:.83rem;text-align:left;margin:.65rem 0 0;font-weight:500;color:inherit;}
 .reveal-playback {display:flex;align-items:center;gap:.85rem;margin:1rem 0 0 auto;max-width:24rem;}
-.reveal-playback button {color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:.35rem .8rem;min-height:40px;}
-.reveal-playback input {flex:1;min-width:0;accent-color:var(--orange);height:40px;}
+.reveal-playback button {color:inherit;background:transparent;border:1px solid currentColor;border-radius:999px;padding:.35rem .8rem;min-height:44px;}
+.reveal-playback input {flex:1;min-width:0;accent-color:var(--orange);height:44px;}
 @media(max-width:600px) {
   .reveal-panes {grid-template-columns:minmax(0,1fr);gap:.8rem;}
   .reveal-original {width:48%;}
@@ -49,7 +53,7 @@ html body .profile-operation {display:flex;align-items:center;gap:.5rem;font-siz
   html body .photo-hero {grid-template-columns:minmax(0,1fr);}
   html body :is(.inspector,.auth-panel) :is(input:not([type=radio]),textarea,select) {font-size:1rem;}
 }
-@media(prefers-reduced-motion:reduce) {.reveal-original {transform:none;filter:none;opacity:1;}.reveal-original .reveal-photo {filter:none;}.reveal-photo .reveal-result {clip-path:none;}}
+@media(prefers-reduced-motion:reduce) {.reveal-original {transform:none;filter:none;opacity:1;}.reveal-original .reveal-photo {filter:none;}}
 @media(prefers-reduced-transparency:reduce), (forced-colors:active) {
   :root {--glass-surface:var(--glass-solid);--glass-shadow:none;--glass-highlight:transparent;}
   body :is(.vg-header,.vn-cookie-notice,.vn-search-dialog,.vn-scene-dialog,dialog[open]) {backdrop-filter:none;}
@@ -68,6 +72,41 @@ html body :is(.mk-footer,.vn-cinema-ticket) {background:linear-gradient(125deg,c
 html body .studio-choice:has(input:disabled) {border-style:dashed;}
 html body .studio-library .tool-card-copy small {font-size:.75rem;margin-top:auto;color:var(--muted);}
 html body .studio-library .tool-card-copy > span {margin-top:.5rem;}
+
+/* Architectural light behind the navigation, reading surfaces and work area. */
+.mk-site, .vn-workspace, body:has(.auth-panel) {background: var(--ambient-light), var(--bg);}
+html body :is(.mk-site .mk-section:not(.dark):not(.sand), .vn-workspace .vn-main) {background-color: transparent;}
+html body :is(.ac-cover,.ac-card,.ac-plans,.auth-panel,.mp-read,.mp-plans article,.mp-article-body,.v8-faq details,.studio-library .tool-card,.vn-private-files,.home-process,.vn-scene-dialog) {
+  background: var(--glass-panel), var(--glass-surface); border:1px solid var(--glass-edge); border-radius:var(--glass-radius); box-shadow:var(--glass-depth);
+}
+html body :is(.vg-header,.vn-workspace-bar,.library-toolbar) {
+  background:var(--glass-control),var(--glass-surface); box-shadow:var(--glass-depth);
+}
+@supports (backdrop-filter:blur(1px)) {
+  html body :is(.vg-header,.vn-workspace-bar,.library-toolbar,.vn-side,.vn-scene-dialog,.auth-panel,.ac-cover) {backdrop-filter:blur(18px) saturate(120%);}
+  html body :is(.vg-header,.vn-workspace-bar,.library-toolbar) {background:var(--glass-control);}
+}
+.home-process {padding:clamp(1.25rem,4vw,3.75rem);}
+.home-process ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:clamp(1rem,4vw,3rem);padding:0;list-style:none;margin:2rem 0;}
+.home-process li {padding-top:1.1rem;border-top:2px solid var(--sage);}
+.home-process strong {font-size:1.15rem;}
+.photo-hero-copy > p {max-width:36ch;margin:1rem auto;color:white;text-wrap:balance;font-size:clamp(1rem,1.6vw,1.35rem);text-shadow:0 1px 5px #000;}
+.prana-starters {display:grid;gap:.45rem;}
+.resource-kinds {display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.5rem;}
+.resource-kinds button {min-height:44px;padding:.5rem 1rem;border:1px solid var(--glass-edge);border-radius:2rem;color:var(--text);background:var(--glass-panel);font:inherit;}
+.resource-kinds button[aria-pressed=true] {background:var(--navy);color:white;box-shadow:inset 0 -3px var(--orange);}
+.prana-starters button {text-align:start;min-height:44px;border:1px solid var(--glass-edge);border-radius:.7rem;background:var(--glass-panel);color:var(--text);padding:.55rem .85rem;}
+html body :is(.auth-panel,.vn-cookie-notice,.ac-card,.prana-reader) small {font-size:.875rem;line-height:1.5;}
+@media (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    .mk-site :is(.mk-split,.home-process,.mp-feature-row,.v8-story-cards) {animation:material-arrive linear both;animation-timeline:view();animation-range:entry 0% entry 82%;}
+    @keyframes material-arrive {from {transform:translateY(16px);} to {transform:none;}}
+  }
+}
+@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
+  :root {--glass-control:var(--surface);--glass-panel:var(--surface);--ambient-light:none;--glass-depth:none;}
+  html body :is(.vg-header,.vn-workspace-bar,.library-toolbar,.vn-side,.vn-scene-dialog,.auth-panel,.ac-cover) {backdrop-filter:none;}
+}
 html body .v8-story-cards > li {padding:.6rem;}
 @media (hover:hover) {
   html body :is(.tool-card,.studio-choice:has(input:enabled),.mk-action,.prana-action,.filters button):hover {box-shadow:inset 0 0 0 1px currentColor,var(--glass-shadow);}

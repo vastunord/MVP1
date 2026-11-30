@@ -18,6 +18,7 @@ test("studio opens on a single image with optional comparison and tool selection
   await page.getByRole("button", { name: "Enkeltbilde" }).click();
   await expect(comparison).toHaveCount(0);
   await expect(page.locator(".editor-topbar a")).toHaveAttribute("href", "/app");
+  await page.locator(".studio-engine > summary").click();
   await expect(page.getByRole("radio", { name:"Prajñā Lite v1.0" })).toBeChecked();
   await expect(page.getByRole("radio", { name:/Prajñā Core/ })).toBeDisabled();
   await page
@@ -71,7 +72,7 @@ test("room choice images, output media, keyboard input and collapsed groups work
       return element.naturalWidth;
     }),
   ).toBe(320);
-  await design.getByText("Flere valg", { exact: true }).click();
+  await design.getByText("Avanserte innstillinger", { exact: true }).click();
   await design.getByText("Kamera og lys", { exact: true }).click();
   await design.getByRole("radio", { name: "Nytt utsnitt" }).check();
   await expect(design.getByRole("group", { name: "Synsvinkel" })).toBeVisible();

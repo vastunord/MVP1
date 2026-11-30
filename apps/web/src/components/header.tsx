@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   messages,
   publicHref,
@@ -15,20 +15,14 @@ import "./header-v7.css";
 
 export type Theme = "light" | "dark" | "system";
 type HeaderLink = { href: string; label: string };
-const schemeQuery = "(prefers-color-scheme: dark)";
 const toolEntry = "/app/";
 
-function subscribeToScheme(notify: () => void) {
-  const query = window.matchMedia(schemeQuery);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-}
 
 function saveLocale(locale: Locale) {
   document.cookie = `vn-locale=${locale};path=/;max-age=31536000;samesite=lax`;
 }
 
-function applyTheme(theme: "light" | "dark") {
+function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   document.cookie = `vn-theme=${theme};path=/;max-age=31536000;samesite=lax`;
 }
@@ -38,28 +32,15 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
   const path = usePathname();
   const router = useRouter();
   const [selection, setSelection] = useState(theme);
-  const systemDark = useSyncExternalStore(
-    subscribeToScheme,
-    () => window.matchMedia(schemeQuery).matches,
-    () => false,
-  );
-  const effectiveTheme =
-    selection === "system" ? (systemDark ? "dark" : "light") : selection;
-  const themeAction =
-    effectiveTheme === "dark"
-      ? locale === "en"
-        ? "Switch to light theme"
-        : "Bytt til lyst tema"
-      : locale === "en"
-        ? "Switch to dark theme"
-        : "Bytt til mørkt tema";
+  const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState(false);
   async function persist(data:Record<string,string>){
     if(!signedIn)return true;
+    setSaving(true);
     try{
       const r=await fetch("/api/account",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
       if(!r.ok)throw Error();setSaveError(false);return true;
-    }catch{setSaveError(true);return false;}
+    }catch{setSaveError(true);return false;}finally{setSaving(false);}
   }
   async function chooseLocale(next: Locale) {
     if (locale === next) return;
@@ -72,7 +53,7 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
         scroll: false,
       });
   }
-  async function chooseTheme(next: "light" | "dark") {
+  async function chooseTheme(next: Theme) {
     if(!await persist({preferredTheme:next}))return;
     setSelection(next);
     applyTheme(next);
@@ -95,6 +76,7 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
             aria-label={
               language === "en" ? "EN – English" : "NO – Norsk bokmål"
             }
+            disabled={saving}
             aria-pressed={locale === language}
             onClick={() => chooseLocale(language)}
           >
@@ -109,36 +91,12 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
         id="theme"
         tabIndex={-1}
       >
-        <button
-          type="button"
-          className="vg-theme-toggle"
-          aria-label={themeAction}
-          title={themeAction}
-          onClick={() =>
-            chooseTheme(effectiveTheme === "dark" ? "light" : "dark")
-          }
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="21"
-            height="21"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {effectiveTheme === "dark" ? (
-              <>
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-              </>
-            ) : (
-              <path d="M20.6 14.2A8.8 8.8 0 0 1 9.8 3.4a9 9 0 1 0 10.8 10.8Z" />
-            )}
-          </svg>
-        </button>
+        <select aria-label={t.theme} className="vg-theme-select" disabled={saving} value={selection}
+          onChange={event => { const next = event.target.value; if (next === "light" || next === "dark" || next === "system") void chooseTheme(next); }}>
+          <option value="system">System</option>
+          <option value="light">{locale === "en" ? "Light" : "Lyst"}</option>
+          <option value="dark">{locale === "en" ? "Dark" : "Mørkt"}</option>
+        </select>
       </div>
     </div>
   );

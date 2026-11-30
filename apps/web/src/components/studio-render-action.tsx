@@ -14,6 +14,9 @@ import type {
 } from "@/lib/studio-render";
 import type { Locale } from "@/lib/i18n";
 import type { SourceUploadState } from "./private-upload";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { RenderUsageNote } from "./render-usage-note";
 
 const endpoint = "/api/studio/renders";
 const jobIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -44,6 +47,10 @@ type Props = {
   uploadState?: SourceUploadState;
   onResult: (asset: StudioResult | null) => void;
   fundingSource?:"retail"|"acceptance";
+  availableUnits?: number;
+  submissionGate?: import("@/lib/studio-render").SubmissionGate;
+  loginUrl?: string;
+  onUsePhotoOnly?: () => void;
 };
 function renderResult(row: RenderStatus): StudioResult | null {
   return row.outputAssetId
@@ -65,9 +72,14 @@ export function StudioRenderAction({
   uploadState = "idle",
   onResult,
   fundingSource,
+  availableUnits,
+  submissionGate,
+  loginUrl,
+  onUsePhotoOnly,
   workflow,
 }: Props) {
   const en = locale === "en";
+  const router = useRouter();
   const [consent, setConsent] = useState(false);
   const [job, setJob] = useState<RenderStatus | null>(null);
   const [history, setHistory] = useState<RenderStatus[]>([]);
@@ -92,9 +104,10 @@ export function StudioRenderAction({
     (tool.id === "visual-cleanup" && values.mode === "Brush & delete") ||
     (tool.id === "resolution-enhancement" &&
       ((workflow !== "upscale" && values.mode === "Manual controls") || !!prompt || !!avoid));
+  const profile = activePrajnaProfile(tool.id, engine, workflow);
+  const canSubmit = enabled && submissionEnabled && Boolean(profile);
   const ready =
-    enabled &&
-    submissionEnabled &&
+    canSubmit &&
     consent &&
     projectId &&
     (workflow === "concept"
@@ -160,7 +173,7 @@ export function StudioRenderAction({
         ) {
           rememberJob(projectId, tool.id, result);
           setJob(result);
-          if(result.state!==job?.state) window.dispatchEvent(new Event("vn-account-activity"));
+          if(result.state!==job?.state) {window.dispatchEvent(new Event("vn-account-activity")); router.refresh();}
           onResult(renderResult(result));
         } else {
           wait = Math.min(15000, Math.round(wait * 1.4));
@@ -180,7 +193,7 @@ export function StudioRenderAction({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [job, projectId, enabled, en, onResult, resync, tool.id]);
+  }, [job, projectId, enabled, en, onResult, resync, tool.id, router]);
   async function start() {
     if (!ready || submitting.current) return;
     recoveryAbort.current?.abort();
@@ -198,7 +211,7 @@ export function StudioRenderAction({
       toolId: tool.id,
       values,
       engine,
-      profile: activePrajnaProfile(tool.id, engine, workflow),
+      profile,
       prompt,
       avoid,
       consent,
@@ -250,6 +263,7 @@ export function StudioRenderAction({
       rememberJob(projectId, tool.id, result);
       setJob(result);
       window.dispatchEvent(new Event("vn-account-activity"));
+      router.refresh();
       onResult(null);
       if (result.outputAssetId) onResult(renderResult(result));
     } catch {
@@ -303,8 +317,9 @@ export function StudioRenderAction({
     : null;
   const savedValues = snapshot?.values && typeof snapshot.values === "object" && !Array.isArray(snapshot.values) ? Object.entries(snapshot.values) : [];
   return (
-    <div className="primary-action">
-      {submissionEnabled && fundingSource && <p>{fundingSource==="acceptance"?(en?"This submission uses one authorized test attempt.":"Denne innsendingen bruker ett godkjent testforsøk."):(en?"This image reserves one purchased image unit.":"Dette bildet reserverer én kjøpt bildeenhet.")}</p>}
+    <div className="primary-action" id="review-render">
+      <h2>{en ? "Review and render" : "Se over og generer"}</h2>
+      {canSubmit && fundingSource && <p>{fundingSource==="acceptance"?(en?"This submission uses one authorized test attempt.":"Denne innsendingen bruker ett godkjent testforsøk."):(en?"This image reserves one purchased image unit.":"Dette bildet reserverer én kjøpt bildeenhet.")}</p>}
       {enabled && submissionEnabled && workflow !== "concept" && hasDevicePreview && !selection.sourceAssetId && projectId && uploadFormId && (
         <button type="submit" form={uploadFormId} className="button primary" disabled={uploadState === "saving"}>
           {uploadState === "saving"
@@ -312,7 +327,10 @@ export function StudioRenderAction({
             : (en ? "Save photo to project" : "Lagre bildet i prosjektet")}
         </button>
       )}
-      {enabled && (
+      {availableUnits !== undefined && availableUnits > 0 && canSubmit && fundingSource && (
+        <p>{en ? `${availableUnits} available · ${availableUnits - 1} after reservation` : `${availableUnits} tilgjengelig · ${availableUnits - 1} etter reservasjon`}</p>
+      )}
+      {canSubmit && (
         <label className="render-consent">
           <input
             type="checkbox"
@@ -327,7 +345,7 @@ export function StudioRenderAction({
       <button
         type="button"
         className="button primary"
-        disabled={!ready || busy || Boolean(waiting)}
+        disabled={!ready || busy || Boolean(waiting) || job?.waitingForSubmission}
         onClick={start}
         aria-describedby="action-help"
       >
@@ -346,10 +364,17 @@ export function StudioRenderAction({
               : primaryAction(tool, values)}
       </button>
       <p id="action-help" aria-live="polite">
-        {!enabled || !submissionEnabled
-          ? en
-            ? "Rendering is unavailable in this environment."
-            : "Rendring er utilgjengelig i dette miljøet."
+        {loginUrl
+          ? <Link href={loginUrl}>{en ? "Sign in to save and render your photo" : "Logg inn for å lagre og generere"}</Link>
+          : !profile
+          ? (en ? "This operation is outside your current rendering allowance." : "Denne handlingen er utenfor din tilgjengelige renderkvote.")
+          : !enabled || submissionGate === "service"
+          ? (en ? "Private rendering is temporarily unavailable." : "Privat generering er midlertidig utilgjengelig.")
+          : !submissionEnabled
+          ? <>{submissionGate === "expired" ? (en ? "Your test allowance has expired. " : "Testkvoten din har utløpt. ")
+            : submissionGate === "held" ? (en ? "Units are held for existing jobs. " : "Enheter er reservert for eksisterende jobber. ")
+            : submissionGate === "empty" ? (en ? "You have no available image units. " : "Du har ingen tilgjengelige bildeenheter. ") : ""}
+            <Link href="/app/credits">{en ? "Check your wallet" : "Se lommeboken din"}</Link></>
           : !projectId
             ? <a href="#source-image">{en ? "Choose a project or start a private workspace under Source image." : "Velg et prosjekt eller start et privat arbeidsområde under Kildebilde."}</a>
           : unsupportedMode
@@ -361,9 +386,7 @@ export function StudioRenderAction({
                 ? "Describe the scene to create."
                 : "Beskriv motivet du vil lage."
               : workflow === "style" && !selection.referenceIds.length
-                ? en
-                  ? "Select a project image as style reference."
-                  : "Velg et prosjektbilde som stilreferanse."
+                ? <>{en ? "Choose a second project image as the style reference." : "Velg et annet prosjektbilde som stilreferanse."} {onUsePhotoOnly && <button type="button" onClick={onUsePhotoOnly}>{en ? "Use my photo only" : "Bruk bare bildet mitt"}</button>}</>
                 : workflow !== "concept" && !selection.sourceAssetId && hasDevicePreview && projectId
                   ? uploadState === "failed"
                     ? (en ? "The photo could not be saved. Check Source image for details and try again." : "Bildet kunne ikke lagres. Se Kildebilde for detaljer og prøv igjen.")
@@ -380,8 +403,16 @@ export function StudioRenderAction({
                       ? (en ? "Confirm that MNML may process your image and brief to enable generation." : "Bekreft at MNML kan behandle bildet og beskrivelsen for å aktivere generering.")
                       : ""}
       </p>
-      <p className="inspector-help">{en ? "Cost is not available until confirmed by the provider." : "Kostnaden er ikke tilgjengelig før den er bekreftet av leverandøren."}</p>
       {job && <p role="status">{statuses[job.state]}</p>}
+      {job && ["SUCCEEDED", "FAILED", "CANCELLED"].includes(job.state) && <RenderUsageNote key={job.id} jobId={job.id} en={en}/>}
+      {job?.state === "SUCCEEDED" && <button type="button" onClick={() => {
+        setJob(null);
+        setConsent(false);
+        setError("");
+        onResult(null);
+        requestKey.current = { id: "", body: "" };
+        document.getElementById("desired-result")?.scrollIntoView({ block: "start" });
+      }}>{en ? "Create another concept" : "Lag et nytt konsept"}</button>}
       {job && <details className="render-history">
         <summary>{en ? "Saved submission settings" : "Lagrede innstillinger"}</summary>
         {snapshot
@@ -416,9 +447,6 @@ export function StudioRenderAction({
         </button>
       )}
       {enabled && projectId && <>
-        <p className="inspector-help">{en
-          ? "To revisit or check an existing job, open Project renders and select it. This does not start a new render."
-          : "For å åpne eller sjekke en eksisterende jobb, åpne Prosjektrendere og velg den. Dette starter ikke en ny rendring."}</p>
         <details
           className="render-history"
           onToggle={(e) => {
@@ -426,6 +454,7 @@ export function StudioRenderAction({
           }}
         >
           <summary>{en ? "Project renders" : "Prosjektrendere"}</summary>
+          <p className="inspector-help">{en ? "Reopen a saved job without using an attempt." : "Åpne en lagret jobb uten å bruke et forsøk."}</p>
           {history.map((row) => (
             <button
               key={row.id}

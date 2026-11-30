@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { findTool } from "@vastunord/contracts/tools";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { studioAuthQuery, studioReturn } from "@/lib/studio-return";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { RenderStatus } from "@/lib/studio-render";
+import { useImagePair } from "./use-image-pair";
 
 type Project = { id: string; name: string };
 
@@ -21,6 +23,8 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
   const [failedThumbnails, setFailedThumbnails] = useState<string[]>([]);
   const [selected, setSelected] = useState<RenderStatus | null>(null);
   const [divider, setDivider] = useState(50);
+  const pair = useImagePair(selected?.sourceAssetId, selected?.outputAssetId, selected?.sourceSize, selected?.outputSize);
+  const differentProportions = pair.different;
   const [sourceError, setSourceError] = useState(false);
   const [outputError, setOutputError] = useState(false);
   const [status, setStatus] = useState<
@@ -198,7 +202,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
                 width={768}
                 height={512}
                 src={url(row.outputAssetId)}
-                alt={en ? "Saved private render" : "Lagret privat bilde"}
+                alt=""
                 onError={() => setFailedThumbnails((ids) => ids.includes(row.id) ? ids : [...ids, row.id])}
               />
             ) : row.media === "image" ? (
@@ -206,7 +210,10 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
             ) : (
               <span>{en ? "Saved video" : "Lagret video"}</span>
             )}
-            <span>{en ? "View result" : "Se resultat"}</span>
+            <strong>{findTool(row.toolId)?.name ?? row.toolId}</strong>
+            <span>{projects.find(item => item.id === project)?.name}</span>
+            {row.createdAt && <time dateTime={row.createdAt}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Oslo" }).format(new Date(row.createdAt))}</time>}
+            <span>{en ? "View result" : "Se resultat"} · {row.id.slice(-6)}</span>
           </button>
         ))}
       </div>
@@ -235,26 +242,33 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
             </p>
           )}
           {selected.media === "image" ? (
-            <div className="vn-private-comparison">
-              <Image
+            <div className="vn-private-comparison" data-pair={differentProportions && !sourceError && !outputError}>
+              {!outputError && <Image
                 unoptimized
-                width={768}
-                height={512}
+                width={selected.outputSize?.width ?? 768}
+                height={selected.outputSize?.height ?? 512}
                 src={url(selected.outputAssetId)}
                 alt={en ? "Generated image" : "Generert bilde"}
+                onLoad={({currentTarget}) => pair.measureResult(currentTarget)}
                 onError={() => setOutputError(true)}
-              />
+              />}
+              {outputError && selected.sourceAssetId && !sourceError && <Image
+                unoptimized width={selected.sourceSize?.width ?? 768} height={selected.sourceSize?.height ?? 512}
+                src={url(selected.sourceAssetId)} alt={en ? "Original image" : "Originalbilde"}
+                onError={() => setSourceError(true)}
+              />}
               {selected.sourceAssetId && !sourceError && !outputError && (
                 <div
                   className="vn-private-comparison-before"
-                  style={{ clipPath: `inset(0 ${100 - divider}% 0 0)` }}
+                  style={differentProportions ? undefined : { clipPath: `inset(0 ${100 - divider}% 0 0)` }}
                 >
                   <Image
                     unoptimized
-                    width={768}
-                    height={512}
+                    width={selected.sourceSize?.width ?? 768}
+                    height={selected.sourceSize?.height ?? 512}
                     src={url(selected.sourceAssetId)}
                     alt={en ? "Original image" : "Originalbilde"}
+                    onLoad={({currentTarget}) => pair.measureSource(currentTarget)}
                     onError={() => setSourceError(true)}
                   />
                 </div>
@@ -263,7 +277,8 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
           ) : (
             <video controls src={url(selected.outputAssetId)} />
           )}
-          {selected.media === "image" && selected.sourceAssetId && !sourceError && !outputError && (
+          {differentProportions && !sourceError && !outputError && <p>{en ? "Original and result have different proportions. Original first, result second." : "Originalen og resultatet har ulike proporsjoner. Originalen vises først, deretter resultatet."}</p>}
+          {selected.media === "image" && selected.sourceAssetId && !sourceError && !outputError && !differentProportions && (
             <label>
               {en
                 ? "Compare original and result"

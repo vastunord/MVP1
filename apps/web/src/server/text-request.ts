@@ -13,6 +13,8 @@ import {
 } from "./prana";
 import { guides } from "../components/workspace-experience-data";
 import { parsePranaHistory } from "../lib/prana-conversation";
+import { marketingResources } from "../lib/marketing-resources";
+import { publicHref } from "../lib/i18n";
 
 function reply(data: unknown, status = 200) {
   return Response.json(data, {
@@ -97,8 +99,15 @@ export async function answerTextRequest(
                   .join("\n")
               : undefined,
         });
+    // Only the published notes included in this consultation can appear as further reading.
+    const guideId = /light|daylight|lamp|lys/i.test(question) ? "light"
+      : /material|timber|textil|tekstil|finish|overflate/i.test(question) ? "material" : undefined;
+    const note = guides.find(guide => guide.id === guideId);
+    const article = mode === "consult" && result.kind === "home" && note
+      ? marketingResources(language).articles.find(item => item.body === note.body[language === "en" ? 1 : 0])
+      : undefined;
     return reply(
-      result,
+      article ? {...result, reading: {title: article.name, href: publicHref("/resources/" + article.id, language)}} : result,
       mode === "improve" && result.kind !== "home" ? 422 : 200,
     );
   } catch (error) {

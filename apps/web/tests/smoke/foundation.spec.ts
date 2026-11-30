@@ -92,7 +92,7 @@ test("filters, routing, locale and theme persist", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Studio", level: 1, exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Switch to dark theme", exact: true }).click();
+  await page.locator("#theme select").selectOption("dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

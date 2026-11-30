@@ -44,21 +44,6 @@ export function MarketingHome({
   return (
     <>
       <HomePhotoHero locale={locale} uploadsEnabled={uploadsEnabled} />
-      <section className="home-start" aria-labelledby="home-goal">
-        <div className="mk-start">
-          <h2 id="home-goal">
-            {t("Hva vil du forvandle?", "What do you want to transform?")}
-          </h2>
-          <div className="mk-quick">
-            {directions.map((direction) => (
-              <Link key={direction.tool} href={"/app/tools/" + direction.tool}>
-                <b aria-hidden="true">{direction.symbol}</b>
-                {en ? direction.en : direction.no}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
       <Section>
         <div className="mk-split">
           <div>
@@ -84,6 +69,33 @@ export function MarketingHome({
           <div className="possibility-comparison"><TransformationReveal pair={signaturePair(en)} locale={locale}/></div>
         </div>
       </Section>
+
+      <Section id="from-photo">
+        <div className="home-process">
+          <h2>{t("Fra romfoto til et nytt uttrykk", "From a room photo to a new direction")}</h2>
+          <ol>
+            <li><strong>{t("Velg et bilde", "Choose a photo")}</strong><p>{t("Lagre originalen i ditt private prosjekt.", "Save the original in your private project.")}</p></li>
+            <li><strong>{t("Beskriv endringen", "Describe the change")}</strong><p>{t("Velg stil, lys og materialer du vil utforske.", "Choose the style, light and materials you want to explore.")}</p></li>
+            <li><strong>{t("Sammenlign resultatet", "Compare the result")}</strong><p>{t("Se over bruken før du starter. Åpne det lagrede forslaget igjen fra prosjektet.", "Review the allowance before rendering. Reopen the saved design from your project.")}</p></li>
+          </ol>
+          <Action href="/app/tools/room-reimagination">{t("Åpne Studio", "Open Studio")}</Action>
+        </div>
+      </Section>
+      <section className="home-start" aria-labelledby="home-goal">
+        <div className="mk-start">
+          <h2 id="home-goal">
+            {t("Hva vil du forvandle?", "What do you want to transform?")}
+          </h2>
+          <div className="mk-quick">
+            {directions.map((direction) => (
+              <Link key={direction.tool} href={"/app/tools/" + direction.tool}>
+                <b aria-hidden="true">{direction.symbol}</b>
+                {en ? direction.en : direction.no}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
       <MarketingStudies group="questions" locale={locale} />
       <FaqLink locale={locale} />
       <Closing

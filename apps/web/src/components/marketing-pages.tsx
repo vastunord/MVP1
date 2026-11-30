@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { marketingResources } from "@/lib/marketing-resources";
+import { workflowThumbnail } from "@/lib/workflow-thumbnail";
 import { knowledgeSearch, readKnowledgeState, type KnowledgeState } from "@/lib/knowledge-state";
 import type { StudyCard } from "@/lib/visual-studies";
 import { StudyPagination, studyPageSize } from "./study-pagination";
@@ -112,7 +114,7 @@ function About({ locale, t }: PageContext) {
                 "An image gives you something specific to compare, refine and discuss before moving forward.",
               )}
             </p>
-            <p>{t("Spørsmål til Vastu Nord? Skriv til", "Questions for Vastu Nord? Contact")} <a href="mailto:contact@vastu.no">contact@vastu.no</a>.</p>
+            <p>{t("Shenoy Gruppen driver Vastu Nord fra Asker. Kontakt oss på", "Shenoy Gruppen operates Vastu Nord from Asker, Norway. Reach us at")} <a href="mailto:contact@vastu.no">contact@vastu.no</a>.</p>
           </div>
         </div>
       </Section>
@@ -133,10 +135,10 @@ function Features({ locale, t }: PageContext) {
     <>
       <Hero
         split
-        caption={t("Interiør · Stue", "Interior design · Living room")}
+        caption={t("Interiør og uterom", "Interiors and outdoor spaces")}
         title={t(
-          "Forvandle stuen før du flytter et eneste møbel.",
-          "Transform your living room before moving a single piece of furniture.",
+          "Utforsk en ny retning for rommet, fasaden eller hagen.",
+          "Explore a new direction for a room, façade or garden.",
         )}
         body={t(
           "Utforsk hvordan møbler, materialer og dagslys kan forandre rommet, før du bestemmer deg.",
@@ -173,6 +175,20 @@ function Features({ locale, t }: PageContext) {
         </div>
       </Section>
       <MarketingStudies group="explore" locale={locale} />
+      <Section>
+        <h2>{t("Utenfor inngangsdøren", "Beyond the front door")}</h2>
+        <div className="mp-cards feature-workflows">
+          {[
+            ["outdoor-visualization", t("Hus og fasade", "House and façade"), t("Utforsk hvordan kledning, farge og lys virker sammen.", "Explore how cladding, colour and daylight work together.")],
+            ["hardscape-design", t("Stier og terrasser", "Paths and terraces"), t("Sammenlign belegning og hvordan du beveger deg mellom sonene.", "Compare paving and the routes between outdoor spaces.")],
+            ["garden-design", t("Hage og beplantning", "Garden and planting"), t("Utforsk høyder, siktlinjer og grønne rom.", "Explore planting heights, sight lines and sheltered corners.")],
+          ].map(([tool, title, detail]) => <article key={tool}>
+            <Image src={workflowThumbnail(tool)} alt="" width={360} height={230} unoptimized />
+            <h3>{title}</h3><p>{detail}</p>
+            <Action href={"/app/tools/" + tool}>{t("Åpne Studio", "Open Studio")}</Action>
+          </article>)}
+        </div>
+      </Section>
       <Section tone="sand">
         <div className="mp-feature-row">
           <Photo name="editorial/feature-application" />
@@ -208,24 +224,28 @@ function Features({ locale, t }: PageContext) {
 function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyCard[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(-1);
+  const [kind, setKind] = useState<KnowledgeState["kind"]>();
   const [page, setPage] = useState(0);
   const { categories, articles } = marketingResources(locale);
   useEffect(() => {
     const restore = () => {
       const state = readKnowledgeState(window.location.search);
-      setQuery(state.query); setFilter(state.topic); setPage(state.page);
+      setQuery(state.query); setFilter(state.topic); setPage(state.page); setKind(state.kind);
     };
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
-  function update(state: KnowledgeState) {
+  function update(changes: KnowledgeState) {
+    const state = {kind, ...changes};
+    setKind(state.kind);
     setQuery(state.query); setFilter(state.topic); setPage(state.page);
     window.history.replaceState(window.history.state, "", window.location.pathname + knowledgeSearch(state) + window.location.hash);
   }
   const results = [...articles, ...studyCards].filter(
     (a) =>
       (filter < 0 || a.tags.includes(filter)) &&
+      (!kind || (kind === "guide") === ("body" in a)) &&
       [a.name, a.intro, ...a.tags.map((i) => categories[i])]
         .join(" ")
         .toLocaleLowerCase()
@@ -260,6 +280,12 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
         </label>
       </Hero>
       <Section id="articles">
+        <div className="resource-kinds" role="group" aria-label={t("Ressurstype", "Resource type")}>
+          {([undefined, "guide", "study"] as const).map(type => <button key={type ?? "all"} type="button" aria-pressed={kind === type}
+            onClick={() => update({kind: type, topic:filter, page:0, query})}>
+            {type === "guide" ? t("Praktiske guider", "Practical guides") : type === "study" ? t("Bildestudier", "Visual studies") : t("Alle ressurser", "All resources")}
+          </button>)}
+        </div>
         <div className="mp-section-line">
           <h2>{t("Guider og bildestudier", "Guides and visual studies")} ({results.length})</h2>
           <TopicChoices
@@ -272,7 +298,7 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
         <div className="mp-reads">
           {results.slice(visiblePage * studyPageSize, (visiblePage + 1) * studyPageSize).map((a) => (
             <article key={a.id} className="mp-read">
-              <Link href={publicHref("/resources/" + a.id, locale) + knowledgeSearch({query, topic: filter, page: visiblePage})}>
+              <Link href={publicHref("/resources/" + a.id, locale) + knowledgeSearch({query, topic: filter, page: visiblePage, kind})}>
                 <span className="mp-read-image">
                   <Photo name={a.image} />
                 </span>
@@ -291,17 +317,17 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
           <div role="status">
             <p>
               {t(
-                "Ingen guider passer til søket.",
-                "No guides match your search.",
+                "Ingen guider eller bildestudier passer til søket.",
+                "No guides or visual studies match your search.",
               )}
             </p>
             <button
               className="button"
               onClick={() => {
-                update({topic: -1, query: "", page: 0});
+                update({topic: -1, query: "", page: 0, kind: undefined});
               }}
             >
-              {t("Vis alle guider", "Show all guides")}
+              {t("Vis alle ressurser", "Show all resources")}
             </button>
           </div>
         )}
@@ -432,7 +458,8 @@ export function MarketingPages({
       (a) => a.id === page.slice("resources/".length),
     );
     if (!article) return null;
-    const related = articles.filter((a) => a.id !== article.id).slice(0, 2);
+    const relevance = (other: typeof article) => Number(other.tool === article.tool) * 3 + other.tags.filter(tag => article.tags.includes(tag)).length;
+    const related = articles.filter(a => a.id !== article.id).sort((a,b) => relevance(b) - relevance(a)).slice(0, 2);
     return (
       <div className="mp-pages">
         <article>

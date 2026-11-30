@@ -164,7 +164,8 @@ export function RoomSettings({
     });
   }
   const en = locale === "en";
-  const changed = controls.filter((control) => control.defaultValue !== undefined && values[control.id] !== undefined && values[control.id] !== control.defaultValue && !["room", "style", "medium"].includes(control.id));
+  const advanced = controls.filter((control) => !["room", "style"].includes(control.id) && control.defaultValue !== undefined);
+  const changed = advanced.filter((control) => values[control.id] !== undefined && values[control.id] !== control.defaultValue);
   return (
     <section
       className="inspector-group room-settings"
@@ -172,19 +173,17 @@ export function RoomSettings({
       aria-label={en ? "Room design settings" : "Innstillinger for romdesign"}
     >
       <details className="room-drawer" open>
-        <summary>{roomLabel("Render style", locale)}</summary>
-        <div>{fields("medium")}</div>
-      </details>
-      <details className="room-drawer" open>
         <summary>
           {en ? "Room type and style" : "Romtype og interiørstil"}
         </summary>
-        <div>{fields("room", "style", "palette")}</div>
+        <div>{fields("room", "style")}</div>
       </details>
       <details className="room-drawer">
-        <summary>{en ? "More options" : "Flere valg"} {changed.length ? `(${changed.length})` : ""}</summary>
+        <summary>{en ? "Advanced settings" : "Avanserte innstillinger"} {changed.length ? `(${changed.length})` : ""}</summary>
         <div>
       <p className="inspector-help">{changed.length ? changed.map((control) => `${roomLabel(control.label, locale)}: ${roomLabel(String(values[control.id]), locale)}`).join(" · ") : (en ? "Using tool defaults" : "Bruker standardvalg")}</p>
+      {changed.length > 0 && <button type="button" onClick={() => update(Object.fromEntries(advanced.map(c => [c.id,c.defaultValue!])))}>{en ? "Reset advanced settings" : "Tilbakestill avanserte innstillinger"}</button>}
+      {fields("medium", "palette")}
       <details className="room-drawer">
         <summary>{roomLabel("Camera and light", locale)}</summary>
         <div>{fields("camera", "viewpoint", "time", "lighting")}</div>

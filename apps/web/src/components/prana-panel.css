@@ -149,7 +149,6 @@ html
     0 0 14px -9px #79cbe599;
   backdrop-filter: blur(24px) saturate(150%);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
-  animation: prana-celestial-drift 28s ease-in-out infinite alternate;
   text-shadow: 0 1px 2px #001b2a;
   transition:
     border-color 0.2s ease,
@@ -367,15 +366,12 @@ html body .prana-content .vn-topic-choices button[aria-pressed="true"] {
   gap: 1.1rem;
   font-size: 0.8rem;
 }
-@keyframes prana-celestial-drift {
-  to {
-    background-position:
-      35% 55%,
-      65% 70%,
-      65% 15%,
-      15% 90%,
-      0 0;
-  }
+.prana-tabs { position: relative; isolation:isolate; overflow:hidden; border-radius:.8rem; background:#07384b; }
+.prana-tabs::before { content:""; position:absolute; inset:-25%; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse at 35% 50%,#7daac8,transparent 48%),radial-gradient(circle at 65% 35%,white 1px,transparent 2px); }
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .prana-tabs::before {animation: prana-orbit 18s ease-in-out infinite alternate;}
+  @keyframes prana-orbit {to {transform: translate3d(14%,5%,0);}}
 }
 @media (prefers-reduced-motion: reduce) {
   html
@@ -409,3 +405,8 @@ html body .prana-content .vn-topic-choices button[aria-pressed="true"] {
     text-shadow: none;
   }
 }
+.prana-guide-card {overflow:hidden;border-radius:1rem;border:1px solid var(--glass-edge);background:var(--glass-panel),var(--surface);box-shadow:var(--glass-depth);}
+.prana-guide-card img {width:100%;height:clamp(5.5rem,14vh,8.5rem);object-fit:cover;display:block;}
+.prana-guide-card>div {padding:.85rem 1rem;}
+.prana-reader .prana-guide-card p {margin-bottom:0;}
+@media(prefers-reduced-motion:no-preference){.prana-guide-card{animation:prana-guide-in .24s ease-out;}@keyframes prana-guide-in{from{opacity:.85;transform:translateY(4px)}}}

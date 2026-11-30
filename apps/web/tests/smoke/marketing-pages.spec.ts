@@ -39,8 +39,11 @@ test("resource search, topic filters and direct articles work together", async (
   await expect(main.getByText(/Virtual staging illustrates/)).toBeVisible();
   await page.goBack();
   await main.getByLabel("Search resources").fill("zzzzz");
-  await expect(main.getByText("No guides match your search.")).toBeVisible();
-  await main.getByRole("button", { name: "Show all guides" }).click();
+  await expect(main.getByText("No guides or visual studies match your search.")).toBeVisible();
+  await main.getByRole("button", { name: "Show all resources" }).click();
+  await main.getByRole("button", {name: "Practical guides"}).click();
+  await expect(main.locator(".mp-read")).toHaveCount(5);
+  await main.getByRole("button", {name: "All resources"}).click();
   await main.getByRole("link", { name: "Materials", exact: true }).click();
   await expect(
     main.getByRole("group", { name: "Filter by topic", exact: true })

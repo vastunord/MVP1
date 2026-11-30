@@ -1,0 +1,7 @@
+.auth-panel .auth-form[hidden] { display: none; }
+.auth-panel .auth-provider-action, .auth-panel .auth-form [type="submit"] { width: 100%; }
+.auth-method-divider { display: flex; align-items: center; gap: .75rem; margin-block: 1rem; font-size: .875rem; }
+.auth-method-divider::before, .auth-method-divider::after { content: ""; height: 1px; background: currentColor; opacity: .3; flex: 1; }
+.auth-password-tools, .auth-verification-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.auth-password-tools button { margin-inline-start: auto; min-height: 2.75rem; }
+.auth-verification-actions p { flex-basis: 100%; overflow-wrap: anywhere; }

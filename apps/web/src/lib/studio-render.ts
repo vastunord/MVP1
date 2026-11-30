@@ -109,12 +109,17 @@ export interface RenderSelection {
   referenceIds: string[];
 }
 
+export type SubmissionGate = "service" | "expired" | "held" | "empty";
+
 export interface RenderStatus {
   id: string;
+  createdAt?: string;
   toolId: string;
   state: "QUEUED" | "RUNNING" | "FAILED" | "CANCELLED" | "SUCCEEDED";
   sourceAssetId: string | null;
   outputAssetId: string | null;
+  sourceSize?: { width: number; height: number };
+  outputSize?: { width: number; height: number };
   waitingForSubmission: boolean;
   media: "image" | "video";
   submissionSettings?: unknown;

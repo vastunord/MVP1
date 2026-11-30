@@ -14,7 +14,7 @@ test("global controls preserve the current route, query, language and theme", as
   await expect(header.locator("#language button")).toHaveText(["NO", "EN"]);
   await expect(norwegian).toHaveAttribute("aria-pressed", "true");
   await expect(
-    header.getByRole("button", { name: "Bytt til lyst tema" }),
+    header.locator("#theme select"),
   ).toBeVisible();
   await expect(header.locator(".vg-logo-ivory")).toBeVisible();
   await expect(header.locator(".vg-logo-teal")).toBeHidden();
@@ -27,12 +27,12 @@ test("global controls preserve the current route, query, language and theme", as
   await expect(
     header.getByRole("link", { name: "Knowledge", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await header.getByRole("button", { name: "Switch to light theme" }).click();
+  await header.locator("#theme select").selectOption("light");
   await page.reload();
   await expect(header.locator(".vg-logo-teal")).toBeVisible();
   await expect(header.locator(".vg-logo-ivory")).toBeHidden();
   await expect(
-    header.getByRole("button", { name: "Switch to dark theme" }),
+    header.locator("#theme select"),
   ).toBeVisible();
   await header.getByRole("button", { name: "VastuNord Prana" }).click();
   await expect(
@@ -43,6 +43,8 @@ test("global controls preserve the current route, query, language and theme", as
     header.getByRole("button", { name: "VastuNord Prana" }),
   ).toBeFocused();
   await header.getByRole("link", { name: "Open Studio" }).click();
+  await expect(page).toHaveURL(/\/app\/?$/);
+  await page.locator(".tool-card[href='/app/tools/room-reimagination'], .tool-card a[href='/app/tools/room-reimagination']").first().click();
   await expect(page).toHaveURL(/\/app\/tools\/room-reimagination$/);
   await expect(
     page.getByRole("heading", { name: "Room Reimagination" }),
@@ -60,10 +62,11 @@ for (const width of [390, 768, 1280, 1440]) {
     test("keyboard, touch and sticky positioning", async ({ page }) => {
       await page.goto("/about");
       const header = page.getByRole("banner");
+      await expect(header.locator("#theme select")).toBeInViewport();
       for (const name of [
         "EN – English",
         "NO – Norsk bokmål",
-        "Bytt til mørkt tema",
+
       ]) {
         await expect(
           header.getByRole("button", { name, exact: true }),

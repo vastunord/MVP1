@@ -4,7 +4,7 @@ import { renderGallery } from "../../src/lib/render-gallery";
 test("dashboard opens a project study and its album; gallery searches and previews reference images", async ({
   page,
 }) => {
-  await page.goto("/app");
+  await page.goto("/app/dashboard");
   await expect(
     page.getByRole("heading", { name: "Gode rom begynner her." }),
   ).toBeVisible();
