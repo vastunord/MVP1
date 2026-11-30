@@ -10,13 +10,19 @@ import {
 } from "../src/server/production-target.ts";
 if (process.env.VERCEL_ENV === "production") {
   if (process.env.VN_PRANA_DIAGNOSTIC === "1") {
-    const {get} = await import("@vercel/blob");
+    const {get, put} = await import("@vercel/blob");
     try {
       const record = await get("operations/prana/visitor-quota-v1.json", {access:"private", storeId:process.env.BLOB_STORE_ID, useCache:false});
       const window = record?.statusCode === 200 ? await new Response(record.stream).json() : null;
       const hour = Math.floor(Date.now()/3600000);
       const entries = window?.day === Math.floor(hour/24) && Array.isArray(window.entries) ? window.entries : [];
-      console.log("Prana quota diagnostic", JSON.stringify({present:!!record, today:entries.length, currentHour:entries.filter(entry=>entry.hour===hour).length}));
+      console.log("Prana quota diagnostic", JSON.stringify({present:!!record, today:entries.length, currentHour:entries.filter(entry=>entry.hour===hour).length, legacy:!!window?.callers, legacyCurrent:window?.hour===hour, legacyCount:Array.isArray(window?.callers)?window.callers.length:0}));
+      if (record && window) {
+        try {
+          await put("operations/prana/visitor-quota-v1.json", JSON.stringify(window), {access:"private",storeId:process.env.BLOB_STORE_ID,contentType:"application/json",addRandomSuffix:false,allowOverwrite:true,ifMatch:record.blob.etag});
+          console.log("Prana quota conditional write", "ok");
+        } catch (error) { console.log("Prana quota conditional write failed", error?.name); }
+      }
     } catch (error) { console.log("Prana quota diagnostic failed", error?.name); }
     try {
       const endpoint = new URL(process.env.AzureProjectEndPoint);
