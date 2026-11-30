@@ -1,6 +1,7 @@
 "use client";
 import { StudioChoices } from "./studio-choices";
 import { AssetSharingConsent } from "./asset-sharing-consent";
+import { OwnedImagePicker } from "./owned-image-picker";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -516,32 +517,32 @@ export function PrivateUpload({
           {en ? "Sign in again to return to Studio" : "Logg inn igjen for å gå tilbake til Studio"}
         </Link></p>
       )}
-      {sourceMode === "existing" && assets.length === 0 && <p>{en ? "No saved images in this workspace yet." : "Ingen lagrede bilder i dette arbeidsområdet ennå."}</p>}
-      {sourceMode === "existing" && assets.length > 0 && (
-        <StudioChoices
-          label={en ? "Saved images" : "Lagrede bilder"}
-          disabled={busy || creating}
-          kind="reference"
-          value={selectedAsset}
-          choices={assets.map((asset, n) => ({
-            value: asset.id,
-            label: (en ? "Image " : "Bilde ") + (n + 1),
-            image: "/api/assets/" + encodeURIComponent(asset.id) + "/download",
-          }))}
-          onChange={(id) => {
-            selectionRevision.current++;
-            hasLocalImage.current = false;
-            const remaining = referenceIds.filter((reference) => reference !== id);
-            setReferenceIds(remaining);
-            rememberMedia(project, id, remaining);
-            setSelectedAsset(id);
-            onPreview("/api/assets/" + encodeURIComponent(id) + "/download");
-            try { sessionStorage.removeItem(unsavedFileKey); } catch { /* Optional reload hint only. */ }
-            setFile(null);
-            setLocalUrl("");
-          }}
-        />
-      )}
+      {sourceMode === "existing" && <OwnedImagePicker locale={locale} onSelect={async image => {
+        if (busy || creating) return;
+        const revision = ++selectionRevision.current;
+        try {
+          const response = await fetch(`/api/projects/${encodeURIComponent(image.projectId)}/assets`, {cache:"no-store"});
+          if (!response.ok) throw Error("Image unavailable");
+          const rows = (await response.json() as Asset[]).filter(isPhoto);
+          if (revision !== selectionRevision.current) return;
+          if (!rows.some(row => row.id === image.id)) throw Error("Image unavailable");
+          hasLocalImage.current = false;
+          setProject(image.projectId);
+          rememberProject(image.projectId);
+          setAssets(rows);
+          setReferenceIds([]);
+          setSelectedAsset(image.id);
+          rememberMedia(image.projectId, image.id, []);
+          onPreview("/api/assets/" + encodeURIComponent(image.id) + "/download");
+          setFile(null);
+          setLocalUrl("");
+          setStatus(en ? `Saved image selected. New renders will be saved in ${image.projectName}.` : `Lagret bilde er valgt. Nye bilder lagres i ${image.projectName}.`);
+          try { sessionStorage.removeItem(unsavedFileKey); } catch { /* Optional reload hint only. */ }
+        } catch {
+          if (revision === selectionRevision.current)
+            setStatus(en ? "That image is unavailable. Try again." : "Bildet er utilgjengelig. Prøv igjen.");
+        }
+      }} />}
       {selectedAsset && (
         <button
           type="button"

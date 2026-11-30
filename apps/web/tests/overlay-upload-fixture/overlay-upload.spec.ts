@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test("image source choice switches between upload and the owned saved images", async ({ page }) => {
+  await page.route("**/api/account/images?**", route => route.fulfill({json:{
+    images:[{id:"owned",title:"Room · owned",kind:"result",projectId:"other-project",projectName:"Other room",mimeType:"image/webp"}],
+    projects:[{id:"other-project",name:"Other room"}],total:1,page:1,pageSize:24,
+  }}));
   await page.route("**/api/projects**", route => {
     if (route.request().url().includes("/assets"))
       return route.fulfill({json:[{id:"owned",mimeType:"image/webp",createdAt:"2026-11-30T10:00:00Z"}]});
@@ -10,9 +14,29 @@ test("image source choice switches between upload and the owned saved images", a
   await expect(page.getByLabel("Choose or drop an image")).toBeEnabled();
   await page.getByRole("button", {name:"Use saved image"}).click();
   await expect(page.getByLabel("Choose or drop an image")).toHaveCount(0);
-  await expect(page.getByText("Saved images", {exact:true})).toBeVisible();
+  await page.getByRole("button", {name:/Room · owned/}).click();
+  await expect(page.getByTestId("preview")).toContainText("/api/assets/owned/download");
+  await expect(page.getByText("Saved image selected. New renders will be saved in Other room.")).toBeVisible();
   await page.getByRole("button", {name:"Upload new"}).click();
   await expect(page.getByLabel("Choose or drop an image")).toBeVisible();
+});
+
+test("an unavailable cross-project image cannot become the selected source", async ({ page }) => {
+  await page.route("**/api/account/images?**", route => route.fulfill({json:{
+    images:[{id:"foreign",title:"Unavailable image",kind:"upload",projectId:"elsewhere",projectName:"Other",mimeType:"image/webp"}],
+    projects:[],total:1,page:1,pageSize:24,
+  }}));
+  await page.route("**/api/projects**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/projects/elsewhere/assets") return route.fulfill({status:404});
+    if (path.endsWith("/assets")) return route.fulfill({json:[]});
+    return route.fulfill({json:[{id:"current",name:"My room"}]});
+  });
+  await page.goto("/app/tools/demo");
+  await page.getByRole("button", {name:"Use saved image"}).click();
+  await page.getByRole("button", {name:"Unavailable image"}).click();
+  await expect(page.getByText("That image is unavailable. Try again.")).toBeVisible();
+  await expect(page.getByTestId("preview")).toBeEmpty();
 });
 
 test("pending private upload continues through Prana and cookie interactions without an automatic offer", async ({ page }) => {
