@@ -37,12 +37,12 @@ test("contact improvement sends only the description and retains the draft when 
   const form = page.locator("#contact-form");
   await form.locator("input[name=name]").fill("Private contact");
   await form.locator("input[name=email]").fill("private@example.invalid");
-  await form.getByLabel("Message",{exact:true}).fill("Warm layers for the room");
+  await form.getByRole("textbox",{name:"Message",exact:true}).fill("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prana"}).click();
   await expect(form.getByRole("status")).toContainText("Sign in");
-  await expect(form.getByLabel("Message",{exact:true})).toHaveValue("Warm layers for the room");
+  await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prana"}).click();
-  await expect(form.getByLabel("Message",{exact:true})).toHaveValue("A warm, layered living room.");
+  await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("A warm, layered living room.");
   expect(bodies).toEqual(Array(2).fill({question:"Warm layers for the room",language:"en"}));
 });
 

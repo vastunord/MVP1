@@ -61,6 +61,7 @@ test("built support routes authenticate two local users, protect admin operation
     }
     const input = {id:randomUUID(),name:"Fixture",email:"visitor@example.invalid",phone:"",message:"Can you help with a renovation?",
       topic:"support",locale:"en",permission:true,policy:"contact-reply-v1"};
+    await memory.exec(`INSERT INTO "RateLimit"(id,"key",count,"lastRequest") VALUES ('unrelated','login-fixture',2,0),('expired','vn:intake:contact:0:global',7,0)`);
     assert.equal((await send("/api/contact",input,null,"POST","https://example.invalid")).status,403);
     assert.equal((await send("/api/contact",{...input,permission:false})).status,400);
     const firstIntake = await send("/api/contact",input);
@@ -92,6 +93,10 @@ test("built support routes authenticate two local users, protect admin operation
     assert.ok(!(await ordinary.text()).includes(input.email));
     for(let i=0;i<2;i++) assert.equal((await send("/api/contact",{...input,id:randomUUID()})).status,201);
     assert.equal((await send("/api/contact",{...input,id:randomUUID()})).status,429);
+    assert.equal((await memory.query('SELECT count FROM "RateLimit" WHERE id=\'unrelated\'')).rows[0].count,2);
+    assert.equal((await memory.query('SELECT id FROM "RateLimit" WHERE id=\'expired\'')).rows.length,0);
+    const quota = await memory.query('SELECT count FROM "RateLimit" WHERE "key" LIKE \'vn:intake:contact:%:global\'');
+    assert.equal(quota.rows[0].count,5,"a client refusal must roll back its temporary global reservation");
   } finally {
     if(server && server.exitCode===null){ const ended=once(server,"exit"); server.kill(); await ended; }
     await socket.stop(); await memory.close();

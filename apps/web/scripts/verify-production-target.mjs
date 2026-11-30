@@ -129,8 +129,8 @@ if (process.env.VERCEL_ENV === "production") {
               has_table_privilege(current_user,'public."PrivacyReceipt"','INSERT') AND
               has_table_privilege(current_user,'public."PrivacyReceipt"','SELECT') AND
               NOT has_table_privilege(current_user,'public."PrivacyReceipt"','UPDATE') AND
-              has_table_privilege(current_user,'public."NewsletterRateBucket"','INSERT') AND
-              has_column_privilege(current_user,'public."NewsletterRateBucket"','count','UPDATE') AS ok`);
+              has_table_privilege(current_user,'public."RateLimit"','INSERT') AND
+              has_column_privilege(current_user,'public."RateLimit"','count','UPDATE') AS ok`);
             verified=intake.ok===true;
             console.log("VN Production support and consent receipt permissions",verified);
           }

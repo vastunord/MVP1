@@ -1,7 +1,7 @@
 import { CONSENT_VERSION } from "@/lib/visitor-preferences";
 import { isReceiptId } from "@/lib/support";
 import { createDatabase } from "@/server/db";
-import { intakeBody, intakeQuota, intakeReply } from "@/server/intake";
+import { IntakeLimited, intakeBody, intakeQuota, intakeReply } from "@/server/intake";
 import { saveChoiceReceipt } from "@/server/support-store";
 
 export async function POST(request: Request) {
@@ -16,10 +16,10 @@ export async function POST(request: Request) {
   try {
     db = createDatabase();
     const code = await db.$transaction(async tx => {
-      if (!await intakeQuota(tx, request, "privacy")) return 429;
+      await intakeQuota(tx, request, "privacy");
       return saveChoiceReceipt(tx, { id, policyVersion: version, statistics, marketing, recordedAt: new Date(choiceTime) });
     });
-    return intakeReply(code < 300 ? "recorded" : code === 429 ? "limited" : "conflict", code);
-  } catch { return intakeReply("unavailable", 503); }
+    return intakeReply(code < 300 ? "recorded" : "conflict", code);
+  } catch (error) { return error instanceof IntakeLimited ? intakeReply("limited", 429) : intakeReply("unavailable", 503); }
   finally { await db?.$disconnect(); }
 }

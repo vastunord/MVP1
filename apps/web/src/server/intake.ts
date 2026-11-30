@@ -12,19 +12,23 @@ export async function intakeBody(request: Request) {
   try { return await requestBody(request); } catch { return intakeReply("invalid", 400); }
 }
 
+export class IntakeLimited extends Error {}
 export async function intakeQuota(tx: Prisma.TransactionClient, request: Request, purpose: "contact" | "privacy") {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) throw Error("Service unavailable");
-  const now = Date.now(), hour = Math.floor(now / 3600000), expiry = new Date((hour + 1) * 3600000);
+  const now = Date.now(), hour = Math.floor(now / 3600000);
   const network = process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "shared" : "local";
-  const prefix = purpose + ":" + hour + ":";
+  const prefix = "vn:intake:" + purpose + ":" + hour + ":";
   const clientKey = prefix + createHmac("sha256", secret).update(prefix + network).digest("hex");
-  await tx.newsletterRateBucket.deleteMany({ where: { expiresAt: { lte: new Date(now) } } });
-  for (const [key, limit] of [[clientKey, purpose === "contact" ? 5 : 60], [prefix + "global", purpose === "contact" ? 100 : 6000]] as const) {
-    const changed = await tx.$executeRaw`INSERT INTO "NewsletterRateBucket" ("key","count","expiresAt")
-      VALUES (${key},1,${expiry}) ON CONFLICT ("key") DO UPDATE SET "count"="NewsletterRateBucket"."count"+1
-      WHERE "NewsletterRateBucket"."count"<${limit}`;
-    if (!changed) return false;
+  // The shared auth limiter owns other key namespaces. Only expire a bounded
+  // batch of old intake rows, leaving authentication and newsletter state alone.
+  await tx.$executeRaw`DELETE FROM "RateLimit" WHERE "id" IN (
+    SELECT "id" FROM "RateLimit" WHERE "key" LIKE 'vn:intake:%' AND "lastRequest" < ${BigInt(hour * 3600000)}
+    ORDER BY "id" LIMIT 64 FOR UPDATE SKIP LOCKED)`;
+  for (const [key, limit] of [[prefix + "global", purpose === "contact" ? 100 : 6000], [clientKey, purpose === "contact" ? 5 : 60]] as const) {
+    const changed = await tx.$executeRaw`INSERT INTO "RateLimit" ("id","key","count","lastRequest")
+      VALUES (${key},${key},1,${BigInt(now)}) ON CONFLICT ("key") DO UPDATE
+      SET "count"="RateLimit"."count"+1,"lastRequest"=EXCLUDED."lastRequest" WHERE "RateLimit"."count"<${limit}`;
+    if (!changed) throw new IntakeLimited();
   }
-  return true;
 }

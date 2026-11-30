@@ -16,7 +16,7 @@ test("restricted release grants permit core operations and leave administration 
     await db.exec('CREATE ROLE vastunord_prod_runtime LOGIN; CREATE TABLE _prisma_migrations (id text)');
     await db.exec(await readFile(new URL("../scripts/production-runtime-grants.sql",import.meta.url),"utf8"));
     await db.exec("SET ROLE vastunord_prod_runtime");
-    for (const [table,operation] of [["User","INSERT"],["Session","DELETE"],["Workspace","INSERT"],["Project","SELECT"],["Asset","INSERT"],["RenderJob","SELECT"]]) {
+    for (const [table,operation] of [["User","INSERT"],["Session","DELETE"],["Workspace","INSERT"],["Project","SELECT"],["Asset","INSERT"],["RenderJob","SELECT"],["SupportRequest","INSERT"],["PrivacyReceipt","INSERT"],["RateLimit","DELETE"]]) {
       const {rows:[result]} = await db.query("SELECT has_table_privilege(current_user,$1,$2) AS allowed",['"'+table+'"',operation]);
       assert.equal(result.allowed,true,table+" "+operation);
     }

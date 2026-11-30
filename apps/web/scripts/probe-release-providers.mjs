@@ -2,7 +2,7 @@ import { hasBlobIdentity } from "../src/server/config.ts";
 import { productionStore } from "../src/server/production-target.ts";
 import { approvedSender } from "../src/server/release-service-checks.ts";
 import { authReadiness, productionGoogleClientId } from "../src/server/auth-readiness.ts";
-import { askPrana, pranaModel } from "../src/server/prana.ts";
+import { askPrana, pranaSettings } from "../src/server/prana.ts";
 import { verifyTestRenderQuote } from "../src/server/mnml-test-quote.ts";
 import { inspectStripeTestMerchant } from "../src/server/stripe-test-checkout.ts";
 
@@ -32,22 +32,12 @@ export async function probeReleaseProviders(env, http = fetch) {
     } catch { console.log("Email domain metadata unavailable"); }
   }
   const mnml = (env.MNMLAPI || env.MNML_API_KEY)?.trim();
-  const groq = (env.GroqAPI || env.GROQ_API_KEY)?.trim();
-  const [priceCheck, groqCheck] = await Promise.allSettled([
-    mnml?.startsWith("mk_live_") ? verifyTestRenderQuote(mnml, http) : null,
-    (async () => {
-      if (!groq?.startsWith("gsk_")) return false;
-      const response = await http("https://api.groq.com/openai/v1/models", {
-        headers: { Authorization: "Bearer " + groq }, cache: "no-store", redirect: "error",
-        signal: AbortSignal.timeout(6000),
-      });
-      return response.ok && (await response.json()).data?.some(model => model.id === pranaModel && model.active !== false) === true;
-    })(),
-  ]);
+  const price = mnml?.startsWith("mk_live_") ? await verifyTestRenderQuote(mnml, http).catch(() => null) : null;
   return {
     authConfigurationReadyForActivation: authReadiness({ ...env, AUTH_ENABLED: "true" }).ready,
-    mnmlApprovedCatalogAndBalance: priceCheck.status === "fulfilled" && priceCheck.value === 99000,
-    groqAuthorizedModelListed: groqCheck.status === "fulfilled" && groqCheck.value === true,
+    mnmlApprovedCatalogAndBalance: price === 99000,
+    // Configuration only. The optional bilingual check tests the actual deployment.
+    pranaAzureDeploymentConfigured: Boolean(pranaSettings(env)),
     googleClientMatches: env.GOOGLE_CLIENT_ID === productionGoogleClientId,
     googleSecretConfigured: Boolean((env.GOOGLE_CLIENT_SECRET || env.GoogleOauth)?.trim()),
     resendSenderMatches: approvedSender(env.AUTH_EMAIL_FROM),
@@ -62,8 +52,8 @@ export async function probeReleaseProviders(env, http = fetch) {
 export async function checkPranaReplies(env, http = fetch) {
   if (env.VERCEL_ENV !== "production" || env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0")
     throw new Error("Prana acceptance requires the linked Production build.");
-  const key = (env.GroqAPI || env.GROQ_API_KEY)?.trim();
-  if (!key?.startsWith("gsk_")) return { en: false, nb: false };
+  const settings = pranaSettings(env);
+  if (!settings) return { en: false, nb: false };
   const checks = [
     ["en", "Which lamp would suit a small reading corner? Please mention the lamp."],
     ["nb-NO", "Hva slags lampe passer til en liten lesekrok? Nevn lampen i svaret."],
@@ -72,7 +62,7 @@ export async function checkPranaReplies(env, http = fetch) {
   for (const [language, question] of checks) {
     const label = language === "en" ? "en" : "nb";
     try {
-      const reply = await askPrana({ key, question, language }, http);
+      const reply = await askPrana({ azure: settings.azure, question, language }, http);
       replies[label] = reply.kind === "home" && (label === "en" ? /\b(lamp|light|reading)\b/i : /lampe|lesekrok|leselys/i).test(reply.answer);
     } catch {
       replies[label] = false;

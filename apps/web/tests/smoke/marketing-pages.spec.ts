@@ -1,14 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("homepage links to the canonical guidance and the concept caveat in both languages", async ({page}) => {
+test("homepage opens the embedded concept guidance in both languages", async ({page}) => {
   for (const [prefix, caveat] of [["", "AI kan endre detaljer"], ["/en", "AI can change details"]]) {
     await page.goto(prefix || "/");
-    const link = page.getByRole("main").locator("a[href$='/faq']");
-    await link.click();
-    await expect(page).toHaveURL(new RegExp(prefix + "/faq$"));
+    const homeUrl = page.url();
     const entry = page.locator("details#geometry");
     await entry.locator("summary").click();
     await expect(entry).toContainText(caveat);
+    await expect(page).toHaveURL(homeUrl);
   }
 });
 

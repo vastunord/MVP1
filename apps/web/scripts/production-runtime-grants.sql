@@ -2,7 +2,6 @@
 -- Campaign administration and migration history are outside the web runtime.
 GRANT SELECT, INSERT, UPDATE ("notifiedAt","resolvedAt","resolvedBy") ON "SupportRequest" TO vastunord_prod_runtime;
 GRANT SELECT, INSERT ON "PrivacyReceipt" TO vastunord_prod_runtime;
-GRANT SELECT, INSERT, UPDATE ("count"), DELETE ON "NewsletterRateBucket" TO vastunord_prod_runtime;
 GRANT SELECT, INSERT, UPDATE ON "User", "Account" TO vastunord_prod_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON "Session", "Verification", "RateLimit" TO vastunord_prod_runtime;
 GRANT SELECT, INSERT ON "Workspace", "Membership", "Project" TO vastunord_prod_runtime;

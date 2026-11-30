@@ -1,6 +1,6 @@
 import { contactPolicy, parseSupport } from "@/lib/support";
 import { createDatabase } from "@/server/db";
-import { intakeBody, intakeQuota, intakeReply } from "@/server/intake";
+import { IntakeLimited, intakeBody, intakeQuota, intakeReply } from "@/server/intake";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
 import { saveEnquiry } from "@/server/support-store";
 
@@ -13,10 +13,9 @@ export async function POST(request: Request) {
   try {
     db = createDatabase();
     const status = await db.$transaction(async tx => {
-      if (!await intakeQuota(tx, request, "contact")) return "limited";
+      await intakeQuota(tx, request, "contact");
       return saveEnquiry(tx, data);
     });
-    if (status === "limited") return intakeReply("limited", 429);
     if (status === "conflict") return intakeReply("conflict", 409);
     const recipient = process.env.SUPPORT_NOTIFICATION_EMAIL?.trim();
     if (status === "created" && recipient && recipient.length <= 254 && /^[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+$/.test(recipient)) {
@@ -27,6 +26,6 @@ export async function POST(request: Request) {
       } catch { /* The enquiry is durable in the support inbox even when email delivery is uncertain. */ }
     }
     return intakeReply("received", 201);
-  } catch { return intakeReply("unavailable", 503); }
+  } catch (error) { return error instanceof IntakeLimited ? intakeReply("limited", 429) : intakeReply("unavailable", 503); }
   finally { await db?.$disconnect(); }
 }
