@@ -34,7 +34,7 @@ test("icon-only favourite and close controls expose text names and hide the glyp
   await page.goto("/en");
   for (const item of [
     { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
-    { launcher: "Open Prana assistant", panel: "VastuNord Prana" },
+    { launcher: "Open Prana assistant", panel: "Ask Prana" },
     { launcher: "Change cookie preferences", panel: "Cookie settings" },
   ]) {
     await page.getByRole("button", { name: item.launcher, exact: true }).click();

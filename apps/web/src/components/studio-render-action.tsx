@@ -235,6 +235,10 @@ export function StudioRenderAction({
       if (!mounted.current) return;
       if (!response.ok) {
         const body = response.status === 400 ? await response.json().catch(() => null) : null;
+        if (body?.error === "The current model does not support this reference selection") {
+          setError(en ? "This model cannot use the selected references. Remove a reference or use your photo only." : "Modellen kan ikke bruke de valgte referansene. Fjern en referanse eller bruk bare bildet ditt.");
+          return;
+        }
         if (typeof body?.error === "string" && body.error.startsWith("Furnishing: Empty conflicts")) {
           setError(en ? "Choose another furnishing level or remove the request to add furniture." : "Velg en annen møbleringsgrad eller fjern ønsket om å legge til møbler.");
           return;
@@ -320,6 +324,10 @@ export function StudioRenderAction({
     <div className="primary-action" id="review-render">
       <h2>{en ? "Review and render" : "Se over og generer"}</h2>
       {canSubmit && fundingSource && <p>{fundingSource==="acceptance"?(en?"This submission uses one authorized test attempt.":"Denne innsendingen bruker ett godkjent testforsøk."):(en?"This image reserves one purchased image unit.":"Dette bildet reserverer én kjøpt bildeenhet.")}</p>}
+      {canSubmit && <p>{en ? "New results carry a Vastu Nord watermark." : "Nye resultater får Vastu Nords vannmerke."}{" "}
+        <Link href={(en ? "/en" : "") + "/contact?topic=watermark#contact-form"}>
+          {en ? "Request an unmarked copy" : "Be om en kopi uten vannmerke"}
+        </Link></p>}
       {enabled && submissionEnabled && workflow !== "concept" && hasDevicePreview && !selection.sourceAssetId && projectId && uploadFormId && (
         <button type="submit" form={uploadFormId} className="button primary" disabled={uploadState === "saving"}>
           {uploadState === "saving"
@@ -434,7 +442,7 @@ export function StudioRenderAction({
           locale={locale}
         />
       )}
-      {error && <p role="status">{error}</p>}
+      {error && <p role="status">{error}{" "}<Link href={(en ? "/en" : "") + "/contact?topic=support#contact-form"}>{en ? "Contact support" : "Kontakt brukerstøtte"}</Link></p>}
       {waiting && error && (
         <button
           type="button"

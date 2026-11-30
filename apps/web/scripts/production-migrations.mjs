@@ -16,6 +16,7 @@ const manifest = {
   "20261129_retail_supplier_budget": "ac888e5ed001a3601ca91342356c72292c9a8df8ab3f0d75dbc556bb7fb6ba21",
   "20261129_workspace_preferences": "6915371868c4f4805729bcf65aeb5e86200dc1408ff0a5204da5fad21f0f9474",
   "20261130_owned_image_favorites": "e932a71eda2d850ac96f21f64c28d9a3411b914a7f67b1b8210d67d67a50fa14",
+  "20261130_support_and_privacy": "03ebd13e27ee36ce91783a062f1b1a496af78d492623b4a816629e467c6848b4",
 };
 const role = "vastunord_prod_migrator";
 const host = "ep-shiny-block-bhmlplzm.c-10.eu-central-1.aws.neon.tech";
@@ -124,8 +125,8 @@ try {
       console.log("Applied reviewed runtime table and column grants.");
     }
     if (mode === "--apply" && applied < names.length) {
-      // This release extends the verified nine-migration production baseline only.
-      if (applied !== names.indexOf("20261130_owned_image_favorites")) {
+      // This additive release extends the verified ten-migration baseline only.
+      if (applied !== names.indexOf("20261130_support_and_privacy")) {
         throw Error("Unexpected Production migration baseline");
       }
       stage = "Prisma deploy";

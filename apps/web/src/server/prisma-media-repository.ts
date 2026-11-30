@@ -1,6 +1,7 @@
 import "server-only";
 import { withdrawDeletedAsset } from "./asset-consent.ts";
 import { profileDraftId } from "./profile-media.ts";
+import { renderMasterKey } from "../lib/render-output-policy.ts";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { Actor, MediaRepository } from "./media";
 
@@ -24,7 +25,7 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
     async findAsset(id) {
       const asset = await db.asset.findUnique({
         where: { id },
-        include: { uploadIntent: true },
+        include: { uploadIntent: true, versions: { where: { version: 1 }, select: { privateObjectKey: true } } },
       });
       if (!asset) return null;
       return {
@@ -38,6 +39,8 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
         byteSize: Number(asset.byteSize),
         uploadExpiresAt: asset.uploadIntent?.expiresAt,
         retentionUntil: asset.retentionUntil,
+        renderMasterKey: asset.versions[0]?.privateObjectKey === renderMasterKey(asset.workspaceId, id)
+          ? asset.versions[0].privateObjectKey : undefined,
       };
     },
     async createPending({

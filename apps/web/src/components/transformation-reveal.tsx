@@ -4,7 +4,25 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Locale } from "@/lib/i18n";
 
 import type { RevealPair } from "@/lib/signature-pair";
+import "./comparison-presentation.css";
 export function TransformationReveal({ pair, locale, priority = false }: { pair: RevealPair; locale: Locale; priority?: boolean }) {
+  if (pair.presentation === "paired") {
+    const en = locale === "en";
+    return <div className="comparison-paired">
+      <div className="comparison-paired-photos">
+        {(["before", "after"] as const).map(side => <figure key={side}>
+          <div className="comparison-paired-photo"><Image src={pair[side]} fill sizes="(max-width: 700px) 44vw, 30vw"
+            unoptimized alt={side === "before" ? pair.beforeAlt : pair.afterAlt}/></div>
+          <figcaption>{side === "before" ? (en ? "Before" : "Før") : (en ? "After · AI concept" : "Etter · KI-konsept")}</figcaption>
+        </figure>)}
+      </div>
+      <p className="comparison-framing">{en ? "The original and concept have different framing. Both photographs are shown in full." : "Originalen og konseptet har ulike utsnitt. Begge bildene vises i sin helhet."}</p>
+    </div>;
+  }
+  return <AlignedReveal pair={pair} locale={locale} priority={priority}/>;
+}
+
+function AlignedReveal({ pair, locale, priority }: { pair: RevealPair; locale: Locale; priority: boolean }) {
   const en = locale === "en";
   const stage = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);

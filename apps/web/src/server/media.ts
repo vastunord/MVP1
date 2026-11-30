@@ -18,6 +18,7 @@ export type AssetRecord = {
   byteSize: number;
   uploadExpiresAt?: Date | null;
   retentionUntil?: Date | null;
+  renderMasterKey?: string;
 };
 type ImageMetadata = {
   contentType: string;
@@ -222,6 +223,7 @@ export function createPrivateMedia(
       )
         throw new Error("Asset access denied");
       if (asset.state === "VALIDATED") await repo.markDeleted(id); // deny new signed URLs before removing bytes
+      if (asset.renderMasterKey) await driver.remove(asset.renderMasterKey);
       await driver.remove(asset.objectKey); // retry via audit/reconciliation if this fails
     },
   };

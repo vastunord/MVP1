@@ -150,22 +150,15 @@ export function Header({
     { href: publicHref("/resources", locale), label: t.resources },
     { href: publicHref("/contact", locale), label: t.contact },
   ];
-  const studioLinks = destinations.map((d) => ({
-    href: d.href,
-    label: translated(d.title, locale),
-  }));
-  const primaryLinks = workspace
-    ? studioLinks.filter((d) =>
-        ["/app/dashboard", "/app/library", "/app/renders", "/app/knowledge"].includes(
-          d.href,
-        ),
-      )
-    : marketingLinks;
+  const studioLinks = destinations
+    .filter(item => ["/app/dashboard", "/app/profile", "/app/settings"].includes(item.href))
+    .map(item => ({href:item.href, label:translated(item.title, locale)}));
+  const primaryLinks = workspace ? studioLinks : marketingLinks;
   const account = signedIn
     ? { href: "/app/settings", label: en ? "My account" : "Min konto" }
     : { href: publicHref("/login", locale), label: t.login };
   const compactLinks = workspace
-    ? studioLinks.filter((d) => d.href !== account.href)
+    ? [...studioLinks.filter((d) => d.href !== account.href), {href:"/app", label:t.open}]
     : [...marketingLinks, { href: "/app", label: t.open }];
   function link(item: HeaderLink) {
     const active =

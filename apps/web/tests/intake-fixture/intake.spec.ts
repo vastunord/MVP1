@@ -1,4 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+
+async function showWorkspace(page: Page) {
+  const summary = page.locator("summary").filter({hasText: /^(Choose a workspace|Velg arbeidsområde)$/});
+  await expect(summary).toBeVisible();
+  if (!await summary.evaluate(element => element.closest("details")?.open)) await summary.click();
+}
+
+async function chooseOwnedImage(page: Page, projectId: string, id: string) {
+  await page.route("**/api/account/images?**", route => route.fulfill({json:{
+    page:1, pageSize:24, total:1, projects:[{id:projectId,name:projectId}],
+    images:[{id, projectId, projectName:projectId, title:"Fixture source", kind:"upload", mimeType:"image/png"}],
+  }}));
+  await page.getByRole("button", {name:"Use saved image"}).click();
+  await page.getByRole("button", {name:/Fixture source/}).click();
+  await expect(page.getByRole("button", {name:/Fixture source/})).toHaveAttribute("aria-pressed", "true");
+}
 
 test("anonymous, unavailable service and account allowance gates offer distinct next actions", async ({page}) => {
   let writes = 0;
@@ -30,8 +47,9 @@ for (const [width, height] of [[1363,936], [1280,800], [360,800]]) {
       return route.fulfill({json:[]});
     });
     await page.goto("/app/tools/room-reimagination");
+    await showWorkspace(page);
     await page.getByRole("radio", {name:"Fixture project"}).check();
-    await page.getByRole("group", {name:"Saved images"}).getByRole("radio", {name:"Image 1"}).check();
+    await chooseOwnedImage(page, "project", "source");
     await page.getByRole("checkbox", {name:/Send this photo/}).check();
     await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
     if (width === 360) await page.getByRole("link", {name:"Review",exact:true}).click();
@@ -61,9 +79,10 @@ test("a saved source can leave reference mode and become ready without making a 
     return route.fulfill({ json: [] });
   });
   await page.goto("/editor");
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "My room" }).check();
-  await page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" }).check();
-  await page.locator(".studio-engine summary").click();
+  await chooseOwnedImage(page, "project-a", "saved-source");
+  await expect(page.locator(".studio-engine")).toBeVisible();
   await page.getByRole("checkbox", {name:"Guide the design with a reference"}).check();
   await page.getByRole("checkbox", {name:/Send this photo/}).check();
   const generate = page.getByRole("button", {name:"Generate room"});
@@ -118,13 +137,17 @@ test("restored project images do not replace a newly selected local image", asyn
     return route.fulfill({ json: [{ id: "project-a", name: "First" }, { id: "project-b", name: "Second" }] });
   });
   await page.goto("/maya");
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
-  await page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" }).check();
+  await chooseOwnedImage(page, "project-b", "saved-image");
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "First" }).check();
+  await page.getByRole("button", {name:"Upload new"}).click();
   await page.getByLabel("Choose or drop an image").setInputFiles({ name: "local.png", mimeType: "image/png", buffer: Buffer.from("synthetic fixture") });
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
   await expect(page.getByText("local.png")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" })).not.toBeChecked();
+  await expect(page.getByRole("button", {name:"Delete selected image"})).toHaveCount(0);
 });
 
 test("late project image results cannot restore an image into another project", async ({ page }) => {
@@ -141,10 +164,14 @@ test("late project image results cannot restore an image into another project", 
   });
   await page.goto("/maya");
   await pending;
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
-  await expect(page.getByRole("group", { name: "Saved images" }).locator("img")).toHaveAttribute("src", /new-image/);
+  await page.locator("summary").filter({hasText:"Reference images"}).click();
+  await expect(page.getByRole("group", {name:"First reference"}).locator("img")).toHaveAttribute("src", /new-image/);
+  const stale = page.waitForResponse("**/api/projects/project-a/assets");
   release();
-  await expect(page.getByRole("group", { name: "Saved images" }).locator("img")).toHaveAttribute("src", /new-image/);
+  await stale;
+  await expect(page.getByRole("group", {name:"First reference"}).locator("img")).toHaveAttribute("src", /new-image/);
 });
 
 test("Maya restores only currently authorized project images and references", async ({ page }) => {
@@ -158,21 +185,21 @@ test("Maya restores only currently authorized project images and references", as
     return route.fulfill({ json: [{ id: "project-a", name: "First" }] });
   });
   await page.goto("/maya");
-  await page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" }).check();
+  await chooseOwnedImage(page, "project-a", "source");
   await page.getByText("Reference images", { exact: true }).click();
   await page.getByRole("group", { name: "First reference" }).getByRole("radio", { name: "Image 1" }).check();
   await page.reload();
-  await expect(page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" })).toBeChecked();
+  await expect(page.getByRole("button", {name:"Delete selected image"})).toBeVisible();
   await page.getByText("Reference images", { exact: true }).click();
   await expect(page.getByRole("group", { name: "First reference" }).getByRole("radio", { name: "Image 1" })).toBeChecked();
   await page.getByRole("button", { name: "Switch account" }).click();
-  await expect(page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" })).not.toBeChecked();
+  await expect(page.getByRole("button", {name:"Delete selected image"})).toHaveCount(0);
   await page.getByRole("button", { name: "Switch account" }).click();
-  await expect(page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" })).toBeChecked();
+  await expect(page.getByRole("button", {name:"Delete selected image"})).toBeVisible();
   deleted = true;
   await page.reload();
   await expect(page.getByText("A previously selected image is no longer available. Choose another.")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Saved images" }).getByRole("radio", { name: "Image 1" })).not.toBeChecked();
+  await expect(page.getByRole("button", {name:"Delete selected image"})).toHaveCount(0);
   expect(writes).toBe(0);
 });
 
@@ -181,13 +208,16 @@ test("same-route account switch clears private project names, local sources and 
   await page.route("**/api/projects", route => route.fulfill({ json: [{ id: "project-" + owner, name: "Private workspace " + owner }] }));
   await page.route("**/api/projects/*/assets", route => route.fulfill({ json: [] }));
   await page.goto("/maya");
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "Private workspace A" })).toBeChecked();
   await page.locator("#prompt").fill("Owner A private brief");
   await page.getByLabel("Choose or drop an image").setInputFiles({ name: "private-a.png", mimeType: "image/png", buffer: Buffer.from("fixture") });
   await expect(page.getByText("private-a.png")).toBeVisible();
   owner = "B";
   await page.getByRole("button", { name: "Switch account" }).click();
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "Private workspace B" })).toBeChecked();
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "Private workspace A" })).toHaveCount(0);
   await expect(page.getByText("private-a.png")).toHaveCount(0);
   await expect(page.getByText(/Your unsaved image was not retained/)).toHaveCount(0);
@@ -204,20 +234,26 @@ test("Maya draft restores per account, project and tool without uploading or sub
   });
   await page.goto("/maya");
   const prompt = page.locator("#prompt");
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "First" })).toBeChecked();
   await prompt.fill("Project A draft");
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
   await expect(prompt).toHaveValue("");
   await prompt.fill("Project B draft");
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "First" }).check();
   await expect(prompt).toHaveValue("Project A draft");
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
   await expect(prompt).toHaveValue("Project B draft");
   await page.getByRole("button", { name: "Switch tool" }).click();
   await page.getByRole("button", { name: "Switch tool" }).click();
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
   await expect(page.locator("#prompt")).toHaveValue("Project B draft");
   await page.reload();
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
   await expect(page.locator("#prompt")).toHaveValue("Project B draft");
   await page.getByRole("button", { name: "Switch account" }).click();
@@ -322,6 +358,7 @@ test("first project retry, duplicate prevention, switching and reload explain un
   });
   await page.goto("/");
   await page.getByLabel("Describe the room").fill("Retain this brief");
+  await showWorkspace(page);
   await page.getByText("Create project", { exact: true }).click();
   await page.getByLabel("Project name").fill("Living room");
   await page.getByRole("button", { name: "Create project and continue" }).click();
@@ -334,9 +371,13 @@ test("first project retry, duplicate prevention, switching and reload explain un
   expect(workspaces).toBe(2); // idempotent workspace endpoint called on retry
   await expect(page.getByLabel("Choose or drop an image")).toBeFocused();
   await page.getByLabel("Choose or drop an image").setInputFiles({ name: "synthetic.png", mimeType: "image/png", buffer: Buffer.from("synthetic fixture") });
+  await showWorkspace(page);
+  const createSection = page.locator("summary").filter({hasText:/^Create project$/});
+  if (!await createSection.evaluate(element => element.closest("details")?.open)) await createSection.click();
   await page.getByLabel("Project name").fill("Second room");
   await page.getByRole("button", { name: "Create project and continue" }).click();
   await expect(page.getByText("synthetic.png")).toBeVisible();
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Living room" }).check();
   await expect(page.getByText("synthetic.png")).toBeVisible();
   await expect(page.getByLabel("Describe the room")).toHaveValue("Retain this brief");
@@ -356,8 +397,9 @@ test("saved project image is cleared when switching to a different project", asy
   });
   await page.route("**/api/assets/**", route => route.fulfill({ status: 404 }));
   await page.goto("/");
-  await page.getByRole("radio", { name: "Image 1" }).check();
+  await chooseOwnedImage(page, "project-a", "asset-a");
   await expect(page.getByTestId("preview")).toContainText("asset-a");
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
   await expect(page.getByTestId("preview")).toBeEmpty();
   await expect(page.getByTestId("selection")).toContainText('"sourceAssetId":""');
@@ -380,6 +422,7 @@ test("delayed creation prevents duplicates; locale switch retains draft and clie
   await page.goto("/");
   await page.getByLabel("Describe the room").fill("Retain draft");
   await page.getByLabel("Room setting").fill("Oak");
+  await showWorkspace(page);
   await page.getByText("Create project", { exact: true }).click();
   await page.getByLabel("Project name").fill("Living room");
   const create = page.getByRole("button", { name: "Create project and continue" });
@@ -393,6 +436,7 @@ test("delayed creation prevents duplicates; locale switch retains draft and clie
   await expect(page.getByText("synthetic.png")).toBeVisible();
   await expect(page.getByLabel("Describe the room")).toHaveValue("Retain draft");
   await expect(page.getByLabel("Room setting")).toHaveValue("Oak");
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "Living room" })).toBeChecked();
   await page.getByRole("link", { name: "Other page" }).click();
   await expect(page.getByRole("heading", { name: "Other fixture page" })).toBeVisible();
@@ -401,6 +445,7 @@ test("delayed creation prevents duplicates; locale switch retains draft and clie
   await expect(page.getByText("synthetic.png")).toHaveCount(0);
   await expect(page.getByLabel("Describe the room")).toHaveValue("");
   await expect(page.getByLabel("Room setting")).toHaveValue("Warm");
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "Living room" })).toBeChecked();
 });
 
@@ -417,12 +462,14 @@ test("project creation and switching cannot race an in-flight upload", async ({ 
     return route.fulfill({ json: [{ id: "project-a", name: "First" }, { id: "project-b", name: "Second" }] });
   });
   await page.goto("/");
+  await showWorkspace(page);
   await page.getByText("Create project", { exact: true }).click();
   await page.getByLabel("Project name").fill("Third");
   await page.getByLabel("Choose or drop an image").setInputFiles({ name: "draft.png", mimeType: "image/png", buffer: Buffer.from("fixture") });
   await page.getByRole("button", { name: "Upload image" }).click();
   await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Create project and continue" })).toBeDisabled();
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "Second" })).toBeDisabled();
   release();
   await expect(page.getByText("Saved privately.")).toBeVisible();
@@ -446,8 +493,9 @@ test("a delayed previous-project image list cannot replace the selected project'
   const firstRequest = page.waitForRequest("**/api/projects/project-a/assets");
   await page.goto("/");
   await firstRequest;
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Second" }).check();
-  await page.getByRole("radio", { name: "Image 1" }).check();
+  await chooseOwnedImage(page, "project-b", "asset-b");
   await expect(page.getByTestId("selection")).toContainText('"sourceAssetId":"asset-b"');
   const staleResponse = page.waitForResponse("**/api/projects/project-a/assets");
   release();
@@ -493,25 +541,90 @@ test("actual Editor retains tool, locale, brief, style and source through create
   await page.locator("#prompt").fill("Keep the oak shelving");
   await page.getByRole("radio", { name: "Japandi" }).check();
   await page.getByLabel("Choose or drop an image").setInputFiles({ name: "source.png", mimeType: "image/png", buffer: Buffer.from("synthetic") });
+  await showWorkspace(page);
   await page.getByText("Create project", { exact: true }).click();
   await page.getByLabel("Project name").fill("New room");
   await page.getByRole("button", { name: "Create project and continue" }).click();
   await expect(page.getByText("Could not create the project. Try again.")).toBeVisible();
   await page.getByRole("button", { name: "Create project and continue" }).click();
   await expect(page.getByText("Project created. Choose an image.")).toBeVisible();
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "New room" })).toBeChecked();
   await expect(page.locator("#prompt")).toHaveValue("Keep the oak shelving");
   await expect(page.getByRole("radio", { name: "Japandi" })).toBeChecked();
   await expect(page.getByText("source.png")).toBeVisible();
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "Existing" }).check();
   await expect(page.locator("#prompt")).toHaveValue("Keep the oak shelving");
   await expect(page.getByRole("radio", { name: "Japandi" })).toBeChecked();
   await expect(page.getByText("source.png")).toBeVisible();
+  await showWorkspace(page);
   await page.getByRole("radio", { name: "New room" }).check();
   await page.getByRole("button", { name: "Switch fixture locale" }).click();
   await expect(page.locator(".canvas-heading h1")).toContainText("Room Reimagination");
   await expect(page.locator("#prompt")).toHaveValue("Keep the oak shelving");
   await expect(page.getByRole("radio", { name: "Japandi" })).toBeChecked();
   await expect(page.getByText("source.png")).toBeVisible();
+  await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "New room" })).toBeChecked();
+});
+test("Prana protects text composition, submits with Enter and sends answered context once", async ({ page }) => {
+  const requests: Array<{question:string; history:unknown[]}> = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname === "/api/prana" && request.method() === "POST") requests.push(request.postDataJSON());
+  });
+  await page.goto("/prana?lang=en");
+  const question = page.getByRole("textbox", {name:"Your question"});
+  await question.fill("How should I light");
+  await question.dispatchEvent("keydown", {key:"Enter", isComposing:true});
+  await question.dispatchEvent("keydown", {key:"Enter", keyCode:229});
+  await question.press("Shift+Enter");
+  await expect(question).toHaveValue("How should I light\n");
+  expect(requests).toHaveLength(0);
+  await question.press("Enter");
+  await expect(page.getByRole("log")).toContainText("Fixture answer");
+  const followup = page.getByRole("textbox", {name:"Continue the conversation"});
+  await followup.fill("What about oak?");
+  await followup.press("Enter");
+  await expect(page.getByRole("log")).toContainText("Fixture follow-up");
+  expect(requests.map(request => request.question)).toEqual(["How should I light", "What about oak?"]);
+  expect(requests[0].history).toEqual([]);
+  expect(requests[1].history).toEqual([
+    {role:"user",content:"How should I light"},
+    {role:"assistant",content:expect.stringContaining("Fixture answer")},
+  ]);
+});
+
+test("a saved image outside the newest hundred remains selectable and restores after reload", async ({ page }) => {
+  const projectId = "older-room";
+  const id = "older-owned-photo";
+  const owned = { id, projectId, projectName: "Older room", title:"Older room photo", mimeType:"image/webp", kind:"upload", createdAt:"2026-01-01" };
+  let writes = 0;
+  let directLookups = 0;
+  await page.route("**/api/**", async route => {
+    const url = new URL(route.request().url());
+    if (route.request().method() !== "GET") writes++;
+    if (url.pathname === "/api/projects") return route.fulfill({json:[{id:projectId,name:"Older room"}]});
+    if (url.pathname.endsWith("/assets")) return route.fulfill({json:Array.from({length:100}, (_,index) => ({
+      id:"newer-" + index, mimeType:"image/png", createdAt:"2026-02-01",
+    }))});
+    if (url.pathname === "/api/account/images") {
+      if (url.searchParams.has("id")) {
+        expect(url.searchParams.get("id")).toBe(id);
+        expect(url.searchParams.get("project")).toBe(projectId);
+        directLookups++;
+      }
+      return route.fulfill({json:{images:[owned],projects:[{id:projectId,name:"Older room"}],page:1,pageSize:24,total:1}});
+    }
+    return route.fulfill({json:[]});
+  });
+  await page.goto("/maya");
+  await page.getByRole("button",{name:"Use saved image"}).click();
+  const image = page.getByRole("button",{name:/Older room photo/});
+  await image.click();
+  await expect(image).toHaveAttribute("aria-pressed","true");
+  await page.reload();
+  await expect(page.getByRole("img",{name:"Selected private image"})).toHaveAttribute("src", new RegExp(id));
+  expect(directLookups).toBeGreaterThanOrEqual(2);
+  expect(writes).toBe(0);
 });

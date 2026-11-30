@@ -38,7 +38,7 @@ test("knowledge and Prana offer local reading and accessible empty states", asyn
   await expect(main.getByText(/Legg prøver av tre/)).toBeVisible();
   await expect(main.getByRole("link", { name: /Prana/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Åpne Prana-assistenten" }).click();
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();
   expect(await panel.evaluate((node) => node.matches(":modal"))).toBe(false);
   await panel.getByRole("button", { name: "Utforsk tips" }).click();

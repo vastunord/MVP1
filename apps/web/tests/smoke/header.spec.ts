@@ -14,7 +14,7 @@ test("global controls preserve the current route, query, language and theme", as
   await expect(header.locator("#language button")).toHaveText(["NO", "EN"]);
   await expect(norwegian).toHaveAttribute("aria-pressed", "true");
   await expect(
-    header.locator("#theme select"),
+    header.locator("#theme button").first(),
   ).toBeVisible();
   await expect(header.locator(".vg-logo-ivory")).toBeVisible();
   await expect(header.locator(".vg-logo-teal")).toBeHidden();
@@ -27,20 +27,20 @@ test("global controls preserve the current route, query, language and theme", as
   await expect(
     header.getByRole("link", { name: "Knowledge", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await header.locator("#theme select").selectOption("light");
+  await header.getByRole("button", {name:"Light", exact:true}).click();
   await page.reload();
   await expect(header.locator(".vg-logo-teal")).toBeVisible();
   await expect(header.locator(".vg-logo-ivory")).toBeHidden();
   await expect(
-    header.locator("#theme select"),
+    header.locator("#theme button").first(),
   ).toBeVisible();
-  await header.getByRole("button", { name: "VastuNord Prana" }).click();
+  await header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }).click();
   await expect(
-    page.getByRole("dialog", { name: "VastuNord Prana" }),
+    page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
-    header.getByRole("button", { name: "VastuNord Prana" }),
+    header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),
   ).toBeFocused();
   await header.getByRole("link", { name: "Open Studio" }).click();
   await expect(page).toHaveURL(/\/app\/?$/);
@@ -62,7 +62,7 @@ for (const width of [390, 768, 1280, 1440]) {
     test("keyboard, touch and sticky positioning", async ({ page }) => {
       await page.goto("/about");
       const header = page.getByRole("banner");
-      await expect(header.locator("#theme select")).toBeInViewport();
+      await expect(header.locator("#theme button").first()).toBeInViewport();
       for (const name of [
         "EN – English",
         "NO – Norsk bokmål",
@@ -76,7 +76,7 @@ for (const width of [390, 768, 1280, 1440]) {
         header.getByRole("link", { name: "Åpne Studio" }),
       ).toBeInViewport();
       await expect(
-        header.getByRole("button", { name: "VastuNord Prana" }),
+        header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),
       ).toBeInViewport();
       await page.evaluate(() => window.scrollTo(0, 600));
       await expect

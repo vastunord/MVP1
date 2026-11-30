@@ -397,7 +397,7 @@ export function AuthScreen({
           </button>
         </div>}
         {retryAfter > 0 && <p>{en ? "Try again in" : "Prøv igjen om"} {retryAfter} s</p>}
-        {error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{error}{" "}<Link href={publicHref("/contact", locale)+"?topic=support#contact-form"}>{en ? "Contact support" : "Kontakt brukerstøtte"}</Link></p>}
         {needsCanonicalOrigin && (
           <p><a href={productionAccountOrigin + href(mode === "forgot-password" ? "/forgot-password" : "/login")}>
             {en ? "Continue at vastunord-web.vercel.app" : "Fortsett på vastunord-web.vercel.app"}

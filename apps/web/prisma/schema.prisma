@@ -431,3 +431,27 @@ model RetailSupplierAttempt {
   budget RetailSupplierBudget @relation(fields: [budgetId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   @@index([budgetId], map: "RetailSupplierAttempt_budget")
 }
+model SupportRequest {
+  id String @id @db.Uuid
+  name String
+  email String
+  phone String?
+  topic String
+  message String
+  locale String
+  policyVersion String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  notifiedAt DateTime? @db.Timestamptz(3)
+  resolvedAt DateTime? @db.Timestamptz(3)
+  resolvedBy String?
+  @@index([createdAt])
+}
+
+model PrivacyReceipt {
+  id String @id @db.Uuid
+  policyVersion Int
+  statistics Boolean
+  marketing Boolean
+  recordedAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([recordedAt])
+}

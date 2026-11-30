@@ -368,7 +368,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal((await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).state, "RUNNING");
     assert.equal(await db.asset.count({ where: { id: (await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).outputAssetId } }), 0);
     const resumedStorage = { ...io, async writeOutput(key, bytes, mime) {
-      assert.equal(key, partiallyWrittenKey, "retry reuses the deterministic private object key");
+      if (key.endsWith("-master.webp")) assert.equal(key, partiallyWrittenKey, "retry reuses the deterministic private master key");
       return io.writeOutput(key, bytes, mime);
     } };
     const done = await syncJob(db, "fixture", actor, "pa", input.id, resumedStorage);
@@ -393,7 +393,12 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       (await syncJob(db, "fixture", actor, "pa", input.id, io)).outputAssetId,
       done.outputAssetId,
     );
-    assert.equal(writes.length, 1);
+    assert.equal(writes.length, 2, "one private master and one branded delivery, with no writes on reopening");
+    assert.equal(writes[0], `private/wa/${done.outputAssetId}-master.webp`);
+    assert.equal(writes[1], `private/wa/${done.outputAssetId}.webp`);
+    const versions = await db.assetVersion.findMany({where:{assetId:done.outputAssetId},orderBy:{version:"asc"}});
+    assert.deepEqual(versions.map(v=>v.privateObjectKey), writes);
+    assert.equal(await createPrismaMediaRepository(db).findAsset(versions[0].id), null, "master version has no downloadable asset identity");
     const stored = await db.asset.findUniqueOrThrow({
       where: { id: done.outputAssetId },
     });
@@ -701,6 +706,11 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     const list = (query = {}, userId = actor.userId) =>
       ownedImages(db,userId,new URLSearchParams({project:shelf.id,locale:"en",...query}));
     const first = await list();
+    for (const [user, expected] of [[actor.userId, ["library-26"]], [other.userId, []]]) {
+      const accountWide = await ownedImages(db, user, new URLSearchParams({q:"BRARY-26", kind:"result"}));
+      assert.deepEqual(accountWide.images.map(image => image.id), expected);
+      assert.equal(accountWide.projects.some(item => item.id === shelf.id), user === actor.userId);
+    }
     assert.equal(first.total,27);
     assert.equal(first.images.length,24);
     assert.equal(first.images[0].renderId,"library-result");

@@ -12,6 +12,7 @@ export async function studioPersistenceReady(
         ('RenderJob','UPDATE',ARRAY['providerJobId','state','chargedUsd','refundedUsd','updatedAt']),
         ('Asset','SELECT',ARRAY['id','workspaceId','projectId','ownerId','origin','state','privateObjectKey','mimeType','byteSize','sha256','width','height','retentionUntil','createdAt']),
         ('Asset','INSERT',ARRAY['id','workspaceId','projectId','ownerId','origin','state','privateObjectKey','mimeType','byteSize','width','height','createdAt']),
+        ('AssetVersion','INSERT',ARRAY['id','assetId','workspaceId','version','privateObjectKey','mimeType','byteSize','createdAt']),
         ('Workspace','SELECT',ARRAY['id','personalOwnerId']),
         ('Project','SELECT',ARRAY['id','workspaceId','archivedAt','deletedAt'])
       ),

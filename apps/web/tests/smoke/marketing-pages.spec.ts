@@ -23,7 +23,7 @@ test("footer terms and privacy stay in the selected language", async ({ page }) 
     await expect(page.getByRole("heading", { name: terms, level: 1 })).toBeVisible();
     await page.getByRole("main").getByRole("link", { name: privacy }).click();
     await expect(page).toHaveURL(new RegExp(prefix + "/privacy$"));
-    await expect(page.getByRole("main").getByRole("link", { name: /Groq/ })).toHaveAttribute("href", "https://console.groq.com/docs/your-data");
+    await expect(page.getByRole("main")).toContainText("Azure OpenAI");
     await expect(page.getByRole("main")).toContainText(prefix ? "only after storage completes" : "først når lagringen er fullført");
   }
 });
@@ -71,12 +71,14 @@ test("living-room workflow, public gallery and contact destination", async ({pag
   await main.locator("#explore").getByRole("link", {name: /Reimagine a room/}).click();
   await expect(page).toHaveURL(/\/app\/tools\/room-reimagination$/);
   await page.goto("/en/pricing");
-  await expect(main.getByRole("status")).toContainText("Payments are currently unavailable");
+  await expect(page).toHaveURL("/en/contact?topic=partnership#contact-form");
+  await expect(main.locator("#contact-form .mp-kicker")).toHaveText("Partnerships");
   await main.getByRole("link", {name:"Open Studio"}).first().click();
   await expect(page).toHaveURL(/\/app\/?$/);
   await page.goto("/en/contact");
   await main.getByRole("link", {name:/Partnerships/}).click();
-  await expect(main.locator("a[href^='mailto:']")).toHaveAttribute("href","mailto:contact@vastu.no?subject=Partnerships");
+  await expect(main.locator("#contact-form .mp-kicker")).toHaveText("Partnerships");
+  await expect(main.locator("a[href^='mailto:']")).toHaveCount(0);
 });
 test("article permalinks and living-room solution preserve locale", async ({
   page,

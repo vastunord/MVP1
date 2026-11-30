@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import sharp from "sharp";
+import { brandRender } from "../src/server/render-watermark.ts";
+import { hasRenderWatermark, renderWatermarkPolicy } from "../src/lib/render-output-policy.ts";
+
+test("only a server-versioned output receives the new treatment", () => {
+  assert.equal(hasRenderWatermark(null), false);
+  assert.equal(hasRenderWatermark({ version: 1 }), false);
+  assert.equal(hasRenderWatermark({ requested: { outputPolicy: renderWatermarkPolicy } }), false);
+  assert.equal(hasRenderWatermark({ version: 1, outputPolicy: renderWatermarkPolicy }), true);
+});
+
+test("the diagonal wordmark is in the delivered pixels in every quadrant and the master stays unchanged", async () => {
+  for (const [width,height] of [[720,480],[380,700]]) {
+    const master = await sharp({create:{width,height,channels:3,background:"#101010"}}).webp().toBuffer();
+    const original = Buffer.from(master);
+    const bytes = await brandRender(master,width,height);
+    const {data,info} = await sharp(bytes).removeAlpha().raw().toBuffer({resolveWithObject:true});
+    assert.equal(info.width,width);
+    assert.equal(info.height,height);
+    const counts = [0,0,0,0];
+    for(let y=0; y<height; y++) for(let x=0; x<width; x++) {
+      if(data[(y*width+x)*info.channels] > 135) counts[Number(x>=width/2)+2*Number(y>=height/2)]++;
+    }
+    assert(counts.every(count=>count>50), "a visible repeat is present in every quadrant");
+    assert.deepEqual(master,original);
+    assert.deepEqual(await brandRender(master,width,height),bytes,"recovery produces identical pixels");
+  }
+});

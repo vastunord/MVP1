@@ -4,6 +4,7 @@ import { readServerConfig } from "@/server/config";
 import {
   mnmlConfig,
   parseRender,
+  assertFundedStill,
   RenderError,
   jobIdPattern,
 } from "@/server/mnml";
@@ -60,6 +61,7 @@ async function handle(request: Request, write: boolean) {
       );
     }
     const brief = parseRender(input);
+    assertFundedStill(brief);
     // An existing reservation can be reopened after the final available slot was consumed.
     // The dispatch claim still checks the active authorization and is one-shot.
     const existing = await existingRenderFunding(ctx.db,ctx.userId,brief.projectId,brief.id);
@@ -69,7 +71,7 @@ async function handle(request: Request, write: boolean) {
     if(process.env.MNML_SUBMISSION_ENABLED!=="true" ||
       (funding.source==="retail" && (process.env.BILLING_PAID_USAGE_ENABLED!=="true" || process.env.MNML_RETAIL_BUDGET_ID!==funding.id)) ||
       (funding.source==="acceptance" && process.env.MNML_TEST_CAMPAIGN_ID!==funding.id))throw new RenderError(503,"New rendering is unavailable");
-    const quoteMicrousd = await verifyTestRenderQuote(provider!.key);
+    const quoteMicrousd = await verifyTestRenderQuote(provider!.key, fetch, brief.referenceIds.length);
     return Response.json(await startJob(ctx.db, { ...provider!, fundingSource: funding.source, campaignId: funding.id, quoteMicrousd }, actor, brief), {
       status: 202,
       headers: privateHeaders,

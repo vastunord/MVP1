@@ -8,7 +8,7 @@ test("non-modal Prana permits keyboard work in the Studio and remains fixed on s
   await page.goto("/app/tools/room-reimagination");
   const launcher = page.getByRole("button", { name: "Åpne Prana-assistenten" });
   await launcher.click();
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();
   const before = await panel.boundingBox();
   await page.evaluate(() => window.scrollTo(0, 300));
@@ -40,7 +40,7 @@ test("cookie and Prana controls reflow in a 195 by 225 CSS-pixel viewport", asyn
   await notice.getByRole("button", { name: "Reject optional" }).click();
   const launcher = page.getByRole("button", { name: "Open Prana assistant" });
   await launcher.click();
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();
   const close = panel.getByRole("button", { name: "Close" });
   await expect(close).toBeVisible();
@@ -132,7 +132,7 @@ test("Prana exposes useful unavailable-answer and empty-film states", async ({ p
   let chatPosts = 0;
   page.on("request", (request) => { if (request.method() === "POST" && new URL(request.url()).pathname === "/api/prana") chatPosts++; });
   await page.goto("/en?assistant=prana");
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel.getByText("Live answers are currently unavailable. Quick Tips is open below.")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Ask Prana", exact: true })).toHaveCount(0);
   await panel.getByRole("tab", { name: "Film", exact: true }).click();

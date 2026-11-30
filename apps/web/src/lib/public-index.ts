@@ -5,7 +5,6 @@ export const indexableSections = [
   "faq",
   "gallery",
   "about",
-  "pricing",
   "resources",
   "contact",
   "privacy",

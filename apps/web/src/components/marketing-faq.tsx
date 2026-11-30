@@ -12,7 +12,6 @@ const destinations = {
   "/terms": ["Bruksvilkår", "Terms of use"],
   "/features": ["Studio og arbeidsflyter", "Studio and workflows"],
   "/login": ["Logg inn", "Sign in"],
-  "/pricing": ["Priser", "Pricing"],
 };
 const taskLinks: Record<string, [string, string, string]> = {
   studio: ["/app/", "Åpne Studio", "Open Studio"],
@@ -21,18 +20,15 @@ const taskLinks: Record<string, [string, string, string]> = {
   pending: ["/app/credits", "Se forbruk", "View usage"],
   support: ["/contact", "Kontakt brukerstøtte", "Contact support"],
 };
-export function MarketingFaq({locale, checkoutReady = false, embedded = false}: {locale: Locale; checkoutReady?: boolean; embedded?: boolean}) {
+export function MarketingFaq({locale, embedded = false}: {locale: Locale; embedded?: boolean}) {
   const [query, setQuery] = useState("");
   const en = locale === "en";
   const language = en ? "en" : "nb";
   const term = query.trim().toLocaleLowerCase(locale);
-  const unavailable = en
-    ? "Payments are currently unavailable. You can browse Studio without entering a payment method."
-    : "Betaling er for øyeblikket utilgjengelig. Du kan bla i Studio uten å oppgi betalingsinformasjon.";
   const rows = faqEntries.filter(row => row.publishable).map(row => ({
     ...row,
     question: row[language].question,
-    answer: !checkoutReady && (row.id === "price" || row.id === "recurring") ? unavailable : row[language].answer,
+    answer: row[language].answer,
   })).filter(row => [row.question, row.answer, faqCategories[row.category][en ? 1 : 0]]
     .join(" ").toLocaleLowerCase(locale).includes(term));
   return <article className="v8-faq">

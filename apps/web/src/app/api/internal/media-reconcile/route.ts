@@ -139,6 +139,12 @@ export async function GET(request: Request) {
           };
         },
         async stateFor(key) {
+          if (key.endsWith("-master.webp")) {
+            const version = await client.assetVersion.findUnique({
+              where: { privateObjectKey: key }, select: { asset: { select: { state: true } } },
+            });
+            return version?.asset.state ?? null;
+          }
           const asset = await client.asset.findUnique({
             where: { privateObjectKey: key },
             select: { state: true },

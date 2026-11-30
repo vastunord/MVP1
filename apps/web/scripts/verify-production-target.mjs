@@ -117,6 +117,23 @@ if (process.env.VERCEL_ENV === "production") {
             FROM unnest(ARRAY['name','bio','profilePhotoId','profileCoverId','updatesReadAt','preferredLocale','preferredTheme','showRenderUpdates','showCreditUpdates','guidanceDismissed']) col`);
           verified=prefs.ok===true;
           console.log("VN Production account preferences and owned usage permissions",verified);
+          if(verified) {
+            probeStage = "support and consent receipts";
+            const {rows:[intake]}=await db.query(`SELECT
+              has_table_privilege(current_user,'public."SupportRequest"','INSERT') AND
+              has_table_privilege(current_user,'public."SupportRequest"','SELECT') AND
+              has_column_privilege(current_user,'public."SupportRequest"','notifiedAt','UPDATE') AND
+              has_column_privilege(current_user,'public."SupportRequest"','resolvedAt','UPDATE') AND
+              has_column_privilege(current_user,'public."SupportRequest"','resolvedBy','UPDATE') AND
+              NOT has_column_privilege(current_user,'public."SupportRequest"','message','UPDATE') AND
+              has_table_privilege(current_user,'public."PrivacyReceipt"','INSERT') AND
+              has_table_privilege(current_user,'public."PrivacyReceipt"','SELECT') AND
+              NOT has_table_privilege(current_user,'public."PrivacyReceipt"','UPDATE') AND
+              has_table_privilege(current_user,'public."NewsletterRateBucket"','INSERT') AND
+              has_column_privilege(current_user,'public."NewsletterRateBucket"','count','UPDATE') AS ok`);
+            verified=intake.ok===true;
+            console.log("VN Production support and consent receipt permissions",verified);
+          }
         }
       }
       if (verified && serviceChecks.privateMedia) {

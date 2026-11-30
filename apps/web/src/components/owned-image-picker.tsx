@@ -19,23 +19,25 @@ export function OwnedImagePicker({locale, selectedId, onSelect}: {locale: Locale
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<ImageLibraryPage | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [completed, setCompleted] = useState<{key: string; status: "ready" | "error"} | null>(null);
+  const query = new URLSearchParams({q:search, kind, page:String(page), locale, sort:"newest"});
+  if (project) query.set("project", project);
+  const searchString = query.toString();
+  const requestKey = revision + ":" + searchString;
+  const state = completed?.key === requestKey ? completed.status : "loading";
 
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
-      setState("loading");
-      const params = new URLSearchParams({q:search, kind, page:String(page), locale, sort:"newest"});
-      if (project) params.set("project", project);
       try {
-        const response = await fetch("/api/account/images?" + params, {cache:"no-store", signal:controller.signal});
+        const response = await fetch("/api/account/images?" + searchString, {cache:"no-store", signal:controller.signal});
         if (!response.ok) throw Error("Images unavailable");
         const result = await response.json() as ImageLibraryPage;
-        if (!controller.signal.aborted) { setData(result); setState("ready"); }
-      } catch { if (!controller.signal.aborted) setState("error"); }
+        if (!controller.signal.aborted) { setData(result); setCompleted({key:requestKey, status:"ready"}); }
+      } catch { if (!controller.signal.aborted) setCompleted({key:requestKey, status:"error"}); }
     }, 200);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [search, project, kind, page, locale, revision]);
+  }, [requestKey, searchString]);
 
   return <section aria-label={en ? "Choose a saved image" : "Velg et lagret bilde"} className="owned-image-picker">
     <label>{en ? "Search images" : "Søk i bilder"}<input type="search" value={search} maxLength={100}
@@ -60,9 +62,9 @@ export function OwnedImagePicker({locale, selectedId, onSelect}: {locale: Locale
           <span>{image.title}</span><small>{image.projectName} · {image.kind === "upload" ? (en ? "Upload" : "Opplasting") : (en ? "Result" : "Resultat")}</small>
         </button>)}
       </div>
-      {data.total > data.pageSize && <nav aria-label={en ? "Image pages" : "Bildesider"}>
+      {(page > 1 || data.total > data.pageSize) && <nav aria-label={en ? "Image pages" : "Bildesider"}>
         <button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>{en ? "Previous" : "Forrige"}</button>
-        <span>{page} / {Math.ceil(data.total / data.pageSize)}</span>
+        <span>{en ? "Page" : "Side"} {page}</span>
         <button type="button" disabled={page * data.pageSize >= data.total} onClick={() => setPage(value => value + 1)}>{en ? "Next" : "Neste"}</button>
       </nav>}
     </>}

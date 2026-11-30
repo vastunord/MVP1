@@ -283,7 +283,7 @@ export function PranaConsultation({
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                   event.preventDefault();
                   if (!busy && question.trim().length >= (hasContext ? 1 : 3)) event.currentTarget.form?.requestSubmit();
                 }

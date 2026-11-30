@@ -331,6 +331,7 @@ export function BillingAccount({
           {!wallet&&<AccountUsage locale={locale} revision={revision}/>}
         </>
       )}
+      <p><a href={(locale === "en" ? "/en" : "") + "/contact?topic=support#contact-form"}>{t("Kontakt brukerstøtte om betaling", "Contact billing support")}</a></p>
     </section>
   );
 }

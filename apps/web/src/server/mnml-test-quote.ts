@@ -1,7 +1,7 @@
 import { RenderError } from "./mnml.ts";
 
 // The authenticated catalog reports our account's render_usd per still image.
-export async function verifyTestRenderQuote(key: string, http = fetch): Promise<number> {
+export async function verifyTestRenderQuote(key: string, http = fetch, references = 0): Promise<number> {
   const options: RequestInit = {headers:{Authorization:`Bearer ${key}`}, cache:"no-store",
     redirect:"error", signal:AbortSignal.timeout(6000)};
   try {
@@ -11,9 +11,12 @@ export async function verifyTestRenderQuote(key: string, http = fetch): Promise<
       return (await response.json()).data;
     }));
     const fast = catalog?.engines?.find((engine: {id: string}) => engine.id === "v4.5-fast");
+    if (references > 0 && (!Number.isSafeInteger(fast?.capabilities?.max_references) || references > fast.capabilities.max_references))
+      throw new RenderError(400, "The current model does not support this reference selection");
     if (fast?.available === true && fast.prices?.render_usd === 0.099 &&
       Number.isFinite(account?.balance_usd) && account.balance_usd >= 0.099) return 99000;
-  } catch {
+  } catch (error) {
+    if (error instanceof RenderError) throw error;
     // Keep account information and provider error bodies out of API responses.
   }
   throw new RenderError(503, "The approved test rendering price or balance could not be verified");

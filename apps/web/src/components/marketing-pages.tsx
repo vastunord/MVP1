@@ -14,10 +14,12 @@ import { TopicChoices } from "./topic-choices";
 import { KnowledgeReturn } from "./knowledge-return";
 import { Action, Closing, Photo, Section } from "./marketing-elements";
 import { MarketingStudies, FaqLink } from "./marketing-studies";
+import { SupportForm } from "./support-form";
+import { supportTopics } from "@/lib/support";
 import "./marketing-pages.css";
 
 type T = (nb: string, en: string) => string;
-type PageContext = { locale: Locale; t: T };
+type PageContext = { locale: Locale; t: T; newsletter?: boolean; contactTopic?: string | string[] };
 function Hero({
   caption,
   title,
@@ -114,7 +116,7 @@ function About({ locale, t }: PageContext) {
                 "An image gives you something specific to compare, refine and discuss before moving forward.",
               )}
             </p>
-            <p>{t("Shenoy Gruppen driver Vastu Nord fra Asker. Kontakt oss på", "Shenoy Gruppen operates Vastu Nord from Asker, Norway. Reach us at")} <a href="mailto:contact@vastu.no">contact@vastu.no</a>.</p>
+            <p>{t("Shenoy Gruppen driver Vastu Nord fra Asker.", "Shenoy Gruppen operates Vastu Nord from Asker, Norway.")} <Link href={publicHref("/contact", locale)}>{t("Kontakt oss", "Contact us")}</Link>.</p>
           </div>
         </div>
       </Section>
@@ -356,7 +358,7 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
     </>
   );
 }
-function Contact({ locale, t }: PageContext) {
+function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
   const paths = [
     [
       t("Produkthjelp", "Product support"),
@@ -368,8 +370,8 @@ function Contact({ locale, t }: PageContext) {
     [
       t("Salg", "Sales"),
       t(
-        "Spørsmål om abonnement og tilgang.",
-        "Questions about plans and access.",
+        "Spør om visualisering som del av et bygge- eller oppussingsprosjekt.",
+        "Ask about visualization for a building or renovation project.",
       ),
     ],
     [
@@ -383,8 +385,9 @@ function Contact({ locale, t }: PageContext) {
         "Share an idea about the product experience.",
       ),
     ],
+    [t("Vannmerke", "Watermark"), t("Be om vurdering av en eksport uten vannmerke.", "Request a review for a watermark-free export.")],
   ];
-  const [subject, setSubject] = useState(0);
+  const [subject, setSubject] = useState(Math.max(0, supportTopics.findIndex(value => value === contactTopic)));
   return (
     <>
       <Hero
@@ -407,7 +410,7 @@ function Contact({ locale, t }: PageContext) {
         <h2>{t("Velg riktig inngang.", "Pick the right door.")}</h2>
         <div className="mp-topics mp-contact-paths">
           {paths.map(([name, hint], i) => (
-            <a href="#contact-form" onClick={() => setSubject(i)} key={name}>
+            <a href="#contact-form" aria-current={subject === i ? "true" : undefined} onClick={() => setSubject(i)} key={name}>
               <strong>{name} ↘</strong>
               <p>{hint}</p>
             </a>
@@ -417,19 +420,19 @@ function Contact({ locale, t }: PageContext) {
       <Section tone="sand" id="contact-form">
         <div className="mp-form-grid">
           <div>
-            <p className="mp-kicker">{t("Kontakt oss", "Get in touch")}</p>
+            <p className="mp-kicker">{paths[subject][0]}</p>
             <h2>{t("Send en melding", "Send a message")}</h2>
             <p>
               {t(
-                "Send en e-post med en kort beskrivelse, eller les guidene.",
-                "Email a short description of your question or browse the guides.",
+                "Fortell hva du trenger hjelp til. Unngå sensitive personopplysninger.",
+                "Tell us what you need help with. Leave out sensitive personal information.",
               )}
             </p>
-            <p><a href={`mailto:contact@vastu.no?subject=${encodeURIComponent(paths[subject][0])}`}>contact@vastu.no</a></p>
-            <Action href={publicHref("/resources", locale)} secondary>
-              {t("Se ressursene", "Browse resources")}
+            <Action href="/app/" secondary>
+              {t("Åpne Studio", "Open Studio")}
             </Action>
           </div>
+          <SupportForm locale={locale} topic={supportTopics[subject]} newsletter={newsletter}/>
         </div>
       </Section>
       <FaqLink locale={locale} />
@@ -444,11 +447,15 @@ function Contact({ locale, t }: PageContext) {
 export function MarketingPages({
   locale,
   page,
+  newsletter = false,
+  contactTopic,
   studyCards = [],
 }: {
   locale: Locale;
   page: string;
   authReady?: boolean;
+  newsletter?: boolean;
+  contactTopic?: string | string[];
   studyCards?: StudyCard[];
 }) {
   const t: T = (nb, en) => (locale === "en" ? en : nb);
@@ -511,7 +518,7 @@ export function MarketingPages({
   const View = views[page];
   return View ? (
     <div className="mp-pages">
-      <View locale={locale} t={t} />
+      <View key={typeof contactTopic === "string" ? contactTopic : page} locale={locale} t={t} newsletter={newsletter} contactTopic={contactTopic} />
     </div>
   ) : null;
 }

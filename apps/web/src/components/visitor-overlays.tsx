@@ -22,6 +22,8 @@ import {
   parseNewsletterDisplay,
   readPreference,
   saveCookieChoices,
+  pendingChoiceReceipt,
+  syncChoiceReceipts,
   setNewsletterDisplay,
   type CookieChoices,
 } from "@/lib/visitor-preferences";
@@ -131,6 +133,7 @@ function CookiePreferences({
   const en = locale === "en";
   const [statistics, setStatistics] = useState(choices?.statistics ?? false);
   const [marketing, setMarketing] = useState(choices?.marketing ?? false);
+  const pendingReceipt = useSyncExternalStore(observePreferences, pendingChoiceReceipt, () => false);
   return (
     <form
       className="vn-visitor-content vn-cookie-form"
@@ -207,6 +210,8 @@ function CookiePreferences({
       <button type="submit" className="vn-panel-action">
         {en ? "Save choices" : "Lagre valg"}
       </button>
+      {pendingReceipt && <p role="status">{en ? "Your choices apply on this device. A privacy receipt is waiting to sync." : "Valgene dine gjelder på denne enheten. En personvernkvittering venter på synkronisering."}
+        {" "}<button type="button" onClick={() => void syncChoiceReceipts()}>{en ? "Retry" : "Prøv igjen"}</button></p>}
     </form>
   );
 }
@@ -368,6 +373,11 @@ export function VisitorExperience({
     serverPreference,
   );
   const choices = parseCookieChoices(rawConsent ?? null);
+  useEffect(() => {
+    void syncChoiceReceipts();
+    window.addEventListener("online", syncChoiceReceipts);
+    return () => window.removeEventListener("online", syncChoiceReceipts);
+  }, [pathname]);
   const display = parseNewsletterDisplay(rawOffer ?? null);
   const [open, setOpen] = useState<{ layer: Layer; pathname: string } | null>(
     null,

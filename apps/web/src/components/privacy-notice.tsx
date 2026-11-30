@@ -1,4 +1,4 @@
-import type { Locale } from "@/lib/i18n";
+import { publicHref, type Locale } from "@/lib/i18n";
 import { billingMerchant } from "@/lib/billing-merchant";
 import "./privacy-notice.css";
 
@@ -23,7 +23,7 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
           <li>{t("Når du godkjenner behandling og starter en generering, sendes det valgte bildet, referansene og beskrivelsen til MNML.", "When you consent and start a render, MNML receives the selected photo, references and brief.")}</li>
           <li>{t("Det lagrede resultatet er privat. Publisering krever et eget valg fra deg.", "Your saved result is private. Publication requires a separate choice from you.")}</li>
         </ul>
-        <a href="mailto:contact@vastu.no">{t("Still et personvernspørsmål", "Ask a privacy question")}</a>
+        <a href={publicHref("/contact", locale) + "#contact-form"}>{t("Still et personvernspørsmål", "Ask a privacy question")}</a>
       </section>
       <section>
         <h2>{t("Valg på enheten din", "Choices on your device")}</h2>
@@ -42,6 +42,7 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       </section>
       <section>
         <h2>{t("Statistikk og markedsføring", "Statistics and marketing")}</h2>
+        <p>{t("Når du endrer valget, forsøker vi å registrere en separat kvittering med formål, versjon og tidspunkt. Kvitteringen inneholder ingen konto-ID eller IP-adresse. Det lokale valget gjelder også dersom kvitteringen ikke kan registreres.", "When you change your choice, we try to record a separate receipt with its purposes, version and time. The receipt contains no account ID or IP address. Your local choice applies even if the receipt cannot be saved.")}</p>
         <p>
           {t(
             "Begge kategoriene er av inntil du selv velger dem. Nettstedet bruker ingen valgfrie analyseverktøy, sporingspiksler eller annonseskript. Du har tilgang til de samme sidene uansett hva du velger.",
@@ -61,7 +62,7 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       <section>
         <h2>Prana</h2>
         <p>{t("Prana og forbedring av tekst deler time- og døgnkvoter. Vi bruker kortvarige, nøkkelbaserte koder for nettverksadresse og innlogget konto i et privat lager. Kvoteposten inneholder verken rå adresser eller samtaletekst, og neste aktive UTC-døgn erstatter det forrige.", "Prana and brief improvement share hourly and daily limits. We use short-lived keyed codes for the network address and signed-in account in private storage. The quota record contains neither raw addresses nor conversation text. The next active UTC day replaces the previous one.")}</p>
-        <p>{t("Når du ber om et direktesvar, sendes spørsmålet til Groq for å lage svaret. Unngå adresser og andre personopplysninger. Spørsmål og svar vises midlertidig i appen. Vastu Nord lagrer ingen samtalehistorikk i appdatabasen. Groq håndterer trafikkgrenser og beskriver sin egen databehandling her.", "When you request a live answer, your question goes to Groq to generate a response. Leave out addresses and other personal details. The app displays the exchange temporarily. Vastu Nord does not save a conversation history in its database. Groq manages service limits and describes its own data handling here.")} <a href="https://console.groq.com/docs/your-data">{t("Groqs databehandling", "Groq’s data policy")}</a></p>
+        <p>{t("Når du ber Prana om hjelp, sendes teksten og relevante meldinger fra samtalen til Azure OpenAI. Unngå adresser og andre personopplysninger. Utvekslingen vises midlertidig i appen. Vastu Nord lagrer ingen samtalehistorikk i appdatabasen.", "When you ask Prana for help, your text and relevant conversation turns go to Azure OpenAI. Leave out addresses and other personal details. The exchange is displayed temporarily. Vastu Nord does not save a conversation history in its database.")}</p>
       </section>
       <section>
         <h2>{t("Bilder, film og favoritter", "Images, films and favourites")}</h2>
@@ -89,13 +90,14 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       </section>
       <section>
         <h2>{t("Kontakt om personvern", "Privacy enquiries")}</h2>
+        <p>{t("Kontaktskjemaet lagrer navnet, e-postadressen, eventuelt telefonnummer og meldingen i vår private supportinnboks. Resend varsler supportteamet. Påmelding til nyhetsbrevet er et eget valg.", "The contact form saves your name, email, optional phone number and message in our private support inbox. Resend notifies our support team. Newsletter signup is a separate choice.")}</p>
         <p>{t("Vastu Nord drives av", "Vastu Nord is operated by")} {billingMerchant.legalName} ({t("org.nr.", "organisation number")} {billingMerchant.registrationNumber}).</p>
         <p>
           {t(
             "Du kan kontakte Vastu Nord om lagrede opplysninger eller be om innsyn, retting eller sletting.",
             "Contact Vastu Nord about information held about you or to request access, correction or deletion.",
           )}{" "}
-          <a href={`mailto:${billingMerchant.supportEmail}`}>{billingMerchant.supportEmail}</a>
+          <a href={publicHref("/contact", locale) + "#contact-form"}>{t("Åpne kontaktskjemaet", "Open the contact form")}</a>
         </p>
         <p>{t("Du kan trekke tilbake samtykke og be oss vurdere begrensning av behandling. Hvis du mener at opplysningene dine er behandlet ulovlig, kan du klage til Datatilsynet.", "You can withdraw consent and request a restriction on processing. If you believe your data has been handled unlawfully, you can complain to the Norwegian Data Protection Authority.")} <a href={locale === "en" ? "https://www.datatilsynet.no/en/about-us/contact-us/how-to-complain-to-the-norwegian-dpa/" : "https://www.datatilsynet.no/om-datatilsynet/kontakt-oss/klage-til-datatilsynet/"}>{t("Klage til Datatilsynet", "How to make a complaint")}</a></p>
       </section>

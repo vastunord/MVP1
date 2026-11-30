@@ -17,6 +17,7 @@ export function TermsNotice({ locale }: { locale: Locale }) {
     </section>
     <section>
       <h2>{t("Bilder og rettigheter", "Images and permissions")}</h2>
+      <p>{t("Nye konseptbilder fra Studio leveres med Vastu Nords vannmerke. Du kan be om en vurdering av en kopi uten vannmerke.", "New Studio concepts are delivered with a Vastu Nord watermark. You can request a review for an unmarked copy.")}{" "}<Link href={publicHref("/contact", locale) + "?topic=watermark#contact-form"}>{t("Kontakt oss om et bilde", "Ask about an image")}</Link></p>
       <p>{t("Bruk bare bilder og tekst du har rett til å bruke. Unngå personopplysninger og bilder av andre uten deres tillatelse. Vastu Nords logo, redaksjonelle bilder og eksempelmateriale krever tillatelse for gjenpublisering. Du beholder rettighetene du allerede har til eget materiale.", "Use images and text you have permission to use. Leave out personal details and photos of others without their permission. Obtain permission before republishing Vastu Nord branding, editorial images or illustrative material. You retain your existing rights in your own material.")}</p>
       <p>{t("Når deling er tilgjengelig, velger du separat om et bilde kan vurderes for galleriet eller en bestemt sosial kanal. Kontakt oss hvis du vil trekke tilbake en tillatelse, få et bilde vurdert for fjerning eller melde en rettighetsfeil.", "Where sharing is available, you choose separately whether an image may be considered for the gallery or a particular social channel. Contact us to withdraw permission, request removal or report a rights issue.")}</p>
     </section>
@@ -25,7 +26,7 @@ export function TermsNotice({ locale }: { locale: Locale }) {
       <p>{billingMerchant.legalName} · {t("Organisasjonsnummer", "Organisation number")} {billingMerchant.registrationNumber}</p>
       <p>{billingMerchant.addressLines.slice(0, -1).join(", ")}, {new Intl.DisplayNames([locale], { type: "region" }).of(billingMerchant.countryCode)}</p>
       {!billingMerchant.vatRegistered && <p>{t("Selgeren er ikke registrert i Merverdiavgiftsregisteret og beregner ikke merverdiavgift.", "The seller is not registered for VAT and does not charge VAT.")}</p>}
-      <p>{t("Spørsmål om betaling, bilder eller kontoen din?", "Questions about billing, images or your account?")} <a href={`mailto:${billingMerchant.supportEmail}`}>{billingMerchant.supportEmail}</a></p>
+      <p>{t("Spørsmål om betaling, bilder eller kontoen din?", "Questions about billing, images or your account?")} <Link href={publicHref("/contact", locale)}>{t("Kontakt Vastu Nord", "Contact Vastu Nord")}</Link></p>
       <p><Link href={publicHref("/privacy", locale)}>{t("Personvern og informasjonskapsler", "Privacy and cookies")}</Link></p>
     </section>
   </article>;

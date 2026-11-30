@@ -33,16 +33,19 @@ test("home study controls and transformation directions lead into the Studio", a
       page.getByRole("main").locator(".mk-label").filter({ hasText: label }),
     ).toHaveCount(0);
   }
-  const illustrations = page.locator("#questions li img");
-  await expect(illustrations).toHaveCount(4);
+  const illustrations = page.locator("#from-photo li img");
+  await expect(illustrations).toHaveCount(3);
   for (const image of await illustrations.all()) {
     await expect(image).toHaveAttribute("alt", /.+/);
     await image.scrollIntoViewIfNeeded();
     await image.evaluate(node => (node as HTMLImageElement).decode());
   }
-  await expect(page.getByRole("main").getByRole("link", {name: "Frequently asked questions"})).toHaveAttribute("href", "/en/faq");
-  await page.getByRole("link", { name: "Change the lighting" }).click();
-  await expect(page).toHaveURL(/app\/tools\/lighting-reimagination$/);
+  const questions = page.locator(".v8-faq details");
+  await expect(questions).toHaveCount(26);
+  await questions.first().locator("summary").click();
+  await expect(questions.first()).toHaveAttribute("open", "");
+  await page.locator("#from-photo").getByRole("link", {name:"Open Studio"}).click();
+  await expect(page).toHaveURL(/app\/tools\/room-reimagination$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 

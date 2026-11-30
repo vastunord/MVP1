@@ -1,0 +1,25 @@
+.comparison-paired, .comparison-rotation { container-type: inline-size; min-width: 0; width: 100%; }
+.comparison-paired-photos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(.4rem,2cqw,1.4rem); }
+.comparison-paired-photos figure { min-width: 0; margin: 0; }
+.comparison-paired-photo { position: relative; aspect-ratio: 3 / 2; border-radius: .8rem; overflow: hidden; background: color-mix(in srgb,currentColor 9%,transparent); }
+.comparison-paired-photo img { object-fit: contain; }
+.comparison-paired-photos figcaption { font-size: .83rem; margin: .65rem 0 0; }
+.comparison-framing { margin: .75rem 0 0; font-size: .84rem; line-height: 1.4; }
+.comparison-rotation-stage .reveal-panes { grid-template-columns: minmax(0,1fr) minmax(0,2fr); align-items: end; }
+.comparison-rotation-stage .reveal-original { width: 100%; }
+.comparison-rotation-stage :is(.reveal-panes,.comparison-paired-photos) {
+  min-height: calc(clamp(8rem,40cqw,29rem) + 2.5rem);
+  align-items: end;
+}
+.comparison-rotation-stage :is(.reveal-concept .reveal-photo,.comparison-paired-photo) { height: clamp(8rem,40cqw,29rem); aspect-ratio: auto; }
+.comparison-rotation-stage .reveal-original .reveal-photo { max-height: clamp(8rem,40cqw,29rem); }
+.comparison-rotation-stage :is(.reveal-playback,.comparison-framing) { min-height: 3.5rem; margin-top: .5rem; }
+.comparison-rotation-footer { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: .5rem; min-height: 4.5rem; margin-top: .6rem; }
+.comparison-rotation-footer strong, .comparison-rotation-footer span { display: block; }
+.comparison-rotation-footer strong { font-size: clamp(.9rem,2cqw,1.1rem); overflow-wrap: anywhere; }
+.comparison-rotation-footer span { font-size: .76rem; font-variant-numeric: tabular-nums; }
+.comparison-rotation-controls { display: flex; align-items: center; gap: .2rem; }
+.comparison-rotation-controls button { color: inherit; background: transparent; border: 1px solid var(--border); border-radius: 50%; min-width: 44px; min-height: 44px; cursor:pointer; }
+.comparison-rotation-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.gallery-comparisons { margin: 1.25rem 0 2rem; padding: 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--glass-surface,var(--surface)); }
+.gallery-comparisons summary { cursor: pointer; padding-block: .65rem; font-weight: 600; }

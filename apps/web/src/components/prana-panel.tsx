@@ -16,6 +16,7 @@ const tabs = ["Prana", "Quick Tips", "Film"] as const;
 export function PranaPanel({ locale, enabled, filmId }: { locale: Locale; enabled: boolean; filmId?: string }) {
   const t = (nb: string, en: string) => (locale === "en" ? en : nb);
   const [tab, setTab] = useState(0);
+  const [filmAllowed, setFilmAllowed] = useState(false);
   const [topic, setTopic] = useState(0);
   const guide = guides[topic];
   const id = useId();
@@ -105,7 +106,7 @@ export function PranaPanel({ locale, enabled, filmId }: { locale: Locale; enable
             )}
             {index === 2 && tab === 2 && (
               <>
-                <PranaFilm locale={locale} featured={filmId} />
+                <PranaFilm locale={locale} featured={filmId} playbackAllowed={filmAllowed} allowPlayback={() => setFilmAllowed(true)} />
                 <Link className="prana-text-link" href="/app/home-experience">
                   {t("Åpne boligopplevelsen", "Open Home Experience")}{" "}
                   <span aria-hidden="true">↗</span>

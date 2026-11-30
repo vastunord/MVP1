@@ -1,5 +1,14 @@
+import type { RevealPair } from "./signature-pair.ts";
+
+type Bilingual = readonly [string, string];
+type ComparisonStudy = {
+  id: string; aspectRatio: number; before: string; after: string;
+  title: Bilingual; beforeAlt: Bilingual; afterAlt: Bilingual;
+  presentation?: RevealPair["presentation"];
+};
+
 // Visually matched from the owner-supplied BeforeAfter collection. Language order is Norwegian, English.
-export const homeComparisons = [
+export const homeComparisons: readonly ComparisonStudy[] = [
   {
     "id": "city-living",
     "aspectRatio": 1668 / 943,
@@ -197,5 +206,32 @@ export const homeComparisons = [
       "Stuen med møblert sittegruppe, innrammet kunst og varm belysning.",
       "The living room with grouped seating, framed art and warm lighting."
     ]
-  }
-] as const;
+  },
+  {
+    id: "bedroom-corner", aspectRatio: 1.5, presentation: "paired",
+    before: "/media/examples/bedroom-corner-before.webp", after: "/media/examples/bedroom-corner-after.webp",
+    title: ["Soveromskrok", "Bedroom corner"],
+    beforeAlt: ["Seng med tregavl ved en lav TV-benk mot en lys vegg.", "Wooden bed beside a low TV cabinet against a pale wall."],
+    afterAlt: ["Soverommet med planter, innrammet kunst og lys langs taket.", "Bedroom concept with plants, framed prints and soft ceiling lighting."],
+  },
+  {
+    id: "salon-wall", aspectRatio: 1.5, presentation: "paired",
+    before: "/media/examples/salon-wall-before.webp", after: "/media/examples/salon-wall-after.webp",
+    title: ["Stue med bildevegg", "Gallery-wall living room"],
+    beforeAlt: ["Sofa og salongbord foran en lys vegg mellom døren og vinduet.", "Sofa and coffee table against a pale wall between the door and window."],
+    afterAlt: ["Lys sofa mot en mørkegrønn bildevegg ved et høyt vindu.", "Pale sofa against a dark green gallery wall beside a tall window."],
+  },
+  {
+    id: "garden-rotunda", aspectRatio: 1.5,
+    before: "/media/examples/garden-rotunda-before.webp", after: "/media/examples/garden-rotunda-after.webp",
+    title: ["Rundt hagerom", "Round garden room"],
+    beforeAlt: ["Lav benk og salongbord under et rundt takvindu.", "Low bench and coffee table beneath a round skylight."],
+    afterAlt: ["Hagerommet med en bildevegg, planter og lave sitteplasser.", "Garden room with a gallery wall, plants and low seating."],
+  },
+];
+
+export function localizeComparison(scene: ComparisonStudy, english: boolean): RevealPair {
+  const language = english ? 1 : 0;
+  return { before: scene.before, after: scene.after, ratio: scene.aspectRatio, presentation: scene.presentation,
+    beforeAlt: scene.beforeAlt[language], afterAlt: scene.afterAlt[language] };
+}

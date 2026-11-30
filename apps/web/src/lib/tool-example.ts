@@ -1,4 +1,4 @@
-import { homeComparisons } from "./home-comparisons.ts";
+import { homeComparisons, localizeComparison } from "./home-comparisons.ts";
 import { signaturePair, type RevealPair } from "./signature-pair.ts";
 
 const scenes: Record<string, string> = {
@@ -17,7 +17,7 @@ const illustrations: Record<string, readonly [string, string, string, string]> =
 };
 export function toolExample(toolId: string, en: boolean, sampleId?: string): RevealPair | undefined {
   const scene = homeComparisons.find(item => item.id === (sampleId ? sampleId.replace(/^hero-/, "") : scenes[toolId]));
-  if (scene) return {before:scene.before, after:scene.after, beforeAlt:scene.beforeAlt[en ? 1 : 0], afterAlt:scene.afterAlt[en ? 1 : 0], ratio:scene.aspectRatio};
+  if (scene) return localizeComparison(scene, en);
   if (sampleId) return;
   if (toolId === "virtual-home-staging") return signaturePair(en);
   if (toolId === "lighting-reimagination") return { before:"/media/signature/concept.webp", after:"/media/examples/practical-evening.webp", beforeAlt:en ? "Living room in daylight" : "Stue i dagslys", afterAlt:en ? "The same room under evening lighting" : "Samme stue med kveldsbelysning",ratio:1 };
@@ -27,33 +27,14 @@ export function toolExample(toolId: string, en: boolean, sampleId?: string): Rev
 
 export type ComparisonExample = RevealPair & { id: string; title: string };
 
-const studioScenes = [
-  { id: "bedroom-corner", title: ["Soveromskrok", "Bedroom corner"], before: ["Seng og kommode mot en lys vegg.", "Bed and dresser against a pale wall."], after: ["Sengekrok med planter og innfelt lys.", "The bedroom with plants and recessed lighting."] },
-  { id: "salon-wall", title: ["Stue med bildevegg", "Gallery-wall living room"], before: ["Sofa og salongbord foran en lys vegg.", "Sofa and coffee table against a pale wall."], after: ["Stuen med grønne vegger og innrammet kunst.", "The living room with green walls and framed art."] },
-  { id: "garden-rotunda", title: ["Rundt hagerom", "Round garden room"], before: ["Sitteplass under et rundt takvindu.", "Seating beneath a round skylight."], after: ["Hagerommet med kunst, planter og nye sitteplasser.", "The garden room with artwork, plants and new seating."] },
-] as const;
-
 // Only reviewed, published derivatives belong here. Original owner folders and
 // private customer images must never be exposed through a directory listing.
 export function comparisonExamples(toolId: string, en: boolean, sampleId?: string): ComparisonExample[] {
   const collection: ComparisonExample[] = homeComparisons.map((scene) => ({
     id: "hero-" + scene.id,
     title: scene.title[en ? 1 : 0],
-    before: scene.before,
-    after: scene.after,
-    beforeAlt: scene.beforeAlt[en ? 1 : 0],
-    afterAlt: scene.afterAlt[en ? 1 : 0],
-    ratio: scene.aspectRatio,
+    ...localizeComparison(scene, en),
   }));
-  for (const scene of studioScenes) {
-    const language = en ? 1 : 0;
-    collection.push({
-      id: scene.id, title: scene.title[language], ratio: 1.5,
-      before: "/media/examples/" + scene.id + "-before.webp",
-      after: "/media/examples/" + scene.id + "-after.webp",
-      beforeAlt: scene.before[language], afterAlt: scene.after[language],
-    });
-  }
   const preferred = toolExample(toolId, en, sampleId);
   if (!preferred) return collection;
   const existing = collection.find((item) => item.before === preferred.before && item.after === preferred.after);

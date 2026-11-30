@@ -16,7 +16,7 @@ import { privacyTitle } from "@/components/privacy-notice";
 import { authReadiness, verifiedSessionUserId } from "@/server/auth-readiness";
 import { messages, publicHref, type Locale, type MessageKey } from "@/lib/i18n";
 import { studioAuthQuery } from "@/lib/studio-return";
-type Props = { params: Promise<{ path?: string[] }>; searchParams: Promise<{page?:string | string[]; intent?:string | string[]; returnTo?:string | string[]}> };
+type Props = { params: Promise<{ path?: string[] }>; searchParams: Promise<{page?:string | string[]; topic?:string | string[]; intent?:string | string[]; returnTo?:string | string[]}> };
 function resolve(path: string[] = []) {
   const locale: Locale = path[0] === "en" ? "en" : "nb-NO";
   return { locale, segments: locale === "en" ? path.slice(1) : path };
@@ -37,7 +37,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const descriptions: Record<string, [string, string]> = {
     resources: ["Les praktiske guider og utforsk illustrerte bildestudier om rom, materialer og lys.", "Read practical guides and explore illustrated studies of rooms, materials and light."],
     features: ["Oppdag arbeidsflyter for interiør, fasader og uterom i Studio.", "Discover Studio workflows for interiors, façades and outdoor spaces."],
-    pricing: ["Se tilgang til Studio, bildeenheter og aktuelle betalingsmuligheter.", "Explore Studio access, image units and available payment options."],
     faq: ["Finn svar om bilder, rendring, prosjekter, personvern og betaling.", "Find answers about photos, rendering, projects, privacy and payment."],
     about: ["Les om Vastu Nord og Shenoy Gruppen i Asker.", "Meet Vastu Nord and its operator, Shenoy Gruppen in Asker."],
     contact: ["Kontakt Vastu Nord om kontoen din, bilder eller betaling.", "Contact Vastu Nord about your account, images or billing."],
@@ -64,6 +63,8 @@ export default async function Page({ params, searchParams }: Props) {
   const { locale, segments } = resolve((await params).path);
   if (segments.join("/") === "solutions/living-room-design")
     redirect(publicHref("/features", locale));
+  if (segments.join("/") === "pricing")
+    redirect(publicHref("/contact", locale) + "?topic=partnership#contact-form");
   const journal = segments[0]==="resources" && segments[1]==="journal" && segments.length<=3 && Boolean(journalOrigin(process.env));
   const pageNumber = journal ? Number((await searchParams).page ?? 1) : 1;
   if (!Number.isSafeInteger(pageNumber) || pageNumber<1 || pageNumber>10000) notFound();
@@ -126,6 +127,7 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <Marketing
           locale={locale}
+            contactTopic={segments.join("/") === "contact" ? (await searchParams).topic : undefined}
           page={segments.join("/")}
           authReady={authState.ready}
         />

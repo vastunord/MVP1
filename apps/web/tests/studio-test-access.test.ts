@@ -30,6 +30,10 @@ test("catalogue preflight requires exact model, single-image price and sufficien
     };
   }
   assert.equal(await verifyTestRenderQuote("fixture",provider(model,0.099)),99000);
+  await assert.rejects(verifyTestRenderQuote("fixture",provider(model,1),1), /reference selection/);
+  const oneReference = { ...model, capabilities: { max_references: 1 } };
+  assert.equal(await verifyTestRenderQuote("fixture",provider(oneReference,1),1),99000);
+  await assert.rejects(verifyTestRenderQuote("fixture",provider(oneReference,1),2), /reference selection/);
   await assert.rejects(verifyTestRenderQuote("fixture",provider(model,0.098)));
   await assert.rejects(verifyTestRenderQuote("fixture",provider({...model,prices:{render_usd:0.099001}},1)));
   await assert.rejects(verifyTestRenderQuote("fixture",provider({...model,id:"v4.6"},1)));

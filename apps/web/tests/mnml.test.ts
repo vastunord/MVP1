@@ -9,6 +9,7 @@ import {
 import { tools } from "@vastunord/contracts/tools";
 import {
   parseRender,
+  assertFundedStill,
   mnmlConfig,
   submitRender,
   checkRender,
@@ -27,6 +28,50 @@ const input = {
   prompt: "Light oak shelving",
   avoid: "",
 };
+
+// Explicit expectations keep drift in the registry or provider wiring observable.
+const contracts = {
+  "room-reimagination": "interior", "virtual-home-staging": "interior",
+  "furniture-refresh": "interior", "seasonal-styling": "interior",
+  "material-refinement": "interior", "lighting-reimagination": "interior", "decor-redefinition": "interior",
+  "outdoor-visualization": "exterior", "sky-transformation": "exterior", "seasonal-transformation": "exterior",
+  "hardscape-design": "landscape", "garden-design": "landscape", "pool-redesign": "landscape",
+  "visual-cleanup": "edits", "perspective-correction": "edits", "resolution-enhancement": "enhancements",
+  "object-placement": "local",
+};
+
+test("every catalog workflow has an explicit provider contract", () => {
+  assert.deepEqual(Object.keys(contracts).sort(),tools.map(tool=>tool.id).sort());
+});
+for (const [toolId, operation] of Object.entries(contracts)) {
+  test(`${toolId} constructs its documented request or remains unavailable`, async () => {
+    const build = () => parseRender({ ...input, toolId, prompt: operation === "enhancements" ? "" : input.prompt });
+    if (operation === "local") {
+      assert.throws(build, /locally only/);
+      return;
+    }
+    const brief = build();
+    const funded = ["interior","exterior","landscape"].includes(operation);
+    if (funded) assert.doesNotThrow(() => assertFundedStill(brief));
+    else assert.throws(() => assertFundedStill(brief), /outside/);
+    const image = "data:image/webp;base64,fixture";
+    const captured = await submitRender("fixture",brief,image,[],async (url,init) => {
+      assert.equal(String(url),"https://api.mnml.ai/v2/" + (funded ? "renders" : operation));
+      assert.equal(new Headers(init?.headers).get("Idempotency-Key"),brief.id);
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.image,image);
+      if(funded) {
+        assert.equal(body.mode,operation);
+        assert.equal(body.engine,"v4.5-fast");
+        assert.equal(body.count,1);
+        assert.equal(body.aspect_ratio,"auto");
+      } else if(operation==="edits") assert.match(body.prompt,/Light oak shelving/);
+      else assert.equal(body.kind,"enhance");
+      return Response.json({success:true,data:{id:"contract-fixture",status:"queued"}});
+    });
+    assert.equal(captured.id,"contract-fixture");
+  });
+}
 test("MNML reads the provider key only in Development and the pinned Preview", () => {
   const env = { APP_ENV: "development", MNMLAPI: "fixture" };
   assert.deepEqual(mnmlConfig(env), { key: "fixture" });

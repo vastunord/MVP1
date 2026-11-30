@@ -8,7 +8,7 @@ test("the film panel keeps playback optional and stops it when the tab closes", 
     return route.fulfill({ contentType: "text/html", body: "<title>Test player</title>" });
   });
   await page.goto("/en?assistant=prana");
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await panel.getByRole("tab", { name: "Film", exact: true }).click();
   await expect(panel.getByRole("link", { name: /@VastuNord/ })).toHaveAttribute("href", "https://www.youtube.com/@VastuNord");
   const play = panel.getByRole("button", { name: "Play here" });
@@ -89,7 +89,7 @@ test("consent defaults, changes, revocation and version renewal are independent 
   );
 });
 
-test("unavailable newsletter stays closed while Prana remains non-modal", async ({
+test("newsletter waits for an idle page and preserves dismissal while signup is unavailable", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -101,7 +101,7 @@ test("unavailable newsletter stays closed while Prana remains non-modal", async 
   await page.clock.fastForward(32_000);
   await expect(invite).toHaveCount(0);
   await prana.click();
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel.getByRole("tab")).toHaveText([
     "Prana",
     "Quick Tips",
@@ -124,26 +124,31 @@ test("unavailable newsletter stays closed while Prana remains non-modal", async 
   await page.clock.fastForward(15_000);
   await expect(invite).toHaveCount(0);
   await page.clock.fastForward(60_000);
-  await expect(invite).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Newsletter", exact: true })).toHaveCount(0);
+  await expect(invite).toBeVisible();
+  await expect(invite).toContainText("Email sign-up is currently unavailable");
+  await page.keyboard.press("Escape");
+  const ticket = page.getByRole("button", { name: "Newsletter", exact: true });
+  await expect(ticket).toBeFocused();
   await page.goto("/en/about");
   await page.reload();
   await page.clock.fastForward(60_000);
   await expect(invite).toHaveCount(0);
+  await ticket.click();
+  await expect(invite).toBeVisible();
 });
 
 test("header and legacy assistant links open the single floating Prana panel", async ({
   page,
 }) => {
   await page.goto("/en?assistant=prana&preserve=yes");
-  const panel = page.getByRole("dialog", { name: "VastuNord Prana" });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(/\/en\?preserve=yes$/);
   await page.keyboard.press("Escape");
   await page.reload();
   await expect(panel).toHaveCount(0);
   const headerTrigger = page.getByRole("button", {
-    name: "VastuNord Prana",
+    name: /^(Ask|Spør) Prana$/,
     exact: true,
   });
   await headerTrigger.click();

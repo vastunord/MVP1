@@ -18,7 +18,7 @@ test("studio opens on a single image with optional comparison and tool selection
   await page.getByRole("button", { name: "Enkeltbilde" }).click();
   await expect(comparison).toHaveCount(0);
   await expect(page.locator(".editor-topbar a")).toHaveAttribute("href", "/app");
-  await page.locator(".studio-engine > summary").click();
+  await expect(page.locator(".studio-engine h2")).toContainText("Model");
   await expect(page.getByRole("radio", { name:"Prajñā Lite v1.0" })).toBeChecked();
   await expect(page.getByRole("radio", { name:/Prajñā Core/ })).toBeDisabled();
   await page

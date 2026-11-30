@@ -3,7 +3,7 @@ export const faqCategories = {
   results: ["Resultater", "Results"],
   privacy: ["Personvern", "Privacy"],
   rights: ["Bruksrettigheter", "Usage rights"],
-  billing: ["Betaling", "Billing"],
+  billing: ["Samarbeid og kundestøtte", "Partnerships and support"],
 } as const;
 
 export const faqEntries = [
@@ -266,33 +266,33 @@ export const faqEntries = [
   {
     "id": "price",
     "category": "billing",
-    "policyPath": "/pricing",
-    "source": "Vastu Nord pricing and terms",
+    "policyPath": "/contact",
+    "source": "Vastu Nord project partnership brief",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
-      "question": "Hvor finner jeg prisene?",
-      "answer": "Se tilgjengelige tilbud på prissiden. Kontroller beløp, valuta og betalingsperiode før du godkjenner et kjøp."
+      "question": "Kan en håndverker bruke visualiseringen min?",
+      "answer": "Du kan vise det nedlastede konseptet til en fagperson du velger. Ta kontakt hvis du vil diskutere materialer og neste steg med en prosjektpartner. Bildet ditt forblir privat i Studio."
     },
     "en": {
-      "question": "Where can I find prices?",
-      "answer": "See available offers on the pricing page. Check the amount, currency and payment period before authorizing a purchase."
+      "question": "Can I show a renovation contractor my concept?",
+      "answer": "You can show the downloaded concept to a professional you choose. Contact us to discuss materials and next steps with a project partner. Your image stays private in Studio."
     }
   },
   {
     "id": "recurring",
     "category": "billing",
-    "policyPath": "/pricing",
-    "source": "Vastu Nord pricing and terms",
+    "policyPath": "/contact",
+    "source": "Vastu Nord project partnership brief",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
-      "question": "Er betaling et engangskjøp eller gjentakende?",
-      "answer": "Sjekk tilbudet for pris, varighet og eventuelle fornyelsesvilkår. Å bla i Studio oppretter ikke et abonnement."
+      "question": "Hvordan kan firmaet mitt samarbeide med Vastu Nord?",
+      "answer": "Velg samarbeid i kontaktskjemaet. Fortell hvor dere arbeider, hvilken type eiendoms- eller oppussingsprosjekt dere planlegger, og hvordan dere ønsker å bruke visualiseringer."
     },
     "en": {
-      "question": "Is a payment one-off or recurring?",
-      "answer": "Check the offer for price, duration and any renewal terms. Browsing Studio does not create a subscription."
+      "question": "How can my company work with Vastu Nord?",
+      "answer": "Choose partnerships in the contact form. Tell us where you work, what kind of development or renovation you are planning, and how you would like to use visualizations."
     }
   },
   {

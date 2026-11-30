@@ -13,7 +13,6 @@ import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { Gallery } from "./workspace-gallery";
 import { journalOrigin } from "@/server/journal";
 import { MarketingFaq } from "./marketing-faq";
-import { MarketingPricing, publicOffer } from "./marketing-pricing";
 import "./marketing-v5.css";
 
 export const publicPages = [
@@ -21,7 +20,6 @@ export const publicPages = [
   "faq",
   "gallery",
   "about",
-  "pricing",
   "resources",
   "contact",
   "privacy",
@@ -37,10 +35,12 @@ export const publicPages = [
 export function Marketing({
   locale,
   page = "",
+  contactTopic,
   authReady = false,
 }: {
   locale: Locale;
   page?: string;
+  contactTopic?: string | string[];
   authReady?: boolean;
 }) {
   const study = page.startsWith("resources/") ? visualStudy(page.slice(10), locale) : undefined;
@@ -49,9 +49,7 @@ export function Marketing({
       {page === "gallery" ? (
         <div className="mk-wrap vn-public-gallery"><Gallery locale={locale} publicCollection /></div>
       ) : page === "faq" ? (
-        <MarketingFaq locale={locale} checkoutReady={Boolean(publicOffer())}/>
-      ) : page === "pricing" ? (
-        <MarketingPricing locale={locale}/>
+        <MarketingFaq locale={locale}/>
       ) : page === "privacy" ? (
         <PrivacyNotice locale={locale} newsletterEnabled={newsletterAvailable()} />
       ) : page === "terms" ? (
@@ -60,7 +58,7 @@ export function Marketing({
         <VisualStudy study={study} locale={locale} />
       ) : page ? (
         <>
-          <MarketingPages locale={locale} page={page} authReady={authReady}
+          <MarketingPages locale={locale} page={page} authReady={authReady} contactTopic={contactTopic} newsletter={page === "contact" && newsletterAvailable()}
             studyCards={page === "resources" ? visualStudyCards(locale) : undefined} />
           {page === "resources" && journalOrigin(process.env) && <div className="mk-wrap"><Link className="mk-action" href={publicHref("/resources/journal",locale)}>{locale==="en"?"Read the editorial journal":"Les tidsskriftet"} <span aria-hidden="true">↗</span></Link></div>}
         </>

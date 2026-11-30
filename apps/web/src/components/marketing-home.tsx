@@ -45,9 +45,9 @@ export function MarketingHome({
         <div className="home-process">
           <h2>{t("Fra romfoto til et nytt uttrykk", "From a room photo to a new direction")}</h2>
           <ol>
-            <li><Photo name="editorial/tour-living" /><strong>{t("Velg et bilde", "Choose a photo")}</strong><p>{t("Lagre originalen i ditt private prosjekt.", "Save the original in your private project.")}</p></li>
-            <li><Photo name="editorial/tour-kitchen" /><strong>{t("Beskriv endringen", "Describe the change")}</strong><p>{t("Velg stil, lys og materialer du vil utforske.", "Choose the style, light and materials you want to explore.")}</p></li>
-            <li><Photo name="editorial/tour-bedroom" /><strong>{t("Sammenlign resultatet", "Compare the result")}</strong><p>{t("Se over bruken før du starter. Åpne det lagrede forslaget igjen fra prosjektet.", "Review the allowance before rendering. Reopen the saved design from your project.")}</p></li>
+            <li><Photo name="editorial/tour-living" alt={t("Stue med sofa og sitteplass", "A living room seating area")} /><strong>{t("Velg et bilde", "Choose a photo")}</strong><p>{t("Lagre originalen i ditt private prosjekt.", "Save the original in your private project.")}</p></li>
+            <li><Photo name="editorial/tour-kitchen" alt={t("Kjøkken med skap og arbeidsflater", "Kitchen cabinetry and work surfaces")} /><strong>{t("Beskriv endringen", "Describe the change")}</strong><p>{t("Velg stil, lys og materialer du vil utforske.", "Choose the style, light and materials you want to explore.")}</p></li>
+            <li><Photo name="editorial/tour-bedroom" alt={t("Soverom med tekstiler og belysning", "Bedroom furnishings and lighting")} /><strong>{t("Sammenlign resultatet", "Compare the result")}</strong><p>{t("Se over bruken før du starter. Åpne det lagrede forslaget igjen fra prosjektet.", "Review the allowance before rendering. Reopen the saved design from your project.")}</p></li>
           </ol>
           <Action href="/app/tools/room-reimagination">{t("Åpne Studio", "Open Studio")}</Action>
         </div>

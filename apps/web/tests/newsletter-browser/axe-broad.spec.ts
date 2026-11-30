@@ -49,7 +49,7 @@ for (const theme of ["light", "dark"]) {
     await page.addScriptTag({ path: axeScript });
     for (const item of [
       { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
-      { launcher: "Open Prana assistant", panel: "VastuNord Prana" },
+      { launcher: "Open Prana assistant", panel: "Ask Prana" },
       { launcher: "Change cookie preferences", panel: "Cookie settings" },
     ]) {
       await page.getByRole("button", { name: item.launcher, exact: true }).click();

@@ -13,12 +13,30 @@ import {
   MAX_IMAGE_MIB,
 } from "@/lib/image-upload-policy";
 import type { RenderSelection } from "@/lib/studio-render";
+import type { ImageLibraryPage } from "@/lib/image-library";
 import { mayaDraftKey } from "@/lib/maya-drafts";
 
 type Project = { id: string; name: string };
 type Asset = { id: string; createdAt: string; mimeType: string };
 const isPhoto = (asset: Asset) =>
   ["image/jpeg", "image/png", "image/webp"].includes(asset.mimeType);
+
+// The project list intentionally stops at its latest hundred entries. Revalidate
+// an older saved selection by exact ID in the same owner's project library.
+async function projectPhotos(rows: Asset[], projectId: string, pinned: string[]) {
+  const photos = rows.filter(isPhoto);
+  if (rows.length < 100) return photos;
+  const missing = [...new Set(pinned)].filter(id => id && !photos.some(photo => photo.id === id)).slice(0, 3);
+  const older = await Promise.all(missing.map(async id => {
+    const params = new URLSearchParams({id, project:projectId});
+    const response = await fetch("/api/account/images?" + params, {cache:"no-store"});
+    if (!response.ok) throw Error("Image lookup unavailable");
+    const result = await response.json() as ImageLibraryPage;
+    return result.images.find(image => image.id === id && image.projectId === projectId && isPhoto(image));
+  }));
+  for (const image of older) if (image) photos.push(image);
+  return photos;
+}
 
 export function RoomReferences({
   assets,
@@ -120,6 +138,8 @@ export function PrivateUpload({
   const en = locale === "en";
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState("");
+  const [projectListReady, setProjectListReady] = useState(false);
+  const [workspaceDrawerOpen, setWorkspaceDrawerOpen] = useState<boolean | null>(null);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedAsset, setSelectedAsset] = useState("");
   const [referenceIds, setReferenceIds] = useState<string[]>([]);
@@ -244,6 +264,7 @@ export function PrivateUpload({
       })
       .then((rows) => {
         if (active) {
+          setProjectListReady(true);
           setProjects((current) => [...rows, ...current.filter((item) => !rows.some((row) => row.id === item.id))]);
           let remembered = "";
           try { if (draftUserId && draftToolId) remembered = sessionStorage.getItem(mayaDraftKey(draftUserId, "project-selection", draftToolId)) ?? ""; } catch { /* Optional storage. */ }
@@ -272,14 +293,26 @@ export function PrivateUpload({
         if (!response.ok) throw Error();
         return response.json() as Promise<Asset[]>;
       })
-      .then((rows) => {
+      .then(async (rows) => {
         if (active) {
-          const accessible = rows.filter(isPhoto);
+          const query = new URLSearchParams(window.location.search);
+          const requestedSource = query.get("project") === project ? query.get("source") : null;
+          let stored: {source:string; references:string[]} | null = null;
+          if (draftUserId && draftToolId) {
+            try {
+              const raw = sessionStorage.getItem(mayaDraftKey(draftUserId, project, draftToolId) + ":media");
+              const saved = raw ? JSON.parse(raw) : null;
+              if (saved?.version === 1 && typeof saved.source === "string" && Array.isArray(saved.references)) {
+                stored = {source:saved.source, references:saved.references.filter((id: unknown) => typeof id === "string").slice(0, 2)};
+              }
+            } catch { /* Optional draft storage. */ }
+          }
+          const pins = requestedSource ? [requestedSource] : stored ? [stored.source, ...stored.references] : [];
+          const accessible = await projectPhotos(rows, project, pins);
+          if (!active) return;
           setAssets(accessible);
           if (draftUserId && draftToolId && revision === selectionRevision.current && !hasLocalImage.current) {
-            const query = new URLSearchParams(window.location.search);
-            const requestedSource = query.get("source");
-            if (!versionSourceApplied.current && query.get("project") === project && requestedSource) {
+            if (!versionSourceApplied.current && requestedSource) {
               versionSourceApplied.current = true;
               if (accessible.some(asset => asset.id === requestedSource)) {
                 setSelectedAsset(requestedSource);
@@ -291,18 +324,14 @@ export function PrivateUpload({
               }
               return;
             }
-            try {
-              const raw = sessionStorage.getItem(mayaDraftKey(draftUserId, project, draftToolId) + ":media");
-              const saved = raw ? JSON.parse(raw) : null;
-              if (saved?.version === 1 && typeof saved.source === "string" && Array.isArray(saved.references)) {
-                const source = accessible.some((asset) => asset.id === saved.source) ? saved.source : "";
-                const references = saved.references.filter((id: unknown): id is string => typeof id === "string" && id !== source && accessible.some((asset) => asset.id === id)).slice(0, 2);
-                setSelectedAsset(source);
-                setReferenceIds(references);
-                if (source) previewCallback.current(`/api/assets/${encodeURIComponent(source)}/download`);
-                if (saved.source && !source) setStatus(en ? "A previously selected image is no longer available. Choose another." : "Et tidligere valgt bilde er ikke lenger tilgjengelig. Velg et annet.");
-              }
-            } catch { /* Ignore malformed or unavailable storage. */ }
+            if (stored) {
+              const source = accessible.some((asset) => asset.id === stored.source) ? stored.source : "";
+              const references = stored.references.filter(id => id !== source && accessible.some((asset) => asset.id === id));
+              setSelectedAsset(source);
+              setReferenceIds(references);
+              if (source) previewCallback.current(`/api/assets/${encodeURIComponent(source)}/download`);
+              if (stored.source && !source) setStatus(en ? "A previously selected image is no longer available. Choose another." : "Et tidligere valgt bilde er ikke lenger tilgjengelig. Velg et annet.");
+            }
           }
         }
       })
@@ -446,8 +475,11 @@ export function PrivateUpload({
       onDrop={drop}
     >
       <h2>{en ? "Private image" : "Privat bilde"}</h2>
-      <details className="room-drawer" open={!project || undefined}>
-      <summary>{en ? "Choose a workspace" : "Velg arbeidsområde"}</summary>
+      <details className="room-drawer" open={workspaceDrawerOpen ?? (projectListReady && !project)}>
+      <summary onClick={event => {
+        event.preventDefault();
+        setWorkspaceDrawerOpen(!event.currentTarget.closest("details")?.open);
+      }}>{en ? "Choose a workspace" : "Velg arbeidsområde"}</summary>
       <button type="button" disabled={busy || creating} onClick={() => createProject(true)}>
         {en ? "Start without a project" : "Start uten prosjekt"}
       </button>
@@ -480,7 +512,7 @@ export function PrivateUpload({
       </details>
       </details>
       <div role="group" aria-label={en ? "Image source" : "Bildekilde"}>
-        <button type="button" aria-pressed={sourceMode === "upload"} onClick={() => setSourceMode("upload")}>
+        <button type="button" aria-pressed={sourceMode === "upload"} onClick={() => { selectionRevision.current++; setSourceMode("upload"); }}>
           {en ? "Upload new" : "Last opp nytt"}
         </button>
         <button type="button" aria-pressed={sourceMode === "existing"} onClick={() => setSourceMode("existing")}>
@@ -523,7 +555,7 @@ export function PrivateUpload({
         try {
           const response = await fetch(`/api/projects/${encodeURIComponent(image.projectId)}/assets`, {cache:"no-store"});
           if (!response.ok) throw Error("Image unavailable");
-          const rows = (await response.json() as Asset[]).filter(isPhoto);
+          const rows = await projectPhotos(await response.json() as Asset[], image.projectId, [image.id]);
           if (revision !== selectionRevision.current) return;
           if (!rows.some(row => row.id === image.id)) throw Error("Image unavailable");
           hasLocalImage.current = false;

@@ -17,12 +17,10 @@ for (const route of ["/", "/en", "/contact", "/en/contact", "/faq", "/en/faq", "
   });
 }
 
-for (const example of [
-  { route: "/pricing", copy: "Betaling er for øyeblikket utilgjengelig." },
-  { route: "/en/pricing", copy: "Payments are currently unavailable." },
-]) {
-  test(`${example.route} describes deferred subscriptions without promising a launch`, async ({ page }) => {
-    await page.goto(example.route);
-    await expect(page.getByText(example.copy, { exact: true })).toBeVisible();
+for (const prefix of ["", "/en"]) {
+  test(`${prefix}/pricing preserves the locale and opens a partnership inquiry`, async ({ page }) => {
+    await page.goto(prefix + "/pricing");
+    await expect(page).toHaveURL(prefix + "/contact?topic=partnership#contact-form");
+    await expect(page.locator("#contact-form form")).toBeVisible();
   });
 }

@@ -3,6 +3,10 @@ const config: NextConfig = {
   devIndicators: false,
   transpilePackages: ["@vastunord/contracts"],
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/studio/renders": ["./public/brand/vastunord-primary-ivory.svg"],
+    "/api/internal/*": ["./public/brand/vastunord-primary-ivory.svg"],
+  },
   async headers() {
     return [
       {

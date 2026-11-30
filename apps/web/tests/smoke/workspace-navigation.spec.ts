@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { tools } from "@vastunord/contracts/tools";
 
-test("all 17 Studio workflows open directly and identify their active library", async ({ page }) => {
+test("all 17 Studio workflows open directly with three personal navigation links", async ({ page }) => {
   let providerPosts = 0;
   await page.route("**/api/studio/renders**", route => {
     if (route.request().method() === "POST") providerPosts++;
@@ -11,7 +11,7 @@ test("all 17 Studio workflows open directly and identify their active library", 
     const response = await page.goto(tool.route);
     expect(response?.status(), tool.route).toBe(200);
     await expect(page.locator(".canvas-heading h1")).toContainText(tool.name);
-    await expect(page.locator("aside nav a[aria-current='location']")).toHaveAttribute("href", "/app/library");
+    expect(await page.locator("#studio-navigation a").evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual(["/app/dashboard", "/app/profile", "/app/settings"]);
     await expect(page.locator("aside nav a[aria-current='page']")).toHaveCount(0);
     await expect(page).toHaveTitle(/Studio.*Vastu Nord/);
     await expect(page.locator(".primary-action #action-help")).toContainText(/Privat generering er midlertidig utilgjengelig|Logg inn for å lagre og generere|utenfor din tilgjengelige renderkvote/);
@@ -34,7 +34,7 @@ test("Studio breadcrumb identifies the location without misnaming its destinatio
   await expect(breadcrumb).toContainText("Studio-bibliotek");
   await page.goto("/app");
   await expect(page.locator(".vn-workspace-bar > span").first()).not.toContainText(" / ");
-  await expect(page.locator("aside nav a[aria-current='page']")).toHaveAttribute("href", "/app/library");
+  await expect(page.locator("#studio-navigation a[aria-current='page']")).toHaveCount(0);
   await page.goto("/app/library");
-  await expect(page.locator("aside nav a[aria-current='page']")).toHaveAttribute("href", "/app/library");
+  await expect(page.locator("#studio-navigation a[aria-current='page']")).toHaveCount(0);
 });

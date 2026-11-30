@@ -1,0 +1,98 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createRequire } from "node:module";
+import { readFile, readdir } from "node:fs/promises";
+import { hashPassword } from "better-auth/crypto";
+
+// Runs the built application against a disposable loopback database. No provider
+// keys, user files or existing database URLs are inherited by the child.
+const require = createRequire(import.meta.url);
+const dev = createRequire(createRequire(require.resolve("prisma/package.json")).resolve("@prisma/dev"));
+const { PGlite } = dev("@electric-sql/pglite");
+const { PGLiteSocketServer } = dev("@electric-sql/pglite-socket");
+const origin = "http://127.0.0.1:3187";
+const localOnly = "data:text/javascript," + encodeURIComponent(`
+  const fetchLocal = globalThis.fetch;
+  globalThis.fetch = (input, options) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.hostname !== "127.0.0.1") throw Error("External requests are disabled in this fixture");
+    return fetchLocal(input, options);
+  };`);
+
+test("built support routes authenticate two local users, protect admin operations and record contact and cookie choices", {timeout:120000}, async () => {
+  const memory = await PGlite.create(), socket = new PGLiteSocketServer({db:memory, host:"127.0.0.1",port:0});
+  let server;
+  try {
+    const dir = new URL("../prisma/migrations/", import.meta.url);
+    for (const name of (await readdir(dir,{withFileTypes:true})).filter(e=>e.isDirectory()).map(e=>e.name).sort())
+      await memory.exec(await readFile(new URL(name+"/migration.sql",dir),"utf8"));
+    const password = randomBytes(24).toString("hex");
+    for (const id of ["operator","customer"]) {
+      await memory.query('INSERT INTO "User"(id,email,"emailVerified") VALUES ($1,$2,true)',[id,id+"@example.invalid"]);
+      await memory.query('INSERT INTO "Workspace"(id,name,"personalOwnerId") VALUES ($1,$2,$1)',[id,"Fixture workspace"]);
+      await memory.query('INSERT INTO "Account"(id,"userId","providerId","accountId",password,"updatedAt") VALUES ($1,$1,\'credential\',$1,$2,now())',[id,await hashPassword(password)]);
+    }
+    await socket.start();
+    const port = Number(socket.getServerConn().split(":").at(-1));
+    assert.ok(port>0 && port<65536);
+    const env = Object.fromEntries(["PATH","Path","SystemRoot","WINDIR","TEMP","TMP","HOME","USERPROFILE"].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+    server = spawn(process.execPath,["--import",localOnly,"node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port","3187"],{
+      cwd:new URL("../",import.meta.url),stdio:["ignore","pipe","pipe"],
+      env:{...env,NODE_ENV:"production",APP_ENV:"development",VERCEL:"",VERCEL_ENV:"",BETTER_AUTH_URL:origin,
+        AUTH_EMAIL_PROVIDER:"resend",AUTH_EMAIL_FROM:"fixture@example.invalid",RESEND_API_KEY:"fixture-disabled",
+        SUPPORT_NOTIFICATION_EMAIL:"",NEWSLETTER_ENABLED:"false",AUTH_ACCESS_MODE:"public",SUPPORT_OPERATOR_USER_IDS:"operator",
+        BETTER_AUTH_SECRET:randomBytes(32).toString("hex"),DATABASE_URL:`postgresql://postgres@127.0.0.1:${port}/postgres?sslmode=disable`},
+    });
+    let ready = false;
+    server.stdout.on("data",chunk=>{if(/ready in/i.test(chunk.toString()))ready=true;});
+    server.stderr.resume();
+    for(let i=0;i<120 && !ready && server.exitCode===null;i++) await new Promise(resolve=>setTimeout(resolve,250));
+    assert.ok(ready && server.exitCode===null,"Fixture application must start on its dedicated loopback port");
+    const send = (path,body,cookie,method="POST",site=origin)=>fetch(origin+path,{method,redirect:"manual",
+      headers:{"content-type":"application/json",origin:site,...(cookie?{cookie}:{})},body:JSON.stringify(body)});
+    async function login(id) {
+      const response = await send("/api/auth/sign-in/email",{email:id+"@example.invalid",password});
+      assert.equal(response.status,200,"local verified sign-in");
+      const cookie = response.headers.getSetCookie().map(c=>c.split(";")[0]).join("; ");
+      assert.ok(cookie); return cookie;
+    }
+    const operator = await login("operator"), customer = await login("customer");
+    const input = {id:randomUUID(),name:"Fixture",email:"visitor@example.invalid",phone:"",message:"Can you help with a renovation?",
+      topic:"support",locale:"en",permission:true,policy:"contact-reply-v1"};
+    assert.equal((await send("/api/contact",input,null,"POST","https://example.invalid")).status,403);
+    assert.equal((await send("/api/contact",{...input,permission:false})).status,400);
+    assert.equal((await send("/api/contact",input)).status,201);
+    assert.equal((await send("/api/contact",input)).status,201);
+    assert.equal((await send("/api/contact",{...input,message:"Different content for same ID."})).status,409);
+    const choice = {id:randomUUID(),version:1,marketing:false,statistics:false,decidedAt:new Date().toISOString()};
+    assert.equal((await send("/api/privacy/choices",choice)).status,201);
+    assert.equal((await send("/api/privacy/choices",choice)).status,200);
+    assert.equal((await send("/api/privacy/choices",{...choice,marketing:true})).status,409);
+    for(const [cookie,status] of [[null,401],[customer,403],[operator,200]]) {
+      const answer=await fetch(origin+"/api/admin/support",{headers:cookie?{cookie}:{}});
+      assert.equal(answer.status,status);
+      assert.match(answer.headers.get("cache-control"),/no-store/);
+      const body=await answer.text(); assert.ok(!body.includes(input.email));
+      if(status===200) assert.match(body,/newEnquiries,1/);
+    }
+    assert.equal((await send("/api/admin/support",{id:input.id,role:"admin"},customer,"PATCH")).status,403);
+    assert.equal((await send("/api/admin/support",{id:input.id},operator,"PATCH","https://example.invalid")).status,403);
+    assert.equal((await send("/api/admin/support",{id:input.id},operator,"PATCH")).status,200);
+    assert.equal((await send("/api/admin/support",{id:input.id},operator,"PATCH")).status,200);
+    assert.equal(Number((await memory.query('SELECT count(*) AS n FROM "AuditEvent" WHERE action=\'support.enquiry.resolved\'')).rows[0].n),1);
+    assert.equal((await memory.query('SELECT "resolvedBy","notifiedAt" FROM "SupportRequest"')).rows[0].resolvedBy,"operator");
+    assert.equal((await memory.query('SELECT "notifiedAt" FROM "SupportRequest"')).rows[0].notifiedAt,null);
+    const adminPage = await fetch(origin+"/app/support-admin?closed=1",{headers:{cookie:operator}});
+    assert.equal(adminPage.status,200); assert.ok((await adminPage.text()).includes(input.email));
+    const ordinary = await fetch(origin+"/app/support-admin?closed=1",{headers:{cookie:customer}});
+    assert.ok(!(await ordinary.text()).includes(input.email));
+    for(let i=0;i<2;i++) assert.equal((await send("/api/contact",{...input,id:randomUUID()})).status,201);
+    assert.equal((await send("/api/contact",{...input,id:randomUUID()})).status,429);
+  } finally {
+    if(server && server.exitCode===null){ const ended=once(server,"exit"); server.kill(); await ended; }
+    await socket.stop(); await memory.close();
+  }
+});

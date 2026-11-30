@@ -245,8 +245,9 @@
   margin-top: 0.6rem;
 }
 .mp-form-grid {
-  display: block;
-  max-width: 52rem;
+  grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr);
+  align-items:start;
+  gap:clamp(1.3rem,5vw,5rem);
 }
 @media (max-width: 900px) {
   .mp-topics,

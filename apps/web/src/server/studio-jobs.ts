@@ -4,7 +4,6 @@ import { get, put } from "@vercel/blob";
 import sharp from "sharp";
 import type { Prisma, PrismaClient, RenderJob } from "@/generated/prisma/client";
 import type { RenderStatus } from "@/lib/studio-render";
-import { MAX_IMAGE_BYTES } from "../lib/image-upload-policy.ts";
 import {
   RenderError,
   checkRender,
@@ -13,6 +12,8 @@ import {
   type RenderBrief,
 } from "./mnml.ts";
 import { isStudioMp4 } from "./studio-video.ts";
+import { brandRender } from "./render-watermark.ts";
+import { hasRenderWatermark, renderMasterKey } from "../lib/render-output-policy.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply } from "./retail-render-budget.ts";
@@ -72,7 +73,8 @@ const services = {
     });
     if (!result || !result.stream)
       throw new RenderError(404, "Source file unavailable");
-    const bytes = await readBytes(result.stream, MAX_IMAGE_BYTES);
+    // Saved renders may exceed the incoming multipart limit for uploaded files.
+    const bytes = await readBytes(result.stream, 15_000_000);
     return "data:" + mime + ";base64," + bytes.toString("base64");
   },
   async writeOutput(key: string, data: Buffer, mime: string) {
@@ -179,6 +181,11 @@ export async function startJob(
       await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
       await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
     }
+    await tx.auditEvent.create({ data: {
+      workspaceId: actor.workspaceId, actorId: actor.userId, action: "render.processing.authorized",
+      targetType: "renderJob", targetId: created.id,
+      metadata: { policy: "mnml-private-processing-v1", provider: "MNML", source: brief.sourceAssetId, references: brief.referenceIds },
+    } });
     return created;
   });
   if (job.state !== "QUEUED" || job.providerJobId) return status(job);
@@ -402,13 +409,16 @@ export async function syncJob(
       !isStudioMp4(source))
   )
     throw new RenderError(502, "Invalid video file");
-  const { data, info } = video
+  const { data: master, info } = video
     ? { data: source, info: { width: null, height: null } }
     : await sharp(source, { limitInputPixels: 40_000_000, failOn: "error" })
         .rotate()
         .webp({ quality: 90 })
         .toBuffer({ resolveWithObject: true });
   const assetId = row.outputAssetId;
+  const branded = !video && hasRenderWatermark(row.submissionSettings);
+  const data = branded ? await brandRender(master, info.width!, info.height!) : master;
+  const masterKey = renderMasterKey(actor.workspaceId, assetId);
   const mime = video ? "video/mp4" : "image/webp";
   const objectKey =
     "private/" + actor.workspaceId + "/" + assetId + (video ? ".mp4" : ".webp");
@@ -428,6 +438,7 @@ export async function syncJob(
         },
       });
       if (!project) throw new RenderError(404, "Project unavailable");
+      if (branded) await io.writeOutput(masterKey, master, mime);
       await io.writeOutput(objectKey, data, mime);
       await tx.asset.create({
         data: {
@@ -442,6 +453,10 @@ export async function syncJob(
           byteSize: data.length,
           width: info.width,
           height: info.height,
+          ...(branded ? { versions: { create: [
+            { version: 1, privateObjectKey: masterKey, mimeType: mime, byteSize: master.length },
+            { version: 2, privateObjectKey: objectKey, mimeType: mime, byteSize: data.length },
+          ] } } : {}),
         },
       });
       return status(

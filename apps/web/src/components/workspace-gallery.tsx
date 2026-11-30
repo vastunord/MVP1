@@ -6,6 +6,7 @@ import { tools } from "@vastunord/contracts/tools";
 import { StudioChoices } from "./studio-choices";
 import { PrivateUpload } from "./private-upload";
 import { PrivateRenderGallery } from "./private-render-gallery";
+import { HomeComparisonRotation } from "./home-comparison-rotation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n";
 import { studies, translated } from "@/lib/workspace-catalog";
@@ -143,6 +144,7 @@ export function Gallery({
   const [album, setAlbum] = useState(initialAlbum || "");
   const [kind, setKind] = useState("all");
   const [subject, setSubject] = useState("");
+  const [comparisonsOpen, setComparisonsOpen] = useState(false);
   const favorites = parseFavorites(
     useSyncExternalStore(followFavorites, readFavorites, emptyFavorites),
   );
@@ -200,6 +202,11 @@ export function Gallery({
                 : "Åpne en av de 50 bildestudiene og velg en arbeidsflyt for bildet."}
         </p>
       </header>
+      {publicCollection && <details className="gallery-comparisons"
+        onToggle={event => setComparisonsOpen(event.currentTarget.open)}>
+        <summary>{en ? "Compare original photographs and design concepts" : "Sammenlign originalbilder og designkonsepter"}</summary>
+        {comparisonsOpen && <HomeComparisonRotation locale={locale} automatic={false}/>}
+      </details>}
       {!publicCollection && assets && privateFilesEnabled && (
         <section className="vn-private-files">
           <PrivateUpload

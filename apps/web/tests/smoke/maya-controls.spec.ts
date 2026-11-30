@@ -16,7 +16,7 @@ for (const width of [390, 768, 1280, 1440]) {
   test(`Maya room controls remain usable at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/app/tools/room-reimagination");
-    await page.locator(".studio-engine > summary").click();
+    await expect(page.locator(".studio-engine h2")).toContainText("Model");
     await expect(page.getByRole("radio", { name:"Prajñā Lite v1.0" })).toBeVisible();
     await page.getByText("Avanserte innstillinger", { exact:true }).click();
     const style = page.getByRole("group", { name: "Bildestil" });

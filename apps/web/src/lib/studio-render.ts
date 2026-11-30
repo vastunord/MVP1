@@ -12,9 +12,9 @@ export type BriefValues = Record<string, string | number | boolean>;
 // Derived from the existing tool definitions; provider IDs remain separate from
 // the public Maya labels. These are mapping states, not live-outcome claims.
 export function studioCapability(toolId: string, control: { id: string; label?: string; kind: string; min?: number; max?: number; options?: readonly string[]; defaultValue?: string | number | boolean; when?: { id: string; values: readonly string[] } }) {
-  const operation = renderMode(toolId) ? "renders" : toolId === "resolution-enhancement" ? "enhancements" : "edits";
+  const operation = toolId === "object-placement" ? "local" : renderMode(toolId) ? "renders" : toolId === "resolution-enhancement" ? "enhancements" : "edits";
   const unavailable = control.kind === "unknown" || control.kind === "action" || (control.kind === "range" && (control.min === undefined || control.max === undefined));
-  const local = ["guides", "preview"].includes(control.id) || (toolId === "resolution-enhancement" && control.when?.values.includes("Manual controls"));
+  const local = operation === "local" || ["guides", "preview"].includes(control.id) || (toolId === "resolution-enhancement" && control.when?.values.includes("Manual controls"));
   return {
     operation,
     experienceId: mayaExperience(toolId),

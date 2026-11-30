@@ -1,6 +1,7 @@
 import { isPreviewDatabase, previewStore } from "./preview-target.ts";
 import { isProductionDatabase, productionStore } from "./production-target.ts";
 import { createHash } from "node:crypto";
+import { renderWatermarkPolicy } from "../lib/render-output-policy.ts";
 import { findTool, visibleControls } from "@vastunord/contracts/tools";
 import {
   renderEngines,
@@ -259,6 +260,7 @@ export function parseRender(input: Record<string, unknown>) {
     hash: createHash("sha256").update(JSON.stringify(spec)).digest("hex"),
     snapshot: {
       version: 1,
+      outputPolicy: renderWatermarkPolicy,
       experienceId: mayaExperience(tool.id),
       toolId: tool.id,
       workflow,
@@ -274,6 +276,11 @@ export function parseRender(input: Record<string, unknown>) {
   };
 }
 export type RenderBrief = ReturnType<typeof parseRender>;
+
+export function assertFundedStill(brief: RenderBrief) {
+  if (brief.endpoint !== "renders" || brief.fields.engine !== "v4.5-fast" || brief.fields.count !== 1)
+    throw new RenderError(403, "This operation is outside the available rendering allowance");
+}
 interface ApiJob {
   id: string;
   status: string;

@@ -65,12 +65,12 @@ for (const width of [390, 768, 1363]) {
     await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Open Prana assistant" }).click();
-    await expect(page.getByRole("dialog", { name: "VastuNord Prana" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Change cookie preferences" }).click();
     await expect(page.getByRole("dialog", { name: "Cookie settings" })).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "VastuNord Prana" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toHaveCount(0);
   });
 }
 
@@ -114,12 +114,12 @@ test("Prana pauses the newsletter timer and the offer resumes after closing", as
   await page.clock.runFor(100);
   await page.clock.fastForward(10_000);
   await launcher.click();
-  await expect(page.getByRole("dialog", { name: "VastuNord Prana" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
   await page.clock.fastForward(40_000);
   const offer = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
   await expect(offer).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "VastuNord Prana" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toHaveCount(0);
   // Run the next animation frame so the close handler restores focus before
   // advancing the offer timer; real users also get that frame before 27s elapse.
   await page.clock.runFor(100);

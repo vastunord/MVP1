@@ -10,13 +10,13 @@ function luminance(channels: ArrayLike<number>) {
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`paid access copy contrasts with its rendered glass surface in ${theme} mode`, async ({ page, context, baseURL }) => {
+  test(`the partnership contact card has readable contrast in ${theme} mode`, async ({ page, context, baseURL }) => {
     await context.addCookies([{ name: "vn-theme", value: theme, url: baseURL! }]);
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-    await page.goto("/en/pricing#plans");
+    await page.goto("/en/pricing");
     const consent = page.getByRole("button", { name: /reject optional/i });
     if (await consent.isVisible()) await consent.click();
-    const card = page.locator(".mp-plans article").last();
+    const card = page.locator("#contact-paths a").filter({hasText:"Partnerships"});
     const foreground = await card.locator("p").first().evaluate(element => {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d")!;

@@ -19,7 +19,7 @@
 .comparison-example-grid > button > span:last-child { font-size: .75rem; line-height: 1.5; padding: 0 4px 4px; overflow-wrap: anywhere; }
 .comparison-example-thumbnails { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; width: 100%; }
 .comparison-example-thumbnails > span { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; }
-.comparison-example-thumbnails img { object-fit: cover; }
+.comparison-example-thumbnails img { object-fit: contain; }
 .comparison-example-thumbnails small { position: absolute; inset: auto 3px 3px auto; color: #fff; background: #002b3de6; border-radius: 5px; padding: 2px 5px; font-size: .6rem; line-height: 1.5; }
 .comparison-examples :is(button, summary):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 @media (prefers-reduced-transparency: reduce) { .comparison-examples { backdrop-filter: none; background: var(--surface); } }

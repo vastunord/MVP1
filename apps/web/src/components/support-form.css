@@ -1,0 +1,16 @@
+.vn-support-form { padding:clamp(1rem,3vw,2.5rem); border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:1.2rem; background:color-mix(in srgb,var(--surface,Canvas) 90%,transparent); color:var(--ink,CanvasText); backdrop-filter:blur(15px); min-width:0; overflow-wrap:anywhere; }
+.vn-support-form fieldset { border:0; padding:0; margin:0; display:grid; gap:1rem; min-width:0; }
+.vn-support-form legend { margin-bottom:1.1rem; font-weight:650; }
+.vn-support-form label { display:grid; gap:.35rem; }
+.vn-support-form :is(input:not([type=checkbox]),textarea) { box-sizing:border-box; width:100%; padding:.75rem; color:inherit; font:inherit; background:color-mix(in srgb,var(--surface,Canvas) 90%,transparent); border:1px solid color-mix(in srgb,currentColor 45%,transparent); border-radius:.5rem; }
+.vn-support-form .vn-support-check { display:flex; align-items:flex-start; gap:.65rem; }
+.vn-support-check input { margin-top:.28em; flex:none; }
+.vn-support-tools { display:flex; gap:.5rem; flex-wrap:wrap; }
+.vn-support-tools button { padding:.5rem .7rem; border:1px solid currentColor; border-radius:.45rem; }
+.vn-support-form .vn-intake-trap { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.vn-support-admin { max-width:72rem; margin:auto; padding:clamp(1rem,4vw,3rem); display:grid; gap:1rem; }
+.vn-support-admin dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:1rem; }
+.vn-support-admin dd { font-size:1.5rem; margin:0; }
+.vn-support-admin details { padding:.7rem 0; border-block-end:1px solid color-mix(in srgb,currentColor 20%,transparent); }
+.vn-support-admin summary {cursor:pointer;}
+.vn-support-text {white-space:pre-wrap;}
