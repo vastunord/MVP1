@@ -20,7 +20,7 @@ export function visitorQuotaStore(): QuotaStore {
       try {
         await put(pathname, JSON.stringify(value), {
           access: "private", storeId: productionStore, contentType: "application/json", addRandomSuffix: false,
-          ...(etag ? { ifMatch: etag } : { allowOverwrite: false }),
+          ...(etag ? { ifMatch: etag, allowOverwrite: true } : { allowOverwrite: false }),
         });
         return true;
       } catch (error) {
