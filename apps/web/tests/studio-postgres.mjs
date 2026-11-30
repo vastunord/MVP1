@@ -668,8 +668,10 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       workspaceId: actor.workspaceId, ownerId: actor.userId, origin:"USER", state:"VALIDATED",
       privateObjectKey:"private/wa/saved-profile.png", mimeType:"image/png", byteSize:8n,
     }});
-    await db.uploadIntent.create({data:{id:profileDraftId(alreadySaved.id),assetId:alreadySaved.id,workspaceId:actor.workspaceId,actorId:actor.userId,expiresAt:new Date()}});
+    const originalIntent = await db.uploadIntent.create({data:{id:profileDraftId(alreadySaved.id),assetId:alreadySaved.id,workspaceId:actor.workspaceId,actorId:actor.userId,expiresAt:new Date(),completedAt:new Date()}});
     await db.$transaction(tx => commitProfileImages(tx,actor.userId,[alreadySaved.id]));
+    const savedIntent = await db.uploadIntent.findUniqueOrThrow({where:{assetId:alreadySaved.id}});
+    assert.deepEqual(savedIntent, {...originalIntent, id:"profile-saved-" + alreadySaved.id});
     await discard(actor.userId,alreadySaved.id);
     assert.deepEqual(removedProfileKeys,[spare.privateObjectKey], "a committed image is kept even after detaching");
   } finally {

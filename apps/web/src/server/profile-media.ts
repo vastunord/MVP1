@@ -6,10 +6,14 @@ export const profileDraftId = (assetId: string) => "profile-draft-" + assetId;
 // while consuming the draft marker as part of the same transaction as the profile save.
 export async function commitProfileImages(tx: Prisma.TransactionClient, userId: string, ids: string[]) {
   for (const id of ids) {
-    await tx.uploadIntent.updateMany({
+    const draft = await tx.uploadIntent.findFirst({
       where: {id: profileDraftId(id), assetId: id, actorId: userId},
-      data: {id: "profile-saved-" + id},
     });
+    if (!draft) continue;
+    // The restricted runtime can insert/delete intents and update completedAt only.
+    // Profile serialization and this transaction retain the immutable intake details.
+    await tx.uploadIntent.delete({where: {id: draft.id}});
+    await tx.uploadIntent.create({data: {...draft, id: "profile-saved-" + id}});
   }
 }
 

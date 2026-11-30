@@ -94,7 +94,9 @@ if (process.env.VERCEL_ENV === "production") {
           has_table_privilege(current_user,'public."Asset"','INSERT') AND
           has_table_privilege(current_user,'public."Asset"','DELETE') AND
           has_column_privilege(current_user,'public."Asset"','state','UPDATE') AND
+          has_table_privilege(current_user,'public."UploadIntent"','SELECT') AND
           has_table_privilege(current_user,'public."UploadIntent"','INSERT') AND
+          has_table_privilege(current_user,'public."UploadIntent"','DELETE') AND
           has_column_privilege(current_user,'public."UploadIntent"','completedAt','UPDATE') AND
           has_table_privilege(current_user,'public."AssetVersion"','INSERT') AS ready`);
         verified = permission.ready === true;
