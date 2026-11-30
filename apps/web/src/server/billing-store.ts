@@ -86,9 +86,12 @@ export async function billingOverview(
     FROM "BillingCharge" c JOIN "BillingAgreement" a ON a.id=c."agreementId"
     WHERE a."userId"=${userId} ORDER BY c."periodStart" DESC LIMIT 50`;
   const usage = await db.$queryRaw<{ source: string; completed: number; pending: number }[]>`
-    SELECT source,count(*) FILTER (WHERE state='SUCCEEDED')::int AS completed,
-      count(*) FILTER (WHERE state IN ('QUEUED','RUNNING'))::int AS pending
-    FROM "AccountRenderUsage" WHERE "userId"=${userId} GROUP BY source ORDER BY source`;
+    SELECT CASE WHEN s."jobId" IS NOT NULL THEN 'NONCOMMERCIAL' ELSE u.source END AS source,
+      count(*) FILTER (WHERE u.state='SUCCEEDED')::int AS completed,
+      count(*) FILTER (WHERE u.state IN ('QUEUED','RUNNING'))::int AS pending
+    FROM "AccountRenderUsage" u LEFT JOIN "RetailSupplierAttempt" s ON s."jobId"=u."jobId"
+      AND u.source='HISTORICAL' AND starts_with(s."budgetId",'noncommercial-')
+    WHERE u."userId"=${userId} GROUP BY 1 ORDER BY 1`;
   return {
     providers,
     plan:

@@ -9,7 +9,7 @@ import {
   jobIdPattern,
 } from "@/server/mnml";
 import { startJob, syncJob, projectJobs } from "@/server/studio-jobs";
-import { existingRenderFunding, renderFunding } from "@/server/retail-render-budget";
+import { existingRenderFunding, renderFunding, retailBudgetId, noncommercialBudgetId } from "@/server/retail-render-budget";
 import { verifyTestRenderQuote } from "@/server/mnml-test-quote";
 
 export const runtime = "nodejs";
@@ -69,7 +69,8 @@ async function handle(request: Request, write: boolean) {
     if (!funding)
       throw new RenderError(503, "New rendering is unavailable");
     if(process.env.MNML_SUBMISSION_ENABLED!=="true" ||
-      (funding.source==="retail" && (process.env.BILLING_PAID_USAGE_ENABLED!=="true" || process.env.MNML_RETAIL_BUDGET_ID!==funding.id)) ||
+      (funding.source==="retail" && retailBudgetId(process.env)!==funding.id) ||
+      (funding.source==="noncommercial" && noncommercialBudgetId(process.env)!==funding.id) ||
       (funding.source==="acceptance" && process.env.MNML_TEST_CAMPAIGN_ID!==funding.id))throw new RenderError(503,"New rendering is unavailable");
     const quoteMicrousd = await verifyTestRenderQuote(provider!.key, fetch, brief.referenceIds.length);
     return Response.json(await startJob(ctx.db, { ...provider!, fundingSource: funding.source, campaignId: funding.id, quoteMicrousd }, actor, brief), {

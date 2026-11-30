@@ -5,45 +5,66 @@ import { controlledRenderingAllowanceReady } from "../lib/studio-test-access.ts"
 
 type Reader = Pick<PrismaClient,"$queryRaw">;
 type Env = Record<string,string|undefined>;
+export type RenderFundingSource = "acceptance" | "retail" | "noncommercial";
+const sponsoredPrefix = "noncommercial-";
 
-export async function existingRenderFunding(db:Reader,userId:string,projectId:string,id:string,env:Env=process.env){
-  if(!retailBudgetId(env)){
+export async function existingRenderFunding(db:Reader,userId:string,projectId:string,id:string){
+  const [schema] = await db.$queryRaw<{installed:boolean}[]>`SELECT to_regclass('public."RetailSupplierAttempt"') IS NOT NULL AS installed`;
+  if(!schema.installed){
     const [saved]=await db.$queryRaw<{id:string}[]>`SELECT t."campaignId" AS id FROM "TestRenderAttempt" t JOIN "RenderJob" j ON j.id=t.id
       JOIN "Workspace" w ON w.id=j."workspaceId" WHERE j.id=${id} AND j."projectId"=${projectId} AND w."personalOwnerId"=${userId} AND t."userId"=${userId}`;
     return saved?{source:"acceptance" as const,id:saved.id}:null;
   }
-  const [saved]=await db.$queryRaw<{source:"retail"|"acceptance";id:string}[]>`SELECT CASE WHEN r."jobId" IS NULL THEN 'acceptance' ELSE 'retail' END AS source,
+  const [saved]=await db.$queryRaw<{source:RenderFundingSource;id:string}[]>`SELECT CASE WHEN r."jobId" IS NULL THEN 'acceptance'
+    WHEN starts_with(r."budgetId",${sponsoredPrefix}) THEN 'noncommercial' ELSE 'retail' END AS source,
     COALESCE(r."budgetId",t."campaignId") AS id FROM "RenderJob" j JOIN "Workspace" w ON w.id=j."workspaceId"
     LEFT JOIN "RetailSupplierAttempt" r ON r."jobId"=j.id LEFT JOIN "TestRenderAttempt" t ON t.id=j.id
     WHERE j.id=${id} AND j."projectId"=${projectId} AND w."personalOwnerId"=${userId} AND (r."jobId" IS NOT NULL OR t.id IS NOT NULL)`;
   return saved || null;
 }
 
-export function retailBudgetId(env:Env){
-  const id=env.MNML_RETAIL_BUDGET_ID;
+function supplierDispatchEnabled(env: Env) {
   return env.VERCEL_ENV==="production" && env.APP_ENV==="production" &&
     env.VERCEL_PROJECT_ID==="prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0" && env.MEDIA_UPLOADS_ENABLED==="true" &&
     (env.BLOB_READ_WRITE_TOKEN || env.VERCEL_OIDC_TOKEN || env.VERCEL==="1") &&
-    env.BILLING_PAID_USAGE_ENABLED==="true" && env.MNML_SUBMISSION_ENABLED==="true" &&
-    mnmlConfig(env) && id && /^[\w-]{1,80}$/.test(id) ? id : null;
+    env.MNML_SUBMISSION_ENABLED==="true" && Boolean(mnmlConfig(env));
+}
+
+export function retailBudgetId(env: Env) {
+  const id = env.MNML_RETAIL_BUDGET_ID;
+  return supplierDispatchEnabled(env) && env.BILLING_PAID_USAGE_ENABLED === "true"
+    && id && /^[\w-]{1,80}$/.test(id) && !id.startsWith(sponsoredPrefix) ? id : null;
+}
+
+export function noncommercialBudgetId(env: Env) {
+  const id = env.MNML_NONCOMMERCIAL_BUDGET_ID;
+  return supplierDispatchEnabled(env) && id && /^noncommercial-[\w-]{1,66}$/.test(id)
+    && id !== env.MNML_RETAIL_BUDGET_ID && id !== env.MNML_TEST_CAMPAIGN_ID ? id : null;
 }
 
 export async function retailSupplyReady(db:Reader,env:Env,units=1){
-  const budget=retailBudgetId(env);
+  return supplierCapacityReady(db,retailBudgetId(env),units,true);
+}
+
+export async function noncommercialSupplyReady(db:Reader,env:Env){
+  return supplierCapacityReady(db,noncommercialBudgetId(env),1,false);
+}
+
+async function supplierCapacityReady(db:Reader,budget:string|null,units:number,paid:boolean){
   if(!budget || !Number.isSafeInteger(units) || units<1 || !await studioPersistenceReady(db))return false;
   const [limits]=await db.$queryRaw<{ready:boolean}[]>`
     SELECT EXISTS(SELECT 1 FROM "RetailSupplierBudget" b WHERE b.id=${budget} AND active AND "startsAt"<=now() AND "endsAt">now()
-      AND "maxUnitMicrousd">=99000
+      AND isfinite("startsAt") AND isfinite("endsAt") AND "maxUnitMicrousd"=99000
       AND (SELECT count(*) FROM "RetailSupplierAttempt" WHERE "budgetId"=b.id)+${units}<=b."maxAttempts"
       AND COALESCE((SELECT sum("reservedMicrousd") FROM "RetailSupplierAttempt" WHERE "budgetId"=b.id),0)+${units}::bigint*99000<=b."maxMicrousd")
       AND has_column_privilege(current_user,'public."RetailSupplierBudget"','id','UPDATE')
       AND has_column_privilege(current_user,'public."RetailSupplierAttempt"','jobId','INSERT')
       AND has_column_privilege(current_user,'public."RetailSupplierAttempt"','state','UPDATE')
       AND has_column_privilege(current_user,'public."RetailSupplierAttempt"','settledMicrousd','UPDATE')
-      AND has_table_privilege(current_user,'public."PaidRenderReservation"','INSERT')
+      AND (NOT ${paid}::boolean OR (has_table_privilege(current_user,'public."PaidRenderReservation"','INSERT')
       AND has_table_privilege(current_user,'public."BillingAgreement"','INSERT') AND has_table_privilege(current_user,'public."BillingCharge"','INSERT')
       AND has_table_privilege(current_user,'public."BillingWebhook"','INSERT') AND has_column_privilege(current_user,'public."BillingAgreement"','providerCustomerId','UPDATE')
-      AND has_column_privilege(current_user,'public."BillingCharge"','receiptUrl','UPDATE') AS ready`;
+      AND has_column_privilege(current_user,'public."BillingCharge"','receiptUrl','UPDATE'))) AS ready`;
   return limits.ready;
 }
 
@@ -74,6 +95,13 @@ export async function retailOfferCapacity(db:Reader,env:Env,userId:string,units:
 }
 
 export async function renderFunding(db:Reader,userId:string,env:Env=process.env){
+  if (env.MNML_NONCOMMERCIAL_BUDGET_ID !== undefined) {
+    const id = noncommercialBudgetId(env);
+    if (!id || !await noncommercialSupplyReady(db,env)) return null;
+    const [account] = await db.$queryRaw<{active:boolean}[]>`SELECT EXISTS(SELECT FROM "User"
+      WHERE id=${userId} AND "emailVerified" AND "deletionRequestedAt" IS NULL) AS active`;
+    return account.active ? {source:"noncommercial" as const,id} : null;
+  }
   const budgetId=retailBudgetId(env);
   if(budgetId){
     const [period]=await db.$queryRaw<{remaining:boolean;paid:boolean}[]>`
@@ -92,7 +120,7 @@ export async function reserveRetailSupply(tx:Prisma.TransactionClient,budgetId:s
   if(model!=="v4.5-fast" || count!==1 || endpoint!=="renders" || quote!==99000)throw new RenderError(403,"Unsupported commercial rendering request");
   const [b]=await tx.$queryRaw<{maxAttempts:number;maxMicrousd:bigint;maxUnitMicrousd:number}[]>`
     SELECT "maxAttempts","maxMicrousd","maxUnitMicrousd" FROM "RetailSupplierBudget" WHERE id=${budgetId} AND active
-    AND "startsAt"<=now() AND "endsAt">now() FOR UPDATE`;
+    AND isfinite("startsAt") AND isfinite("endsAt") AND "startsAt"<=now() AND "endsAt">now() FOR UPDATE`;
   if(!b || b.maxUnitMicrousd<quote)throw new RenderError(503,"Supplier allowance unavailable");
   const [saved]=await tx.$queryRaw<{budgetId:string;reservedMicrousd:number}[]>`SELECT "budgetId","reservedMicrousd" FROM "RetailSupplierAttempt" WHERE "jobId"=${jobId}`;
   if(saved){
@@ -106,7 +134,8 @@ export async function reserveRetailSupply(tx:Prisma.TransactionClient,budgetId:s
 
 export async function claimRetailSupply(tx:Prisma.TransactionClient,budgetId:string,id:string){
   const changed=await tx.$executeRaw`UPDATE "RetailSupplierAttempt" s SET state='UNCERTAIN' FROM "RetailSupplierBudget" b WHERE b.id=s."budgetId" AND b.id=${budgetId}
-    AND b.active AND b."startsAt"<=now() AND b."endsAt">now() AND s."jobId"=${id} AND s.state='RESERVED'`;
+    AND b.active AND isfinite(b."startsAt") AND isfinite(b."endsAt") AND b."startsAt"<=now() AND b."endsAt">now()
+    AND s."jobId"=${id} AND s.state='RESERVED'`;
   return {count:changed};
 }
 

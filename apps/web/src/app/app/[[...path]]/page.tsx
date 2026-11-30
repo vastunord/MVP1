@@ -136,7 +136,7 @@ export default async function Page({
   let editorUserId: string | undefined;
   let renderReady = false;
   let testerMaySubmit = false;
-  let fundingSource: "retail" | "acceptance" | undefined;
+  let fundingSource: import("@/lib/studio-render").StudioFundingSource | undefined;
   let availableUnits: number | undefined;
   let submissionGate: SubmissionGate | undefined;
   let googleLink: "linked" | "available" | undefined;
@@ -264,7 +264,9 @@ export default async function Page({
         renderReady = canRender;
         testerMaySubmit = Boolean(hasAllowance);
         fundingSource = hasAllowance?.source;
-        if (tool) {
+        if (tool && process.env.MNML_NONCOMMERCIAL_BUDGET_ID && !hasAllowance) {
+          submissionGate = canRender && mnmlConfig() ? "shared-capacity" : "service";
+        } else if (tool && fundingSource !== "noncommercial") {
           const balance = await personalAllowance(db, userId).catch(() => null);
           if (hasAllowance) {
             availableUnits = fundingSource === "retail" ? balance?.paid.available : balance?.test?.available;

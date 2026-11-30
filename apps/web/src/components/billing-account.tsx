@@ -323,7 +323,7 @@ export function BillingAccount({
             <section>
               <h3>{t("Bildejobber", "Render activity")}</h3>
               <ul>{account?.usage.map(u => <li key={u.source}>
-                {u.source === "PAID" ? t("Abonnement", "Subscription") : u.source === "ACCEPTANCE" ? t("Testkjøring", "Test campaign") : t("Tidligere jobber", "Earlier jobs")}
+                {u.source === "PAID" ? t("Abonnement", "Subscription") : u.source === "ACCEPTANCE" ? t("Testkjøring", "Test campaign") : u.source === "NONCOMMERCIAL" ? t("Dekket av Vastu Nord", "Covered by Vastu Nord") : t("Tidligere jobber", "Earlier jobs")}
                 {" · "}{u.completed} {t("fullført", "completed")} · {u.pending} {t("venter", "pending")}
               </li>)}</ul>
             </section>

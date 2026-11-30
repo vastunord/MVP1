@@ -2,6 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { fundingFields, readFundingTerms, FundingConflict } from "./noncommercial-budget.mjs";
 import { isProductionDatabase, productionRuntimeRole } from "../src/server/production-target.ts";
 
 const project = "morning-morning-84319525";
@@ -25,10 +26,11 @@ export function pinnedPassword(uri) {
 
 export async function runOperator(env, http = fetch, invoke = runPinned, checkRuntime = verifyRuntimeIdentity) {
   const operation = env.VN_NEON_OPERATOR;
-  if (!["apply-reviewed", "enroll-verified", "inspect-reviewed"].includes(operation)) return;
+  if (!["apply-reviewed", "enroll-verified", "inspect-reviewed", "fund-noncommercial"].includes(operation)) return;
   if (env.VERCEL_ENV !== "production" || env.APP_ENV !== "production" ||
       env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0")
     throw Error("Unexpected operator project");
+  if (operation === "fund-noncommercial") readFundingTerms(env);
   const binding = env.NeonCodexAdmin?.trim();
   if (!binding) throw Error("NeonCodexAdmin unavailable in operator context");
   if (/^postgres(ql)?:/i.test(binding))
@@ -61,6 +63,11 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
   if (operation === "inspect-reviewed") {
     if (env.VN_CHECK_DEPLOYED_RENDER_SCHEDULER === "1")
       await checkDeployedRenderScheduler(env.CRON_SECRET, http);
+    return;
+  }
+  if (operation === "fund-noncommercial") {
+    const terms = Object.fromEntries(fundingFields.map(key => [key, env[key]]));
+    invoke("--fund-noncommercial", password, terms);
     return;
   }
   const modes = operation === "enroll-verified" ? ["--enroll-tester", "--status"] : ["--apply", "--runtime-grants", "--status"];
@@ -111,20 +118,20 @@ async function verifyRuntimeIdentity(value) {
   } finally { await client.end().catch(() => {}); }
 }
 
-function runPinned(mode, password) {
+function runPinned(mode, password, funding = {}) {
   // The reviewed runner consumes standard input. Only nonsecret diagnostic text
   // from that runner goes to the build log. Prisma uses the pinned direct host.
   const childEnv = Object.fromEntries(["PATH","Path","SystemRoot","TEMP","TMP","HOME","LANG"]
     .filter(key => process.env[key]).map(key => [key, process.env[key]]));
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./production-migrations.mjs", import.meta.url)), mode],
-    { input: password, env: childEnv, stdio: ["pipe", "inherit", "inherit"], timeout: 155000 });
+    { input: password, env: {...childEnv, ...funding}, stdio: ["pipe", "inherit", "inherit"], timeout: 155000 });
   if (result.status !== 0) throw Error("Pinned migration runner failed at " + mode);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try { await runOperator(process.env); } catch (error) {
     const safe = /^(NeonCodexAdmin |Pinned migration runner failed at |Unexpected |Invalid migrator URI)/;
-    console.error(safe.test(error.message) ? error.message : "Protected Neon request failed before completion");
+    console.error(error instanceof FundingConflict || safe.test(error.message) ? error.message : "Protected Neon request failed before completion");
     process.exitCode = 1;
   }
 }

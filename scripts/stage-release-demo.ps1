@@ -16,15 +16,26 @@ param(
     [switch] $EnableSubmission,
     [switch] $EnableGoogle,
     [switch] $EnablePrana,
-    [ValidatePattern('^[a-zA-Z0-9_-]{1,100}$')] [string] $CampaignId
+    [ValidatePattern('^[a-zA-Z0-9_-]{1,100}$')] [string] $CampaignId,
+    [ValidatePattern('^noncommercial-[a-zA-Z0-9_-]{1,66}$')] [string] $NoncommercialBudgetId,
+    [switch] $FundNoncommercial,
+    [int] $MaxNoncommercialAttempts,
+    [long] $MaxNoncommercialSpendMicrousd,
+    [string] $NoncommercialStartsAt,
+    [string] $NoncommercialExpiresAt
 )
 $ErrorActionPreference = 'Stop'
 if ($CheckPranaReplies -and !$VerifyProviders) { throw 'Synthetic Prana checks require the explicit provider verification stage.' }
 if ($CheckDeployedRenderScheduler -and !$InspectProductionSchema) { throw 'The scheduler check requires the pinned Production inspection.' }
 if (($EnablePrivateMedia -or $EnableGoogle) -and !$EnableAuthentication) { throw 'These controlled services require verified-account authentication.' }
 if ($EnableRendering -and !$EnablePrivateMedia) { throw 'Rendering requires private media.' }
-if ($EnableSubmission -and (!$EnableRendering -or !$CampaignId)) { throw 'Submission requires rendering and the existing campaign ID.' }
+if ($EnableSubmission -and (!$EnableRendering -or (!$CampaignId -and !$NoncommercialBudgetId))) { throw 'Submission requires rendering and a specific funding binding.' }
 if ($CampaignId -and !$EnableSubmission) { throw 'Only specify a campaign for controlled submission.' }
+if ($NoncommercialBudgetId -and (!$EnableSubmission -or $NoncommercialBudgetId -ceq $CampaignId)) { throw 'Shared funding must use a separate budget with submission enabled.' }
+if ($FundNoncommercial) {
+  if (!$NoncommercialBudgetId -or $ApplyReviewedMigrations -or $InspectProductionSchema -or $EnrollVerifiedTester) { throw 'Fund one specific shared budget in its own protected operation.' }
+  if ($MaxNoncommercialAttempts -lt 1 -or $MaxNoncommercialSpendMicrousd -lt 99000 -or !$NoncommercialStartsAt -or !$NoncommercialExpiresAt) { throw 'Supply the approved finite caps and absolute UTC start and expiry.' }
+} elseif ($MaxNoncommercialAttempts -or $MaxNoncommercialSpendMicrousd -or $NoncommercialStartsAt -or $NoncommercialExpiresAt) { throw 'Funding terms are only accepted for explicit shared-budget provisioning.' }
 if ($EnrollVerifiedTester -and ($ApplyReviewedMigrations -or !$EnableSubmission -or $CampaignId -cne 'mnml-674349-release-acceptance')) { throw 'Tester enrollment requires the existing campaign on its own verified release.' }
 if ($InspectProductionSchema -and ($ApplyReviewedMigrations -or $EnrollVerifiedTester)) { throw 'Use one operator action per release.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -62,7 +73,17 @@ foreach ($entry in $flags.GetEnumerator()) {
   $setting = $entry.Key + '=' + $entry.Value.ToString().ToLowerInvariant()
   $arguments += @('--env',$setting,'--build-env',$setting)
 }
-if ($EnableSubmission) { $arguments += @('--env',"MNML_TEST_CAMPAIGN_ID=$CampaignId",'--build-env',"MNML_TEST_CAMPAIGN_ID=$CampaignId") }
+if ($CampaignId) { $arguments += @('--env',"MNML_TEST_CAMPAIGN_ID=$CampaignId",'--build-env',"MNML_TEST_CAMPAIGN_ID=$CampaignId") }
+if ($NoncommercialBudgetId) {
+  $arguments += @('--env',"MNML_NONCOMMERCIAL_BUDGET_ID=$NoncommercialBudgetId",'--build-env',"MNML_NONCOMMERCIAL_BUDGET_ID=$NoncommercialBudgetId")
+}
+if ($FundNoncommercial) {
+  $arguments += @('--build-env','VN_NEON_OPERATOR=fund-noncommercial',
+    '--build-env',"MNML_NONCOMMERCIAL_MAX_ATTEMPTS=$MaxNoncommercialAttempts",
+    '--build-env',"MNML_NONCOMMERCIAL_MAX_SPEND_MICROUSD=$MaxNoncommercialSpendMicrousd",
+    '--build-env',"MNML_NONCOMMERCIAL_STARTS_AT=$NoncommercialStartsAt",
+    '--build-env',"MNML_NONCOMMERCIAL_EXPIRES_AT=$NoncommercialExpiresAt")
+}
 if ($ApplyReviewedMigrations) { $arguments += @('--build-env','VN_NEON_OPERATOR=apply-reviewed') }
 if ($InspectProductionSchema) { $arguments += @('--build-env','VN_NEON_OPERATOR=inspect-reviewed') }
 if ($CheckDeployedRenderScheduler) { $arguments += @('--build-env','VN_CHECK_DEPLOYED_RENDER_SCHEDULER=1') }

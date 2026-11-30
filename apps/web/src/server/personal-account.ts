@@ -154,8 +154,12 @@ type UsageRow = {
 
 export async function jobUsage(db: Pick<PrismaClient, "$queryRaw">, userId: string, jobId: string) {
   const rows = await db.$queryRaw<UsageRow[]>`
-    SELECT "jobId","projectId","toolId",source,state::text,"createdAt","campaignSettlement" settlement
-    FROM "AccountRenderUsage" WHERE "userId"=${userId} AND "jobId"=${jobId} AND source IN ('ACCEPTANCE','PAID')
+    SELECT u."jobId",u."projectId",u."toolId",
+      CASE WHEN s."jobId" IS NOT NULL THEN 'NONCOMMERCIAL' ELSE u.source END AS source,
+      u.state::text,u."createdAt",COALESCE(s.state,u."campaignSettlement"::text) AS settlement
+    FROM "AccountRenderUsage" u LEFT JOIN "RetailSupplierAttempt" s ON s."jobId"=u."jobId"
+      AND u.source='HISTORICAL' AND starts_with(s."budgetId",'noncommercial-')
+    WHERE u."userId"=${userId} AND u."jobId"=${jobId} AND (u.source IN ('ACCEPTANCE','PAID') OR s."jobId" IS NOT NULL)
     LIMIT 1`;
   return rows[0] ?? null;
 }
@@ -179,9 +183,13 @@ export async function usageHistory(
     WHERE day BETWEEN (now() AT TIME ZONE 'Europe/Oslo')::date-(${range}::int-1) AND (now() AT TIME ZONE 'Europe/Oslo')::date
     GROUP BY day ORDER BY day`;
   const rows = await db.$queryRaw<UsageRow[]>`
-    SELECT "jobId","projectId","toolId",source,state::text,"createdAt","campaignSettlement" settlement
-    FROM "AccountRenderUsage" WHERE "userId"=${userId} AND source IN ('ACCEPTANCE','PAID')
-    AND "createdAt">=((((now() AT TIME ZONE 'Europe/Oslo')::date-(${range}::int-1))::timestamp AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'UTC')
-    ORDER BY "createdAt" DESC,"jobId" DESC LIMIT 21 OFFSET ${page * 20}`;
+    SELECT u."jobId",u."projectId",u."toolId",
+      CASE WHEN s."jobId" IS NOT NULL THEN 'NONCOMMERCIAL' ELSE u.source END AS source,
+      u.state::text,u."createdAt",COALESCE(s.state,u."campaignSettlement"::text) AS settlement
+    FROM "AccountRenderUsage" u LEFT JOIN "RetailSupplierAttempt" s ON s."jobId"=u."jobId"
+      AND u.source='HISTORICAL' AND starts_with(s."budgetId",'noncommercial-')
+    WHERE u."userId"=${userId} AND (u.source IN ('ACCEPTANCE','PAID') OR s."jobId" IS NOT NULL)
+    AND u."createdAt">=((((now() AT TIME ZONE 'Europe/Oslo')::date-(${range}::int-1))::timestamp AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'UTC')
+    ORDER BY u."createdAt" DESC,u."jobId" DESC LIMIT 21 OFFSET ${page * 20}`;
   return { points, rows: rows.slice(0, 20), more: rows.length > 20 };
 }

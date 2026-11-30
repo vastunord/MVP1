@@ -23,6 +23,9 @@ export function RenderUsageNote({ jobId, en }: { jobId: string; en: boolean }) {
     void load();
     return () => controller.abort();
   }, [jobId]);
+  if (entry?.source === "NONCOMMERCIAL") {
+    return <p>{en ? "Covered by Vastu Nord · 0 personal units used" : "Dekket av Vastu Nord · 0 personlige enheter brukt"}</p>;
+  }
   const outcome = entry && usageOutcome(entry);
   const label = entry?.source === "ACCEPTANCE" ? (en ? "Test allowance" : "Testkvote") : (en ? "Purchased allowance" : "Kjøpt kvote");
   return <p>{entry && <>{label} · {outcome === "used" ? (en ? "1 used" : "1 brukt") : outcome === "held" ? (en ? "1 held" : "1 reservert") : outcome === "released" ? (en ? "1 released" : "1 frigitt") : (en ? "Awaiting confirmation" : "Avventer avklaring")}. </>}

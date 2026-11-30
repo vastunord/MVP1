@@ -16,10 +16,10 @@ import { brandRender } from "./render-watermark.ts";
 import { hasRenderWatermark, renderMasterKey } from "../lib/render-output-policy.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
-import { claimRetailSupply, reserveRetailSupply } from "./retail-render-budget.ts";
+import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
 import { applyRenderStatement } from "./render-settlement.ts";
 
-type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: "acceptance" | "retail" };
+type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource };
 type Actor = { userId: string; workspaceId: string };
 function status(row: RenderJob): RenderStatus {
   return {
@@ -95,7 +95,10 @@ export async function startJob(
   io = services,
 ) {
   const scope = { workspaceId: actor.workspaceId, projectId: brief.projectId };
-  const retail = config.fundingSource === "retail";
+  const sponsored = config.fundingSource === "noncommercial";
+  const supplierFunded = sponsored || config.fundingSource === "retail";
+  if (config.campaignId.startsWith("noncommercial-") !== sponsored)
+    throw new RenderError(403, "Rendering allowance does not match its funding source");
   const video = brief.endpoint === "videos";
   const assetIds = brief.sourceAssetId
     ? [brief.sourceAssetId, ...brief.referenceIds]
@@ -144,6 +147,7 @@ export async function startJob(
         },
         orderBy: { createdAt: "asc" },
       }));
+    if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
     if (prior) {
       if (
         prior.workspaceId !== scope.workspaceId ||
@@ -154,7 +158,7 @@ export async function startJob(
           409,
           "Render request conflicts with an existing request",
         );
-      if (retail) {
+      if (supplierFunded) {
         const [reservation] = await tx.$queryRaw<{budgetId:string}[]>`SELECT "budgetId" FROM "RetailSupplierAttempt" WHERE "jobId"=${prior.id}`;
         if (reservation?.budgetId !== config.campaignId) throw new RenderError(409, "Existing job belongs to a different allowance");
         return prior;
@@ -164,7 +168,7 @@ export async function startJob(
       await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: prior.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
       return prior;
     }
-    if (!retail) await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: brief.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
+    if (!supplierFunded) await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: brief.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
     const created = await tx.renderJob.create({
       data: {
         id: brief.id,
@@ -177,8 +181,8 @@ export async function startJob(
         submissionSettings: brief.snapshot as Prisma.InputJsonValue,
       },
     });
-    if (retail) {
-      await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
+    if (supplierFunded) {
+      if (!sponsored) await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
       await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
     }
     await tx.auditEvent.create({ data: {
@@ -210,9 +214,10 @@ export async function startJob(
     },
     data: { state: "UNCERTAIN" },
   });
-  const claim = retail
+  const claim = supplierFunded
     ? await db.$transaction(async tx => {
-        await reserveSubscriptionUsage(tx, actor.userId, job.id, brief.fields.engine);
+        if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
+        else await reserveSubscriptionUsage(tx, actor.userId, job.id, brief.fields.engine);
         return claimRetailSupply(tx, config.campaignId, job.id);
       })
     : await claimForDispatch(db);
@@ -233,7 +238,7 @@ export async function startJob(
           where: { id: job.id, state: "QUEUED", providerJobId: null },
           data: { state: "FAILED" },
         });
-        if (retail) await tx.$executeRaw`UPDATE "RetailSupplierAttempt" SET state='SETTLED',"settledMicrousd"=0 WHERE "jobId"=${job.id} AND state='UNCERTAIN'`;
+        if (supplierFunded) await tx.$executeRaw`UPDATE "RetailSupplierAttempt" SET state='SETTLED',"settledMicrousd"=0 WHERE "jobId"=${job.id} AND state='UNCERTAIN'`;
         else await tx.testRenderAttempt.updateMany({
           where: { id: job.id, state: "UNCERTAIN" },
           data: { state: "SETTLED", settledMicrousd: 0 },
@@ -254,6 +259,12 @@ export async function startJob(
   return status(
     await db.renderJob.findUniqueOrThrow({ where: { id: job.id } }),
   );
+}
+
+async function requireVerifiedRenderAccount(tx: Prisma.TransactionClient, userId: string) {
+  const [account] = await tx.$queryRaw<{id:string}[]>`SELECT id FROM "User"
+    WHERE id=${userId} AND "emailVerified" AND "deletionRequestedAt" IS NULL FOR SHARE`;
+  if (!account) throw new RenderError(403, "A verified account is required for this rendering allowance");
 }
 
 export async function projectJobs(

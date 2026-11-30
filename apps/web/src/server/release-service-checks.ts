@@ -2,6 +2,7 @@ import { authReadiness } from "./auth-readiness.ts";
 import { hasBlobIdentity, readServerConfig } from "./config.ts";
 import { productionStore } from "./production-target.ts";
 import { pranaSettings } from "./prana.ts";
+import { noncommercialBudgetId } from "./retail-render-budget.ts";
 
 export const approvedSender = (sender?: string) =>
   /^(?:no-reply@vastu\.no|[^<>\r\n]+<no-reply@vastu\.no>)$/i.test(sender?.trim() || "");
@@ -24,7 +25,11 @@ export function releaseServiceChecks(env: Record<string, string | undefined>) {
   }
   if (env.MNML_RENDERING_ENABLED === "true")
     checks.rendering = checks.privateMedia === true && Boolean((env.MNMLAPI || env.MNML_API_KEY)?.trim());
-  if (env.MNML_SUBMISSION_ENABLED === "true")
-    checks.controlledSubmission = checks.rendering === true && Boolean(env.MNML_TEST_CAMPAIGN_ID?.trim());
+  if (env.MNML_SUBMISSION_ENABLED === "true") {
+    if (env.MNML_NONCOMMERCIAL_BUDGET_ID)
+      checks.noncommercialSubmission = checks.rendering === true && Boolean(noncommercialBudgetId(env));
+    else
+      checks.controlledSubmission = checks.rendering === true && Boolean(env.MNML_TEST_CAMPAIGN_ID?.trim());
+  }
   return checks;
 }

@@ -53,3 +53,19 @@ test("protected runner binds the existing migrator to the verified project and r
   for (const value of [uri.replace("migrator","runtime"),uri.replace(endpoint,endpoint+"-pooler"),uri.replace("neondb?","other?")])
     assert.throws(()=>pinnedPassword(value));
 });
+
+test("explicit shared-budget enrollment passes only the approved nonsecret fields to the pinned runner",async()=>{
+  const terms = {MNML_NONCOMMERCIAL_BUDGET_ID:"noncommercial-fixture",MNML_NONCOMMERCIAL_MAX_ATTEMPTS:"2",
+    MNML_NONCOMMERCIAL_MAX_SPEND_MICROUSD:"198000",MNML_NONCOMMERCIAL_STARTS_AT:"2026-01-01T00:00:00Z",
+    MNML_NONCOMMERCIAL_EXPIRES_AT:"2026-01-02T00:00:00Z"};
+  const stages=[];
+  await runOperator({...env,VN_NEON_OPERATOR:"fund-noncommercial",...terms},api(recovery),(mode,pw,fields)=>{
+    assert.equal(pw,"fixture");
+    if(mode==="--fund-noncommercial")assert.deepEqual(fields,terms);
+    stages.push(mode);
+  },async()=>stages.push("runtime"));
+  assert.deepEqual(stages,["--status","runtime","--fund-noncommercial"]);
+  await assert.rejects(runOperator({...env,VN_NEON_OPERATOR:"fund-noncommercial"},()=>assert.fail("Unexpected network operation")),/identifier/);
+  await assert.rejects(runOperator({...env,VN_NEON_OPERATOR:"fund-noncommercial",...terms,VERCEL_PROJECT_ID:"wrong"},
+    ()=>assert.fail("Unexpected network operation")),/Unexpected operator project/);
+});

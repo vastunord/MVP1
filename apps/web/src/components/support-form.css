@@ -1,4 +1,4 @@
-.vn-support-form { padding:clamp(1rem,3vw,2.5rem); border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:1.2rem; background:color-mix(in srgb,var(--surface,Canvas) 90%,transparent); color:var(--ink,CanvasText); backdrop-filter:blur(15px); min-width:0; overflow-wrap:anywhere; }
+.vn-support-form { padding:clamp(1rem,3vw,2.5rem); border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:1.2rem; background:color-mix(in srgb,var(--surface,Canvas) 90%,transparent); color:var(--text,CanvasText); backdrop-filter:blur(15px); min-width:0; overflow-wrap:anywhere; }
 .vn-support-form fieldset { border:0; padding:0; margin:0; display:grid; gap:1rem; min-width:0; }
 .vn-support-form legend { margin-bottom:1.1rem; font-weight:650; }
 .vn-support-form label { display:grid; gap:.35rem; }

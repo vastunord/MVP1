@@ -46,6 +46,16 @@ test("release features require their bindings individually", () => {
   ]) assert(!releaseServiceChecks({ ...release, ...override })[feature]);
 });
 
+test("a bound shared still-image release requires the verified project and private services independent of engineering or checkout",()=>{
+  const sponsored={...release,MNML_TEST_CAMPAIGN_ID:"",MNML_NONCOMMERCIAL_BUDGET_ID:"noncommercial-fixture"};
+  assert.equal(releaseServiceChecks(sponsored).noncommercialSubmission,true);
+  assert.equal(releaseServiceChecks(sponsored).controlledSubmission,undefined);
+  for (const change of [{MNML_RETAIL_BUDGET_ID:sponsored.MNML_NONCOMMERCIAL_BUDGET_ID},{MNML_TEST_CAMPAIGN_ID:sponsored.MNML_NONCOMMERCIAL_BUDGET_ID},
+    {VERCEL_PROJECT_ID:"wrong"},{APP_ENV:"preview"},{AUTH_ENABLED:"false"},{MEDIA_UPLOADS_ENABLED:"false"},{MNMLAPI:""},
+    {MNML_NONCOMMERCIAL_BUDGET_ID:"separate-but-not-namespaced"}])
+    assert.equal(releaseServiceChecks({...sponsored,...change}).noncommercialSubmission,false);
+});
+
 test("release probe uses only read-only account and model catalogs; output contains booleans only", async () => {
   const paths = new Set();
   const catalog = async (url, init) => {

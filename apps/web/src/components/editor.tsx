@@ -165,7 +165,7 @@ export function Editor({
   uploadsEnabled: boolean;
   renderEnabled: boolean;
   submissionEnabled: boolean;
-  fundingSource?:"retail"|"acceptance";
+  fundingSource?: import("@/lib/studio-render").StudioFundingSource;
   loginUrl?: string;
   availableUnits?: number;
   submissionGate?: import("@/lib/studio-render").SubmissionGate;

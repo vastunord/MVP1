@@ -26,6 +26,7 @@ test("anonymous, unavailable service and account allowance gates offer distinct 
   for (const [gate, message] of [
     ["anonymous", "Sign in to save and render your photo"], ["service", "Private rendering is temporarily unavailable"],
     ["expired", "Your test allowance has expired"], ["held", "Units are held for existing jobs"], ["empty", "You have no available image units"],
+    ["shared-capacity", "Free rendering capacity is currently unavailable"],
   ]) {
     await page.goto("/app/tools/room-reimagination?gate=" + gate, {waitUntil:"domcontentloaded"});
     const help = page.locator("#action-help");
@@ -35,6 +36,16 @@ test("anonymous, unavailable service and account allowance gates offer distinct 
     await expect(page.getByRole("button", {name:"Generate room"})).toBeDisabled();
   }
   expect(writes).toBe(0);
+});
+
+test("sponsored rendering shows zero customer cost without a personal wallet reservation", async ({page}) => {
+  await page.route("**/api/**", route => route.fulfill({json:[]}));
+  await page.goto("/app/tools/room-reimagination?gate=sponsored");
+  const action = page.locator("#review-render");
+  await expect(action).toContainText("Vastu Nord covers this image. It is free to you.");
+  await expect(action).not.toContainText(/purchased image unit|after reservation|test attempt/);
+  await expect(action.getByRole("checkbox")).not.toBeChecked();
+  await expect(action.getByRole("button", {name:"Generate room"})).toBeDisabled();
 });
 
 for (const [width, height] of [[1363,936], [1280,800], [360,800]]) {

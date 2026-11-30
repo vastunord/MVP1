@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import pg from "pg";
 import { enrollReleaseTester, EnrollmentConflict } from "./enroll-release-tester.mjs";
+import { provisionNoncommercialBudget, FundingConflict } from "./noncommercial-budget.mjs";
 
 const manifest = {
   "20261121_phase02c_initial": "d79088cf6d074033a017e28fe888f22cc65dee7136e9fd9d044de227497c8a3a",
@@ -32,7 +33,7 @@ try {
     if (createHash("sha256").update(sql).digest("hex") !== manifest[name]) throw Error();
   }
   const mode = process.argv[2];
-  if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester"].includes(mode)) throw Error();
+  if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester","--fund-noncommercial"].includes(mode)) throw Error();
   if (mode === "--check-manifest") {
     console.log("Verified reviewed migration files:", names.length);
   } else {
@@ -107,6 +108,11 @@ try {
       if (applied !== names.length) throw Error();
       console.log("Controlled acceptance enrollment", await enrollReleaseTester(client));
     }
+    if (mode === "--fund-noncommercial") {
+      stage = "bounded noncommercial funding";
+      if (applied !== names.length) throw Error();
+      console.log("Shared still-image allowance:",await provisionNoncommercialBudget(client, process.env));
+    }
     if (mode === "--runtime-grants") {
       stage = "runtime grants";
       if (applied !== names.length) throw Error();
@@ -141,6 +147,6 @@ try {
   }
 } catch (error) {
   console.error("Production migration check failed at",stage);
-  if (error instanceof EnrollmentConflict) console.error(error.message);
+  if (error instanceof EnrollmentConflict || error instanceof FundingConflict) console.error(error.message);
   process.exitCode = 1;
 } finally { if (client) await client.end().catch(()=>{}); }

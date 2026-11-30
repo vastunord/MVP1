@@ -46,7 +46,7 @@ type Props = {
   uploadFormId?: string;
   uploadState?: SourceUploadState;
   onResult: (asset: StudioResult | null) => void;
-  fundingSource?:"retail"|"acceptance";
+  fundingSource?: import("@/lib/studio-render").StudioFundingSource;
   availableUnits?: number;
   submissionGate?: import("@/lib/studio-render").SubmissionGate;
   loginUrl?: string;
@@ -323,7 +323,9 @@ export function StudioRenderAction({
   return (
     <div className="primary-action" id="review-render">
       <h2>{en ? "Review and render" : "Se over og generer"}</h2>
-      {canSubmit && fundingSource && <p>{fundingSource==="acceptance"?(en?"This submission uses one authorized test attempt.":"Denne innsendingen bruker ett godkjent testforsøk."):(en?"This image reserves one purchased image unit.":"Dette bildet reserverer én kjøpt bildeenhet.")}</p>}
+      {canSubmit && fundingSource === "noncommercial" && <p>{en ? "Vastu Nord covers this image. It is free to you." : "Vastu Nord dekker denne visualiseringen. Den er gratis for deg."}</p>}
+      {canSubmit && fundingSource === "acceptance" && <p>{en ? "This submission uses one authorized test attempt." : "Denne innsendingen bruker ett godkjent testforsøk."}</p>}
+      {canSubmit && fundingSource === "retail" && <p>{en ? "This image reserves one purchased image unit." : "Dette bildet reserverer én kjøpt bildeenhet."}</p>}
       {canSubmit && <p>{en ? "New results carry a Vastu Nord watermark." : "Nye resultater får Vastu Nords vannmerke."}{" "}
         <Link href={(en ? "/en" : "") + "/contact?topic=watermark#contact-form"}>
           {en ? "Request an unmarked copy" : "Be om en kopi uten vannmerke"}
@@ -335,7 +337,7 @@ export function StudioRenderAction({
             : (en ? "Save photo to project" : "Lagre bildet i prosjektet")}
         </button>
       )}
-      {availableUnits !== undefined && availableUnits > 0 && canSubmit && fundingSource && (
+      {availableUnits !== undefined && availableUnits > 0 && canSubmit && fundingSource && fundingSource !== "noncommercial" && (
         <p>{en ? `${availableUnits} available · ${availableUnits - 1} after reservation` : `${availableUnits} tilgjengelig · ${availableUnits - 1} etter reservasjon`}</p>
       )}
       {canSubmit && (
@@ -378,6 +380,8 @@ export function StudioRenderAction({
           ? (en ? "This operation is outside your current rendering allowance." : "Denne handlingen er utenfor din tilgjengelige renderkvote.")
           : !enabled || submissionGate === "service"
           ? (en ? "Private rendering is temporarily unavailable." : "Privat generering er midlertidig utilgjengelig.")
+          : submissionGate === "shared-capacity"
+          ? (en ? "Free rendering capacity is currently unavailable. Your saved images are still available in Studio." : "Gratis visualisering er ikke tilgjengelig akkurat nå. Du finner fortsatt de lagrede bildene dine i Studio.")
           : !submissionEnabled
           ? <>{submissionGate === "expired" ? (en ? "Your test allowance has expired. " : "Testkvoten din har utløpt. ")
             : submissionGate === "held" ? (en ? "Units are held for existing jobs. " : "Enheter er reservert for eksisterende jobber. ")

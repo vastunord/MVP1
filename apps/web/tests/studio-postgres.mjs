@@ -1,5 +1,5 @@
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
-import {personalWorkspace} from "../src/server/personal-account.ts";
+import { jobUsage, personalAllowance, personalWorkspace, usageHistory } from "../src/server/personal-account.ts";
 import {ownedImages,setImageFavorites} from "../src/server/image-library.ts";
 import {accountChanges} from "../src/lib/account-preferences.ts";
 import {commitProfileImages, discardProfileImage, profileDraftId} from "../src/server/profile-media.ts";
@@ -13,6 +13,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { parseRender, RenderError } from "../src/server/mnml.ts";
 import { reserveTestRender } from "../src/server/test-render-budget.ts";
+import { existingRenderFunding, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
+import { productionPool, productionStore } from "../src/server/production-target.ts";
 import {
   startJob,
   syncJob,
@@ -757,9 +759,78 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal((await list()).total,0);
     await assert.rejects(update(["library-26"],false),{status:404});
     console.log("Owned library search, pagination, generated provenance, favorite rollback, archive and account isolation passed.");
+    for (const file of ["20261129_live_billing_usage", "20261129_retail_supplier_budget"]) {
+      await memory.exec(await readFile(new URL("../prisma/migrations/"+file+"/migration.sql",import.meta.url),"utf8"));
+    }
+    await checkSponsoredRendering(db, actor, other, input, io);
   } finally {
     await db?.$disconnect();
     await socket.stop();
     await memory.close();
   }
 });
+
+async function checkSponsoredRendering(db, actor, other, input, io) {
+  const id = "noncommercial-fixture";
+  await db.$executeRaw`INSERT INTO "RetailSupplierBudget" (id,active,"startsAt","endsAt","maxAttempts","maxMicrousd","maxUnitMicrousd")
+    VALUES (${id},true,now()-interval '1 minute',now()+interval '10 minutes',2,198000,99000)`;
+  const env = {APP_ENV:"production",VERCEL_ENV:"production",VERCEL_PROJECT_ID:"prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0",
+    MEDIA_UPLOADS_ENABLED:"true",VERCEL:"1",MNML_RENDERING_ENABLED:"true",MNML_SUBMISSION_ENABLED:"true",
+    MNML_NONCOMMERCIAL_BUDGET_ID:id,MNMLAPI:"fixture",BLOB_STORE_ID:productionStore,
+    DATABASE_URL:"postgresql://vastunord_prod_runtime:fixture@"+productionPool+"/neondb?sslmode=require"};
+  const config = {fundingSource:"noncommercial",campaignId:id,quoteMicrousd:99000,key:"fixture"};
+  const brief = parseRender({...input,id:randomUUID(),prompt:"Sponsored study"});
+  let submissions = 0;
+  const provider = {...io,async submit(){submissions++;return {id:"76541",status:"queued",charged_usd:0.099};}};
+  const submit = (b=brief, f=config, svc=provider) => startJob(db,f,actor,b,svc);
+  const baselineAcceptance = await db.testRenderAttempt.count();
+  const baselinePaid = await db.paidRenderReservation.count();
+  assert.equal(noncommercialBudgetId({...env,MNML_RETAIL_BUDGET_ID:id}),null);
+  assert.equal(noncommercialBudgetId({...env,MNML_TEST_CAMPAIGN_ID:id}),null);
+  assert.equal(noncommercialBudgetId({...env,MNML_NONCOMMERCIAL_BUDGET_ID:"retail"}),null);
+  assert.equal(noncommercialBudgetId(env),id,"isolated fixture configuration is pinned");
+  assert.equal(await studioPersistenceReady(db),true,"schema supports owned rendering");
+  assert.equal(await noncommercialSupplyReady(db,env),true,"shared provider capacity is funded");
+  assert.equal(await renderFunding(db,actor.userId,env),null);
+  await assert.rejects(submit(),/verified account/);
+  await db.user.update({where:{id:actor.userId},data:{emailVerified:true}});
+  assert.deepEqual(await renderFunding(db,actor.userId,env),{source:"noncommercial",id});
+  await assert.rejects(submit(brief,{...config,quoteMicrousd:99001}),/Unsupported/);
+  assert.equal(await db.renderJob.findUnique({where:{id:brief.id}}),null);
+  assert.equal((await submit()).state,"RUNNING");
+  assert.equal((await submit()).state,"RUNNING");
+  assert.equal(submissions,1);
+  assert.deepEqual(await existingRenderFunding(db,actor.userId,brief.projectId,brief.id),{source:"noncommercial",id});
+  assert.equal(await existingRenderFunding(db,other.userId,brief.projectId,brief.id),null);
+  assert.equal((await jobUsage(db,actor.userId,brief.id)).source,"NONCOMMERCIAL");
+  assert.equal(await jobUsage(db,other.userId,brief.id),null);
+  assert.ok((await usageHistory(db,actor.userId,7,0)).rows.some(row=>row.jobId===brief.id && row.source==="NONCOMMERCIAL"));
+  assert.equal((await personalAllowance(db,actor.userId)).paid.held,0);
+  const ambiguous = parseRender({...input,id:randomUUID(),prompt:"Uncertain sponsored study"});
+  const interrupted = {...provider,async submit(){submissions++;throw new DOMException("Timed out","TimeoutError");}};
+  await assert.rejects(submit(ambiguous,config,interrupted),{name:"TimeoutError"});
+  await assert.rejects(submit(ambiguous,config,interrupted),/reconciliation/);
+  assert.equal(submissions,2);
+  assert.equal((await db.retailSupplierAttempt.findUnique({where:{jobId:ambiguous.id}})).state,"UNCERTAIN");
+  assert.equal(await renderFunding(db,actor.userId,env),null);
+  const exhausted = parseRender({...input,id:randomUUID(),prompt:"No more capacity"});
+  await assert.rejects(submit(exhausted),/exhausted/);
+  assert.equal(await db.renderJob.findUnique({where:{id:exhausted.id}}),null);
+  assert.equal(submissions,2);
+  const timedId="noncommercial-expiry";
+  await db.$executeRaw`INSERT INTO "RetailSupplierBudget" (id,active,"startsAt","endsAt","maxAttempts","maxMicrousd","maxUnitMicrousd")
+    VALUES (${timedId},true,now()-interval '2 hours',now()+interval '10 minutes',1,99000,99000)`;
+  const timedBrief=parseRender({...input,id:randomUUID(),prompt:"Window closes during private image retrieval"});
+  const timedConfig={...config,campaignId:timedId};
+  // Fetching a privately owned source can take time after reservation and before dispatch.
+  await assert.rejects(submit(timedBrief,timedConfig,{...provider,async readSource(key) {
+    await db.$executeRaw`UPDATE "RetailSupplierBudget" SET "endsAt"=now()-interval '1 minute' WHERE id=${timedId}`;
+    return io.readSource(key);
+  }}),/reconciliation/);
+  assert.equal((await db.retailSupplierAttempt.findUnique({where:{jobId:timedBrief.id}})).state,"RESERVED");
+  assert.equal(await renderFunding(db,actor.userId,{...env,MNML_NONCOMMERCIAL_BUDGET_ID:timedId}),null);
+  assert.equal(submissions,2,"expired authorization cannot dispatch or release a slot");
+  assert.equal(await db.testRenderAttempt.count(),baselineAcceptance);
+  assert.equal(await db.paidRenderReservation.count(),baselinePaid);
+  console.log("Sponsored private dispatch, verification, shared ceilings, replay, uncertainty, owner ledger and funding isolation passed.");
+}

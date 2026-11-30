@@ -110,7 +110,8 @@ export interface RenderSelection {
   referenceIds: string[];
 }
 
-export type SubmissionGate = "service" | "expired" | "held" | "empty";
+export type SubmissionGate = "service" | "expired" | "held" | "empty" | "shared-capacity";
+export type StudioFundingSource = "retail" | "acceptance" | "noncommercial";
 
 export interface RenderStatus {
   id: string;

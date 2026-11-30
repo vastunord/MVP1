@@ -133,13 +133,14 @@ export function AccountUsage({ locale,revision }: { locale: Locale;revision:numb
             )}
             {data.rows.map((r) => {
               const test = r.source === "ACCEPTANCE";
+              const sponsored = r.source === "NONCOMMERCIAL";
               const outcome = usageOutcome(r);
               return (
                 <div className="ac-row" key={r.jobId}>
                   <div>
                     <strong>{t("Bildejobb", "Render")}</strong>
                     <small>
-                      {test
+                      {sponsored ? t("Dekket av Vastu Nord", "Covered by Vastu Nord") : test
                         ? t("Godkjent testkvote", "Authorized test allowance")
                         : t("Kjøpt kvote", "Purchased allowance")}
                     </small>
@@ -148,14 +149,14 @@ export function AccountUsage({ locale,revision }: { locale: Locale;revision:numb
                     </small>
                   </div>
                   <div>
-                    {outcome === "used"
+                    {sponsored ? t("0 personlige enheter", "0 personal units") : outcome === "used"
                       ? "−1"
                       : outcome === "held"
                         ? t("1 reservert", "1 held")
                         : outcome === "released" ? t("0 · frigitt", "0 · released") : t("Avventer avklaring", "Awaiting confirmation")}
                     <small>
                       {stateLabel(r.state, en)}
-                      {r.settlement === "REFUNDED"
+                      {test && r.settlement === "REFUNDED"
                         ? " · " +
                           t(
                             "Refundert, testforsøk brukt",

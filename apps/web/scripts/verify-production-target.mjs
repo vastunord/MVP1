@@ -4,6 +4,9 @@ import pg from "pg";
 import { releaseServiceChecks } from "../src/server/release-service-checks.ts";
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import { controlledRenderingAllowanceReady } from "../src/lib/studio-test-access.ts";
+import { noncommercialSupplyReady } from "../src/server/retail-render-budget.ts";
+import { verifyTestRenderQuote } from "../src/server/mnml-test-quote.ts";
+import { restrictedSupplierLedger } from "./noncommercial-budget.mjs";
 import {
   isProductionDatabase,
   productionRuntimeRole,
@@ -169,6 +172,17 @@ if (process.env.VERCEL_ENV === "production") {
             ["contact@vastu.no"]);
           verified = rows.length === 1 && await controlledRenderingAllowanceReady(queryAdapter, rows[0].id);
           console.log("VN Production enrolled tester and available allowance", verified);
+        }
+        if (verified && serviceChecks.noncommercialSubmission) {
+          probeStage = "shared still-image funding";
+          verified = await restrictedSupplierLedger(db) && await noncommercialSupplyReady(queryAdapter, process.env);
+          console.log("VN Production active shared supplier budget and capacity for one still",verified);
+          if (verified) {
+            probeStage = "shared still-image quote";
+            const key = process.env.MNMLAPI?.trim() || process.env.MNML_API_KEY?.trim();
+            verified = Boolean(key && await verifyTestRenderQuote(key) === 99000);
+            console.log("VN Production read-only MNML v4.5-fast quote and single-attempt balance",verified);
+          }
         }
       }
       console.log(
