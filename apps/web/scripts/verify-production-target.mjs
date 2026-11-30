@@ -21,7 +21,10 @@ if (process.env.VERCEL_ENV === "production") {
         try {
           await put("operations/prana/visitor-quota-v1.json", JSON.stringify(window), {access:"private",storeId:process.env.BLOB_STORE_ID,contentType:"application/json",addRandomSuffix:false,allowOverwrite:true,ifMatch:record.blob.etag});
           console.log("Prana quota conditional write", "ok");
-        } catch (error) { console.log("Prana quota conditional write failed", error?.name); }
+        } catch (error) {
+          const message = String(error?.message || "");
+          console.log("Prana quota conditional write failed", JSON.stringify({name:error?.name,precondition:/precondition/i.test(message),overwrite:/overwrite/i.test(message),permission:/permission|forbidden|access denied/i.test(message),authentication:/token|unauthorized/i.test(message),etag:/etag|if.match/i.test(message)}));
+        }
       }
     } catch (error) { console.log("Prana quota diagnostic failed", error?.name); }
     try {
