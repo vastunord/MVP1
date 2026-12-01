@@ -1,0 +1,40 @@
+.vn-reports{--r-bg:#082626;--r-card:#103636;--r-field:#0d2c2c;--r-line:#41625b;--r-ink:#fffaf1;--r-muted:#c3d7ce;--r-accent:#ffd3ac;background:linear-gradient(115deg,var(--r-bg),var(--r-card));color:var(--r-ink);min-height:100svh;padding:clamp(20px,5vw,72px) clamp(14px,4vw,60px)}
+[data-theme=light] .vn-reports{--r-bg:#e4eee9;--r-card:#f7faf6;--r-field:#fff;--r-line:#8baba1;--r-ink:#11342f;--r-muted:#395d54;--r-accent:#76431b}
+.vn-reports *{box-sizing:border-box}
+.vn-reports-wrap{max-width:1240px;margin:auto;display:grid;gap:24px}
+.vn-reports-wrap>a{justify-self:start;color:var(--r-muted)}
+.vn-report-top,.vn-report-title,.vn-report-pagination>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.vn-reports h1,.vn-reports h2,.vn-reports h3,.vn-reports p{margin:0;color:inherit}
+.vn-report-top h1{font-size:clamp(2rem,4vw,3.55rem);line-height:1.1;letter-spacing:-.04em;margin:.25em 0}
+.vn-report-top p,.vn-report-top span,.vn-report-title p,.vn-report-surface>small{color:var(--r-muted)}
+.vn-reports h2{font-size:clamp(1.3rem,2.5vw,1.85rem)}.vn-reports h3{font-size:1.3rem}
+.vn-report-summary,.vn-report-surface,.vn-report-ops{border:1px solid var(--r-line);border-radius:18px;background:var(--r-card);padding:clamp(14px,2.5vw,30px)}
+.vn-report-summary{border-inline-start:4px solid var(--r-accent)}
+.vn-report-summary .vn-admin-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.vn-report-summary [role=status]:not(:empty){width:100%}
+.vn-report-browser{min-width:0;display:grid;gap:16px}
+.vn-report-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.vn-reports button,.vn-report-top>a,.vn-reports .vn-admin-summary button{background:var(--r-field);border:1px solid var(--r-line);color:var(--r-ink);border-radius:8px;padding:8px 13px;min-height:42px;font:inherit;line-height:1.35;cursor:pointer}
+.vn-reports button[aria-pressed=true],.vn-reports .vn-report-filters button[type=submit]{background:var(--r-ink);color:var(--r-bg)}
+.vn-reports button:disabled{opacity:.54;cursor:default}
+.vn-reports :focus-visible{outline:3px solid var(--r-accent);outline-offset:3px}
+.vn-report-surface{display:grid;gap:18px;min-width:0}
+.vn-report-kpis,.vn-report-ops dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+.vn-report-kpis>div,.vn-report-ops dl>div{display:grid;gap:4px;background:var(--r-field);border:1px solid var(--r-line);border-radius:10px;padding:13px}
+.vn-report-kpis span,.vn-report-ops dt{color:var(--r-muted);font-size:.9em}
+.vn-report-kpis strong,.vn-report-ops dd{margin:0;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.vn-report-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.vn-report-filters label,.vn-report-construction label{display:grid;gap:5px;color:var(--r-muted);font-size:.9rem}
+.vn-report-filters input,.vn-report-filters select,.vn-report-construction input{min-height:42px;width:100%;min-width:0;max-width:100%;border:1px solid var(--r-line);border-radius:6px;padding:7px 10px;background:var(--r-field);color:var(--r-ink);font:inherit}
+.vn-report-table{max-width:100%;overflow-x:auto}
+.vn-report-table table{width:100%;border-collapse:collapse;text-align:start;line-height:1.45}
+.vn-report-table td,.vn-report-table th{padding:12px 9px;border-block-end:1px solid var(--r-line);vertical-align:top;text-align:start}
+.vn-report-table td:first-child{overflow-wrap:anywhere;min-width:110px}
+.vn-report-table thead{background:var(--r-field);color:var(--r-muted)}
+.vn-report-table td small{display:block;color:var(--r-muted);overflow-wrap:anywhere}
+.vn-report-table details>p{white-space:pre-wrap;overflow-wrap:anywhere;max-width:64ch}
+.vn-reports summary{cursor:pointer}
+.vn-report-badge{display:inline-block;padding:3px 7px;border:1px solid var(--r-line);border-radius:7px}
+.vn-report-table>p{padding:20px 9px}
+.vn-report-construction{display:grid;gap:8px;max-width:54ch}
+@media(max-width:600px){.vn-reports{padding-inline:12px}.vn-report-filters label{width:calc(50% - 5px)}.vn-report-filters label:first-child{width:100%}.vn-report-table{font-size:.875rem}.vn-report-table td,.vn-report-table th{padding:10px 6px}.vn-report-table time{display:block;min-width:88px}.vn-report-tabs button{font-size:.9rem}.vn-report-kpis{grid-template-columns:repeat(3,1fr);gap:5px}.vn-report-kpis>div{padding:8px}.vn-report-kpis span{font-size:.78em}}

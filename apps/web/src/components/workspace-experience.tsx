@@ -7,8 +7,6 @@ const sections = [
   "home-experience",
   "knowledge",
   "budget",
-  "billing",
-  "credits",
 ] as const;
 export type ExperienceRoute = (typeof sections)[number];
 

@@ -14,6 +14,10 @@ type Dictation = {
 type VoiceWindow = Window & { SpeechRecognition?: new() => Dictation; webkitSpeechRecognition?: new() => Dictation };
 const noChange = () => () => {};
 const voiceSupported = () => Boolean((window as VoiceWindow).SpeechRecognition || (window as VoiceWindow).webkitSpeechRecognition);
+function constructionJob() {
+  const id = new URLSearchParams(window.location.search).get("render");
+  return id && /^[A-Za-z0-9_-]{1,120}$/.test(id) ? id : "";
+}
 
 export function SupportForm({ locale, topic, newsletter }: { locale: Locale; topic: SupportTopic; newsletter: boolean }) {
   const en = locale === "en";
@@ -41,6 +45,19 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
   }, []);
   const [state, setState] = useState<"ready" | "saving" | "saved" | "error" | "limited">("ready");
   const [note, setNote] = useState("");
+  const job = useSyncExternalStore(noChange, constructionJob, () => "");
+  const construction = job && topic === "watermark";
+  const [review,setReview]=useState<"idle"|"saving"|"allowed"|"failed">("idle");
+  const reviewing=useRef(false);
+  async function authorizeReview(contactId:string) {
+    if(!construction || reviewing.current)return;
+    reviewing.current=true;setReview("saving");
+    try {
+      const result=await fetch("/api/studio/construction-review",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"authorize",jobId:job,contactId,consent:true})});
+      setReview(result.ok?"allowed":"failed");
+    } catch {setReview("failed");} finally {reviewing.current=false;}
+  }
   const [improving, setImproving] = useState(false);
   const hasVoice = useSyncExternalStore(noChange, voiceSupported, () => false);
   const [listening, setListening] = useState(false);
@@ -93,6 +110,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
         setState(result.status === 429 ? "limited" : "error"); return;
       }
       setState("saved");
+      if(construction && form.has("review"))await authorizeReview(submission.current.id);
       if (newsletter && form.has("newsletter")) {
         try {
           const signup = await fetch("/api/newsletter", { method: "POST", headers: { "content-type": "application/json" },
@@ -107,6 +125,10 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
   if (state === "saved") return <div className="vn-support-form" role="status">
     <h3>{t("Henvendelsen er mottatt", "Your enquiry is in our inbox")}</h3>
     <p>{t("Vi svarer på e-postadressen du oppga.", "We’ll reply to the email address you provided.")}</p>
+    {review==="saving" && <p>{t("Lagrer tillatelsen …","Saving permission …")}</p>}
+    {review==="allowed" && <p>{t("Du har gitt saksbehandleren tilgang til en kopi uten vannmerke for denne saken.","You authorized staff to access an unmarked copy for this enquiry.")}</p>}
+    {review==="failed" && <><p>{t("Henvendelsen er mottatt, men tillatelsen kunne ikke bekreftes. Kontroller at du bruker kontoen og e-postadressen som tilhører bildet.","Your enquiry was received. Permission could not be confirmed. Check that your signed-in account owns the image and matches the enquiry email.")}</p>
+      <button type="button" onClick={()=>{if(submission.current)void authorizeReview(submission.current.id);}}>{t("Prøv å lagre tillatelsen igjen","Retry image permission")}</button></>}
     {note && <p>{note}</p>}
   </div>;
   return <form className="vn-support-form" onSubmit={submit}>
@@ -125,6 +147,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
           <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
           {listening ? t("Stopp diktering", "Stop dictation") : hasVoice ? t("Dikter melding","Dictate message") : t("Diktering støttes ikke i denne nettleseren","Dictation unavailable in this browser")}</button></div>
       <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("Vastu Nord kan lagre meldingen og kontakte meg om denne henvendelsen.", "Vastu Nord may save this enquiry and contact me about it.")}</label>
+      {construction && <label className="vn-support-check"><input type="checkbox" name="review"/>{t("Jeg gir autoriserte saksbehandlere hos Vastu Nord tilgang til en privat kopi uten vannmerke for vurdering av denne henvendelsen. Bruk samme e-postadresse som i Studio.","I authorize Vastu Nord staff to retrieve a private, unmarked copy for construction review of this enquiry. Use your Studio account email.")}</label>}
       {topic==="support" && <label className="vn-support-check"><input type="checkbox" name="device"/>{t("Ta med nettleserens navn og hovedversjon for feilsøking (valgfritt).","Include browser name and major version for troubleshooting (optional).")}</label>}
       <Link href={publicHref("/privacy", locale)}>{t("Personvern", "Privacy and cookies")}</Link>
       {newsletter && <label className="vn-support-check"><input type="checkbox" name="newsletter"/>{t("Send meg en egen e-post for å bekrefte påmelding til nyhetsbrevet.", "Send me a separate email to confirm newsletter signup.")}</label>}

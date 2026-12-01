@@ -21,7 +21,7 @@ test("home study controls and transformation directions lead into the Studio", a
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: /The hardest part/ }) });
   await expect(
-    possibility.getByRole("link", { name: "Try Studio for free" }),
+    possibility.getByRole("link", { name: "Open Studio" }),
   ).toHaveAttribute("href", "/app");
   for (const label of [
     "Choose a direction",
@@ -48,7 +48,7 @@ test("home study controls and transformation directions lead into the Studio", a
   await expect(dialog.getByRole("combobox")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(topics.first()).toBeFocused();
-  await page.locator("#from-photo .story-heading").getByRole("link", {name:"Try Studio for free"}).click();
+  await page.locator("#from-photo .story-heading").getByRole("link", {name:"Open Studio"}).click();
   await expect(page).toHaveURL(/app\/tools\/room-reimagination$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });

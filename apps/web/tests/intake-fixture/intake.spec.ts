@@ -1,17 +1,42 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test("session receipt removes its bearer from the address and downloads only its selected watermarked result",async({page})=>{
+  const token="s_"+"A".repeat(43);
+  const body=Buffer.from("fixture-image");
+  let downloads=0;
+  await page.route("**/api/studio/session-results",route=>{
+    const input=route.request().postDataJSON();
+    expect(input.token).toBe(token);
+    if(input.action==="list")return route.fulfill({json:{items:[{index:0,tool:"room-reimagination"},{index:1,tool:"virtual-home-staging"}]}});
+    expect(input.action).toBe("download");expect(input.index).toBe(1);downloads++;
+    return route.fulfill({contentType:"image/webp",body});
+  });
+  await page.goto("/guest-result#"+token);
+  const second=page.getByRole("button",{name:/Download private result 2/});
+  await expect(second).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
+  const waiting=page.waitForEvent("download");
+  await second.click();
+  expect((await waiting).suggestedFilename()).toBe("Vastu-Nord-Studio-2.webp");
+  expect(downloads).toBe(1);
+});
+
 test("guest Studio sends only a selected source, applied country brief and explicit optional support copy", async ({page}) => {
   const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a66kAAAAASUVORK5CYII=","base64");
   let uploads=0, submissions=0, copies=0;
+  await page.route("**/api/studio/session-results",route=>{
+    const body=route.request().postDataJSON();expect(body.action).toBe("send");expect(body.guest).toBe(true);expect(body.supportCopy).toBe(true);
+    expect(body.consent).toBe(true);copies++;return route.fulfill({json:{sent:true}});
+  });
   await page.route("**/api/guest/studio**",async route=>{
     const op=new URL(route.request().url()).searchParams.get("action");
     if(op==="session")return route.fulfill({json:{}});
     if(op==="upload"){uploads++;return route.fulfill({json:{assetId:"guest-source",projectId:"guest-private"}});}
     if(op==="asset")return route.fulfill({contentType:"image/png",body:png});
-    if(op==="deliver"){const body=route.request().postDataJSON();expect(body.supportCopy).toBe(true);expect(body.consent).toBe(true);copies++;return route.fulfill({json:{sent:true}});}
     if(route.request().method()==="POST"){
       const brief=route.request().postDataJSON();expect(brief.sourceAssetId).toBe("guest-source");expect(brief.prompt).toContain("Norway");expect(brief.consent).toBe(true);
-      submissions++;return route.fulfill({json:{id:brief.id,state:"SUCCEEDED",sourceAssetId:brief.sourceAssetId,outputAssetId:"guest-result",media:"image"}});
+      submissions++;return route.fulfill({json:{id:brief.id,state:"SUCCEEDED",sourceAssetId:brief.sourceAssetId,outputAssetId:"guest-result",media:"image",
+        submissionSettings:{outputPolicy:"vastunord-diagonal-v2"}}});
     }
     return route.fulfill({json:[]});
   });
@@ -74,7 +99,7 @@ test("anonymous, unavailable service and account allowance gates offer distinct 
     const help = page.locator("#action-help");
     await expect(help).toContainText(message);
     if (gate === "anonymous") await expect(help.getByRole("link")).toHaveAttribute("href", /login\?returnTo=/);
-    if (["expired","held","empty"].includes(gate)) await expect(help.getByRole("link")).toHaveAttribute("href", "/app/credits");
+    if (["expired","held","empty"].includes(gate)) await expect(help.getByRole("link")).toHaveAttribute("href", "/en/contact?topic=support#contact-form");
     await expect(page.getByRole("button", {name:"Generate room"})).toBeDisabled();
   }
   expect(writes).toBe(0);

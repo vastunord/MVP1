@@ -121,19 +121,6 @@ export const destinations = [
     icon: "users",
   },
   { group: 2, href: "/app/team", description: ["Se hvem som kan samarbeide.", "Review collaboration access."], title: ["Team", "Team"], icon: "users" },
-  { group: 2, href: "/app/profile", description: ["Din private profil og bildesamling.", "Your private profile and image collection."], title: ["Min profil","My profile"], icon: "users" },
-  {
-    group: 2,
-    href: "/app/credits", description: ["Se status for bruk og kreditter.", "Check usage and credit availability."],
-    title: ["Kreditter", "Credit wallet"],
-    icon: "wallet",
-  },
-  {
-    group: 2,
-    href: "/app/billing", description: ["Se status for fakturering.", "Check billing availability."],
-    title: ["Fakturering", "Billing"],
-    icon: "file",
-  },
   {
     group: 2,
     href: "/app/settings", description: ["Administrer språk og kontovalg.", "Manage account preferences."],

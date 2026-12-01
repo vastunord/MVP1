@@ -9,7 +9,6 @@ import { knowledgeSearch, knowledgeTopics, quickTipTopic, readKnowledgeState, ty
 import { marketingResources } from "@/lib/marketing-resources";
 import type { StudyCard } from "@/lib/visual-studies";
 import { StudyPagination, studyPageSize } from "./study-pagination";
-import { BillingAccount } from "./billing-account";
 import { TopicChoices } from "./topic-choices";
 import "./visual-study.css";
 import type { ExperienceRoute } from "./workspace-experience";
@@ -411,10 +410,6 @@ export function ExperienceView({
       break;
     case "budget":
       body = <Budget t={t} locale={locale} />;
-      break;
-    case "billing":
-    case "credits":
-      body = <BillingAccount locale={locale} wallet={section === "credits"} />;
       break;
   }
   return <div className="xp-workspace">{body}</div>;

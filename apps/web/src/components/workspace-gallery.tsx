@@ -357,7 +357,7 @@ export function Gallery({
             {en ? "Browse albums" : "Utforsk album"} <span aria-hidden="true">↗</span>
           </Link>
           <Link href="/app/tools/room-reimagination">
-            {en ? "Try Studio for free" : "Prøv Studio gratis"} <span aria-hidden="true">↗</span>
+            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
           </Link>
         </div>
       )}
@@ -410,7 +410,7 @@ export function Gallery({
             className="button"
             href={"/app/tools/" + toolId + "?sample=" + selected.id}
           >
-            {en ? "Try Studio for free" : "Prøv Studio gratis"} <span aria-hidden="true">↗</span>
+            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
           </Link>
         </div>
       </dialog>

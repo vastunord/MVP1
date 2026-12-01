@@ -38,7 +38,7 @@ test("visitors can filter approved studies and open a captioned photo without a 
     bedrooms[0].title[1],
   );
   await expect(
-    dialog.getByRole("link", { name: /Try Studio for free/ }),
+    dialog.getByRole("link", { name: /Open Studio/ }),
   ).toHaveAttribute("href", /\?sample=gallery-\d+$/);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "NO – Norsk bokmål" }).click();
@@ -69,7 +69,7 @@ test("a gallery photo opens with each of the 17 Studio tools and favourites surv
   });
   await expect(menu.getByRole("radio")).toHaveCount(17);
   await expect(menu.locator("img")).toHaveCount(17);
-  const link = dialog.getByRole("link", { name: /Prøv Studio gratis/ });
+  const link = dialog.getByRole("link", { name: /Åpne Studio/ });
   for (const tool of tools) {
     await menu.getByRole("radio", { name: tool.name, exact: true }).check();
     await expect(link).toHaveAttribute(

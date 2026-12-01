@@ -18,6 +18,7 @@ import { MarketingStudies, FaqLink } from "./marketing-studies";
 import { SupportForm } from "./support-form";
 import { supportTopics } from "@/lib/support";
 import "./marketing-pages.css";
+import "./contact-letter.css";
 
 type T = (nb: string, en: string) => string;
 type PageContext = { locale: Locale; t: T; newsletter?: boolean; contactTopic?: string | string[] };
@@ -97,7 +98,7 @@ function Features({ locale, t }: PageContext) {
       >
         <div className="mp-link-row">
           <Action href="/app/">
-            {t("Prøv Studio gratis", "Try Studio for free")}
+            {t("Åpne Studio", "Open Studio")}
           </Action>
           <Action href="#explore" secondary>
             {t("Se eksempler", "See examples")}
@@ -106,7 +107,7 @@ function Features({ locale, t }: PageContext) {
       </Hero>
       <MarketingStudies group="explore" locale={locale} />
       <Section>
-        <div className="story-heading"><h2>{t("Utenfor inngangsdøren", "Beyond the front door")}</h2><Action href="/app/tools/outdoor-visualization">{t("Prøv Studio gratis", "Try Studio for free")}</Action></div>
+        <div className="story-heading"><h2>{t("Utenfor inngangsdøren", "Beyond the front door")}</h2><Action href="/app/tools/outdoor-visualization">{t("Åpne Studio", "Open Studio")}</Action></div>
         <div className="mp-cards feature-workflows">
           {[
             ["outdoor-visualization", t("Hus og fasade", "House and façade"), t("Utforsk hvordan kledning, farge og lys virker sammen.", "Explore how cladding, colour and daylight work together.")],
@@ -302,49 +303,38 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
   const [subject, setSubject] = useState(Math.max(0, supportTopics.findIndex(value => value === contactTopic)));
   return (
     <>
-      <Hero
-        caption={t("Kontakt", "Contact")}
-        title={t(
-          "La oss snakke om rommet ditt.",
-          "Let’s talk about your space.",
-        )}
-        body={t(
-          "Velg et tema eller finn svar på vanlige spørsmål om Studio.",
-          "Choose a topic or find answers to common questions about Studio.",
-        )}
-        photo="editorial/contact-hero"
-      >
-        <Action href="#contact-paths">
-          {t("Se kontaktmuligheter", "Explore contact options")}
-        </Action>
-      </Hero>
-      <Section id="contact-paths">
-        <h2>{t("Velg riktig inngang.", "Pick the right door.")}</h2>
-        <div className="mp-topics mp-contact-paths">
-          {paths.map(([name, hint], i) => (
-            <a href="#contact-form" aria-current={subject === i ? "true" : undefined} onClick={() => setSubject(i)} key={name}>
-              <Photo name={"editorial/"+illustrations[i]} className="vn-contact-path-photo" />
-              <strong>{name} ↘</strong>
-              <p>{hint}</p>
-            </a>
-          ))}
-        </div>
-      </Section>
-      <Section tone="sand" id="contact-form">
-        <div className="mp-form-grid">
-          <div>
+      <section className="contact-envelope" id="contact-form" aria-labelledby="contact-title">
+        <div className="contact-sheet">
+          <div className="contact-writing">
+            <header>
             <p className="mp-kicker">{paths[subject][0]}</p>
-            <h2>{t("Send en melding", "Send a message")}</h2>
-            <p>
-              {t(
-                "Fortell hva du trenger hjelp til. Unngå sensitive personopplysninger.",
-                "Tell us what you need help with. Leave out sensitive personal information.",
-              )}
-            </p>
+              <h1 id="contact-title">{t("La oss snakke.", "Let’s talk.")}</h1>
+              <p>{t("Hva tenker du på? Fortell oss om rommet ditt eller spør om Studio. Vi svarer på e-post.", "What’s on your mind? Tell us about your space or ask about Studio. We’ll reply by email.")}</p>
+              <a className="contact-topic-jump" href="#contact-paths">{t("Bytt tema", "Change topic")} <span aria-hidden="true">↘</span></a>
+            </header>
+            <SupportForm locale={locale} topic={supportTopics[subject]} newsletter={newsletter}/>
           </div>
-          <SupportForm locale={locale} topic={supportTopics[subject]} newsletter={newsletter}/>
+          <aside className="contact-desk" aria-labelledby="contact-topic-title">
+            <div className="contact-post" aria-hidden="true">
+              <span className="post-circle"/><span className="post-pencil"/><span className="post-card"><i/><i/><i/></span>
+              <span className="post-back"/><span className="post-note"><i/><i/><i/></span><span className="post-front"/>
+              <span className="post-seal"/><span className="post-fold"/>
+            </div>
+            <div id="contact-paths">
+              <h2 id="contact-topic-title">{t("Hva gjelder det?", "How can we help?")}</h2>
+              <nav className="mp-contact-paths contact-topic-list" aria-labelledby="contact-topic-title">
+                {paths.map(([name, hint], i) => (
+                  <a href="#contact-form" aria-current={subject === i ? "true" : undefined} onClick={() => setSubject(i)} key={name}>
+                    <Photo name={"editorial/"+illustrations[i]} className="vn-contact-path-photo" />
+                    <span><strong>{name}</strong><span className="contact-hint">{hint}</span></span><b aria-hidden="true">↗</b>
+                  </a>
+                ))}
+              </nav>
+            </div>
+            <p className="contact-location">{t("Vastu Nord · Asker, Norge", "Vastu Nord · Asker, Norway")}</p>
+          </aside>
         </div>
-      </Section>
+      </section>
       <FaqLink locale={locale} />
     </>
   );
@@ -396,7 +386,7 @@ export function MarketingPages({
               <h2>{t("Neste steg", "Next step")}</h2>
               <p>{article.nextStep}</p>
               <Action href={"/app/tools/" + article.tool}>
-                {t("Prøv Studio gratis", "Try Studio for free")}
+                {t("Åpne Studio", "Open Studio")}
               </Action>
             </div>
           </Section>

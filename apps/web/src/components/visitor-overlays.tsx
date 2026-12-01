@@ -488,6 +488,7 @@ export function VisitorExperience({
     pathname,
     openOffer,
   );
+  if (pathname === "/admin/contacts") return <>{children}</>;
   return (
     <VisitorContext.Provider
       value={{

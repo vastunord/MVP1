@@ -158,7 +158,7 @@ export function PrivateRenderGallery({ locale }: { locale: Locale }) {
           {en
             ? "Start a private workspace to save renders."
             : "Start et privat arbeidsområde for å lagre bilder."}{" "}
-          <Link href="/app/">{en ? "Try Studio for free" : "Prøv Studio gratis"}</Link>
+          <Link href="/app/">{en ? "Open Studio" : "Åpne Studio"}</Link>
         </p>
       )}
       {projects.length > 0 && (

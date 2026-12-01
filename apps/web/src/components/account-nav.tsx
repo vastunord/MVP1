@@ -1,82 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { findTool } from "@vastunord/contracts/tools";
-import type { personalAllowance } from "@/server/personal-account";
 import { resultHref, stateLabel } from "./personal-workspace";
 
-export function AccountNav({ en }: { en: boolean }) {
-  const pathname = usePathname();
-  const [balance, setBalance] = useState<Awaited<
-    ReturnType<typeof personalAllowance>
-  > | null>();
-  useEffect(() => {
-    const controller = new AbortController();
-    async function refresh() {
-      try {
-        const r = await fetch("/api/account/workspace", {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!r.ok) throw Error();
-        const d = await r.json();
-        if (!Number.isSafeInteger(d?.paid?.available) ||
-            (d.test != null && !Number.isSafeInteger(d.test.available))) throw Error();
-        if (!controller.signal.aborted) setBalance(d);
-      } catch {
-        if (!controller.signal.aborted) setBalance(null);
-      }
-    }
-    void refresh();
-    window.addEventListener("focus", refresh);
-    window.addEventListener("vn-account-activity", refresh);
-    return () => {
-      controller.abort();
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("vn-account-activity", refresh);
-    };
-  }, []);
-  return (
-    <nav
-      className="ac-links ac-nav"
-      aria-label={en ? "Personal account" : "Personlig konto"}
-    >
-      <Link
-        href="/app/credits"
-        aria-current={pathname === "/app/credits" ? "page" : undefined}
-      >
-        {balance
-          ? (balance.test
-              ? balance.test.available + " " + (en ? "test" : "test") + " · "
-              : "") +
-            balance.paid.available +
-            " " +
-            (en ? "purchased" : "kjøpt")
-          : balance === null
-            ? en
-              ? "Wallet unavailable"
-              : "Saldo utilgjengelig"
-            : en
-              ? "Wallet …"
-              : "Kreditter …"}
-      </Link>
-      <Link
-        href="/app/billing"
-        aria-current={pathname === "/app/billing" ? "page" : undefined}
-      >
-        {en ? "Billing" : "Fakturering"}
-      </Link>
-      <Link href="/app/dashboard#updates">{en ? "Updates" : "Varsler"}</Link>
-      <Link
-        href="/app/profile"
-        aria-current={pathname === "/app/profile" ? "page" : undefined}
-      >
-        {en ? "Profile" : "Profil"}
-      </Link>
-    </nav>
-  );
-}
 export function OwnedSearch({
   query,
   en,

@@ -1,20 +1,116 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-export function GuestDownload({en}:{en:boolean}){
-  const token=useRef("");
-  const [state,setState]=useState<"ready"|"busy"|"done"|"failed">("ready");
-  useEffect(()=>{if(location.hash){token.current=location.hash.slice(1);history.replaceState(null,"",location.pathname+location.search);}},[]);
-  async function save(){
-    if(state==="busy")return;
+import { findTool } from "@vastunord/contracts/tools";
+
+type Item = { index: number; tool: string };
+export function GuestDownload({ en }: { en: boolean }) {
+  const token = useRef("");
+  const [items, setItems] = useState<Item[]>([]);
+  const [state, setState] = useState<
+    "loading" | "ready" | "busy" | "done" | "failed"
+  >("loading");
+  useEffect(() => {
+    if (location.hash) {
+      token.current = location.hash.slice(1);
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    const abort = new AbortController();
+    if (token.current.startsWith("s_")) {
+      void fetch("/api/studio/session-results", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ action: "list", token: token.current }),
+        signal: abort.signal,
+      })
+        .then(async (response) => {
+          if (!response.ok) throw Error();
+          const data = await response.json();
+          if (!Array.isArray(data.items) || !data.items.length) throw Error();
+          if (!abort.signal.aborted) {
+            setItems(data.items);
+            setState("ready");
+          }
+        })
+        .catch(() => {
+          if (!abort.signal.aborted) setState("failed");
+        });
+    } else if (/^[\w-]{43}$/.test(token.current)) {
+      // Single-image email links issued before session delivery remain usable.
+      setItems([{ index: 0, tool: "" }]);
+      setState("ready");
+    } else setState("failed");
+    return () => abort.abort();
+  }, []);
+
+  async function save(index: number) {
+    if (state === "busy") return;
     setState("busy");
     try {
-      const r=await fetch("/api/guest/studio?action=receipt",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({token:token.current}),cache:"no-store"});
-      if(!r.ok || r.headers.get("content-type")!=="image/webp")throw Error();
-      const src=URL.createObjectURL(await r.blob());const a=document.createElement("a");
-      a.href=src;a.download="Vastu-Nord-Studio.webp";a.click();window.setTimeout(()=>URL.revokeObjectURL(src),10000);setState("done");
-    } catch {setState("failed");}
+      const session = token.current.startsWith("s_");
+      const response = await fetch(
+        session
+          ? "/api/studio/session-results"
+          : "/api/guest/studio?action=receipt",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "download",
+            token: token.current,
+            index,
+          }),
+          cache: "no-store",
+        },
+      );
+      if (!response.ok || response.headers.get("content-type") !== "image/webp")
+        throw Error();
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "Vastu-Nord-Studio-" + (index + 1) + ".webp";
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setState("done");
+    } catch {
+      setState("failed");
+    }
   }
-  return <><button type="button" className="button" disabled={state==="busy"} onClick={save}>{en?"Download private result":"Last ned privat resultat"}</button>
-    <p role="status">{state==="failed"?(en?"Open the original link from your email. The link expires after 24 hours.":"Åpne den opprinnelige lenken i e-posten. Lenken utløper etter 24 timer."):state==="done"?(en?"Your download has started.":"Nedlastingen har startet."):""}</p></>;
+  return (
+    <>
+      <ul>
+        {items.map((item) => (
+          <li key={item.index}>
+            <button
+              type="button"
+              className="button"
+              disabled={state === "busy"}
+              onClick={() => void save(item.index)}
+            >
+              {en ? "Download private result" : "Last ned privat resultat"}
+              {items.length > 1 ? " " + (item.index + 1) : ""}
+              {item.tool
+                ? " · " + (findTool(item.tool)?.name || item.tool)
+                : ""}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p role="status">
+        {state === "loading"
+          ? en
+            ? "Opening your results…"
+            : "Åpner resultatene dine …"
+          : state === "failed"
+            ? en
+              ? "Open the original link from your email. Images may have expired or been removed."
+              : "Åpne den opprinnelige lenken i e-posten. Bildene kan ha utløpt eller blitt fjernet."
+            : state === "done"
+              ? en
+                ? "Your download has started."
+                : "Nedlastingen har startet."
+              : ""}
+      </p>
+    </>
+  );
 }

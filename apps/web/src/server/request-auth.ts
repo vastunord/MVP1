@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import {
   authReadiness,
   authBaseUrl,
@@ -56,7 +57,10 @@ export async function requestContext(request: Request, mutation = false) {
     await db.$disconnect();
     return { response: apiError(error) };
   }
-  return { userId, sessionStartedAt: session!.session.createdAt, db, projects: projectService(prismaProjectStore(db)) };
+  const sessionId=session!.session.id;
+  const sessionScope=typeof sessionId==="string" && sessionId.length>0
+    ?createHash("sha256").update("studio-member-session:"+sessionId).digest("hex"):undefined;
+  return { userId, sessionScope, sessionStartedAt: session!.session.createdAt, db, projects: projectService(prismaProjectStore(db)) };
 }
 
 export async function requestBody(

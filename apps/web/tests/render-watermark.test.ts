@@ -2,13 +2,28 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import sharp from "sharp";
 import { brandRender } from "../src/server/render-watermark.ts";
-import { hasRenderWatermark, renderWatermarkPolicy } from "../src/lib/render-output-policy.ts";
+import { hasRenderWatermark, currentRenderWatermark, firstRenderWatermarkPolicy, renderWatermarkPolicy } from "../src/lib/render-output-policy.ts";
 
 test("only a server-versioned output receives the new treatment", () => {
   assert.equal(hasRenderWatermark(null), false);
   assert.equal(hasRenderWatermark({ version: 1 }), false);
   assert.equal(hasRenderWatermark({ requested: { outputPolicy: renderWatermarkPolicy } }), false);
   assert.equal(hasRenderWatermark({ version: 1, outputPolicy: renderWatermarkPolicy }), true);
+  assert.equal(hasRenderWatermark({outputPolicy:firstRenderWatermarkPolicy}),true);
+  assert.equal(currentRenderWatermark({outputPolicy:firstRenderWatermarkPolicy}),false);
+});
+
+test("official dark lockup remains visible on a bright concept and the older recovery treatment stays distinct",async()=>{
+  const width=600,height=400;
+  const master=await sharp({create:{width,height,channels:3,background:"#ffffff"}}).webp().toBuffer();
+  const next=await brandRender(master,width,height);
+  const prior=await brandRender(master,width,height,false);
+  assert.notDeepEqual(next,prior);
+  const pixels=await sharp(next).removeAlpha().raw().toBuffer();
+  const counts=[0,0,0,0];
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++)
+    if(pixels[(y*width+x)*3]<170)counts[Number(x>=width/2)+2*Number(y>=height/2)]++;
+  assert(counts.every(n=>n>50));
 });
 
 test("the diagonal wordmark is in the delivered pixels in every quadrant and the master stays unchanged", async () => {

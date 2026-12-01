@@ -44,7 +44,7 @@ export function VisualStudy({
             <h2>{translate("Prøv i ditt eget rom", "Try it in your space")}</h2>
             <p>{study.check}</p>
             <Action href={"/app/tools/" + study.tool + "?sample=study-" + study.id}>
-              {translate("Prøv Studio gratis", "Try Studio for free")}
+              {translate("Åpne Studio", "Open Studio")}
             </Action>
           </div>
           <aside

@@ -39,7 +39,7 @@ async function handle(request: Request, write: boolean) {
     if (project.archivedAt)
       throw new RenderError(409, "Restore the project to render");
     const space = await ctx.projects.getWorkspace(ctx.userId);
-    const actor = { userId: ctx.userId, workspaceId: space.id };
+    const actor = { userId: ctx.userId, workspaceId: space.id, memberSession:ctx.sessionScope };
     if (!write) {
       const toolId = query.get("toolId") || undefined;
       const jobId = query.get("id") || undefined;

@@ -247,7 +247,7 @@ export function ProjectsScreen({
                 </form>
               </details>
               <Link className="button" href="/app/">
-                {en ? "Try Studio for free" : "Prøv Studio gratis"}
+                {en ? "Open Studio" : "Åpne Studio"}
               </Link>
             </>
           )}
@@ -489,10 +489,6 @@ export function AccountScreen({
         aria-label={t("Min konto", "My account")}
       >
         <Link href="/app/dashboard">{t("Oversikt", "Overview")}</Link>
-        <Link href="/app/profile">{t("Min profil", "My profile")}</Link>
-        <Link href="/app/profile#profile-preferences">
-          {t("Innstillinger", "Preferences")}
-        </Link>
         <Link href="/app/settings" aria-current="page">
           {t("Sikkerhet", "Security")}
         </Link>
@@ -565,10 +561,6 @@ export function AccountScreen({
                       ? t("Lagrer…", "Saving…")
                       : t("Oppdater navn", "Update name")}
                   </button>
-                  <Link href="/app/profile">
-                    {t("Rediger hele profilen", "Edit full profile")}{" "}
-                    <span aria-hidden="true">↗</span>
-                  </Link>
                 </div>
               </form>
               <p className="ac-privacy-note">
@@ -731,7 +723,7 @@ export function AccountScreen({
                 <a href="/api/account/export" download className="button">
                   {t("Last ned kontodataene mine", "Download my account data")}
                 </a>
-                <Link href="/app/profile#private-library">
+                <Link href="/app/my-studio">
                   {t("Åpne privat bibliotek", "Open private library")}{" "}
                   <span aria-hidden="true">↗</span>
                 </Link>

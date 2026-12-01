@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserveDelivery } from "../src/server/guest-studio.ts";
 import { startJob,syncJob,reconcileStudioOutput } from "../src/server/studio-jobs.ts";
 import { parseRender } from "../src/server/mnml.ts";
+import {readSessionResult,reserveSessionResults,watermarkedResult} from "../src/server/session-results.ts";
+import {authorizeConstructionReview,auditedConstructionCopy} from "../src/server/construction-copy.ts";
 
 // Called from the isolated PostgreSQL fixture with synthetic provider and object storage.
 export async function checkGuestStudio(db,input,io){
@@ -59,6 +61,43 @@ export async function checkGuestStudio(db,input,io){
     await assert.rejects(db.$transaction(tx=>reserveDelivery(tx,b.actor.guest.sessionHash,brief.id,email,secret)),/unavailable/);
   }
   assert.equal(n,5);
+  const guestScope={workspaceId:a.actor.workspaceId,userId:null,sessionHash:a.actor.guest.sessionHash};
+  const grant=await db.$transaction(tx=>reserveSessionResults(tx,guestScope,history[4].id,"test@example.invalid",false,secret,"en"));
+  for(const key of ["","too-short"]){
+    await assert.rejects(db.$transaction(tx=>reserveSessionResults(tx,guestScope,history[4].id,"test@example.invalid",false,key,"en")),/service unavailable/);
+  }
+  for(const invalid of ["two..dots@example.invalid","someone@example.invalid,second@example.invalid","<someone@example.invalid>","x@domain..invalid"]){
+    await assert.rejects(db.$transaction(tx=>reserveSessionResults(tx,guestScope,history[4].id,invalid,false,secret,"en")),/Invalid guest identity/);
+  }
+  assert.match(grant.token,/^s_/);
+  const {items}=await readSessionResult(db,grant.token);
+  assert.equal(items.length,5);
+  const privateDelivery=(await readSessionResult(db,grant.token,0)).key;
+  assert.match(privateDelivery,/\.webp$/);assert.doesNotMatch(privateDelivery,/master/);
+  await assert.rejects(readSessionResult(db,grant.token,-1),/No eligible/);
+  await assert.rejects(readSessionResult(db,grant.token+"x"),/No eligible/);
+  await assert.rejects(db.$transaction(tx=>reserveSessionResults(tx,{...guestScope,workspaceId:b.actor.workspaceId},history[0].id,"test@example.invalid",false,secret,"en")),/No eligible/);
+  const members={workspaceId:"wa",userId:"a",sessionHash:"member-session-scope"};
+  const member=await db.$transaction(tx=>reserveSessionResults(tx,members,input.id,"a@example.invalid",false,secret,"en"));
+  assert((await readSessionResult(db,member.token)).items.length>=2,"current member session includes its other completed job");
+  const reopened=await db.$transaction(tx=>reserveSessionResults(tx,{...members,sessionHash:"new-member-session"},input.id,"a@example.invalid",false,secret,"en"));
+  assert.equal((await readSessionResult(db,reopened.token)).items.length,1,"reopening a different session includes only the selected historical result");
+  assert.equal(await watermarkedResult(db,{workspaceId:"wb",userId:"b"},input.id),undefined);
+  await assert.rejects(db.$transaction(tx=>reserveSessionResults(tx,members,history[0].id,"a@example.invalid",false,secret,"en")),/No eligible/);
+  const ticket=await db.supportRequest.create({data:{id:randomUUID(),topic:"watermark",message:"Please review this room",email:"test@example.invalid",name:"Fixture",policyVersion:"test",locale:"en"}});
+  await assert.rejects(db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id)),/review unavailable/);
+  await db.$transaction(tx=>authorizeConstructionReview(tx,guestScope,ticket.id,history[0].id));
+  const cleanKey=await db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id));
+  assert.equal(cleanKey,privateDelivery.replace(/\.webp$/,"-master.webp"));
+  assert.equal(await db.auditEvent.count({where:{actorId:"b",action:"studio.construction.download.authorized",targetId:history[0].id}}),1);
+  await db.supportRequest.update({where:{id:ticket.id},data:{resolvedAt:new Date()}});
+  await assert.rejects(db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id)),/review unavailable/);
+  await db.project.update({where:{id:a.projectId},data:{archivedAt:new Date()}});
+  await assert.rejects(readSessionResult(db,grant.token,0),/No eligible/);
+  await db.project.update({where:{id:a.projectId},data:{archivedAt:null}});
+  await db.auditEvent.update({where:{id:grant.key},data:{occurredAt:new Date(Date.now()-86401000)}});
+  await assert.rejects(readSessionResult(db,grant.token),/No eligible/);
+  console.log("Session gallery freeze, viewer isolation, signed and guest delivery, expiry and consent-audited construction retrieval passed.");
   await assert.rejects(create(b,make(b,7)),/limit reached/);
   const differentNetwork=await session(guestIdentity("ip","198.51.100.20",secret));
   const newBrief=make(differentNetwork,1);

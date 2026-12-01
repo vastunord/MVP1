@@ -151,7 +151,7 @@ export function Header({
     { href: publicHref("/about", locale), label: en ? "About Us" : "Om oss" },
   ];
   const studioLinks = destinations
-    .filter(item => ["/app/dashboard", "/app/profile", "/app/settings"].includes(item.href))
+    .filter(item => ["/app/dashboard", "/app/settings"].includes(item.href))
     .map(item => ({href:item.href, label:translated(item.title, locale)}));
   const primaryLinks = workspace ? studioLinks : marketingLinks;
   const account = signedIn

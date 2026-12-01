@@ -40,6 +40,8 @@ async function handle(request:NextRequest,write:boolean) {
         JOIN "RenderJob" j ON j.id=g."jobId" AND j.state='SUCCEEDED'
         JOIN "Asset" a ON a.id=j."outputAssetId" AND a."ownerId" IS NULL AND a."workspaceId"=j."workspaceId"
         AND a."projectId"=j."projectId" AND a.state='VALIDATED' AND a."mimeType"='image/webp'
+        AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
+        JOIN "AssetVersion" v ON v."assetId"=a.id AND v."workspaceId"=a."workspaceId" AND v.version=2 AND v."privateObjectKey"=a."privateObjectKey"
         JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."deletedAt" IS NULL AND p."archivedAt" IS NULL
         WHERE g."receiptHash"=${tokenHash(token)} AND g."receiptExpiresAt">now()`;
       if (!asset) return json({error:"Expired or unavailable"},404);

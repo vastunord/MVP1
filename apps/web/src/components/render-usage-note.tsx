@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { usageHistory } from "@/server/personal-account";
 import { usageOutcome } from "@/lib/usage-outcome";
@@ -26,8 +25,8 @@ export function RenderUsageNote({ jobId, en }: { jobId: string; en: boolean }) {
   if (entry?.source === "NONCOMMERCIAL") {
     return <p>{en ? "Covered by Vastu Nord · 0 personal units used" : "Dekket av Vastu Nord · 0 personlige enheter brukt"}</p>;
   }
-  const outcome = entry && usageOutcome(entry);
-  const label = entry?.source === "ACCEPTANCE" ? (en ? "Test allowance" : "Testkvote") : (en ? "Purchased allowance" : "Kjøpt kvote");
-  return <p>{entry && <>{label} · {outcome === "used" ? (en ? "1 used" : "1 brukt") : outcome === "held" ? (en ? "1 held" : "1 reservert") : outcome === "released" ? (en ? "1 released" : "1 frigitt") : (en ? "Awaiting confirmation" : "Avventer avklaring")}. </>}
-    <Link href="/app/credits">{en ? "See allowance activity" : "Se kvoteaktivitet"}</Link></p>;
+  if (!entry) return null;
+  const outcome = usageOutcome(entry);
+  const label = entry.source === "ACCEPTANCE" ? (en ? "Test allowance" : "Testkvote") : (en ? "Purchased allowance" : "Kjøpt kvote");
+  return <p>{label} · {outcome === "used" ? (en ? "1 used" : "1 brukt") : outcome === "held" ? (en ? "1 held" : "1 reservert") : outcome === "released" ? (en ? "1 released" : "1 frigitt") : (en ? "Awaiting confirmation" : "Avventer avklaring")}.</p>;
 }

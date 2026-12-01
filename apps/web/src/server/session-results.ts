@@ -1,0 +1,160 @@
+import { createHmac } from "node:crypto";
+import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { guestIdentity, reserveDelivery, tokenHash } from "./guest-studio.ts";
+import { RenderError } from "./mnml.ts";
+
+type Reader = Pick<PrismaClient, "$queryRaw">;
+type Scope = {
+  workspaceId: string;
+  userId: string | null;
+  sessionHash: string;
+};
+const action = "studio.session.delivery";
+const missing = () => new RenderError(404, "No eligible watermarked result");
+export const isSessionReceipt = (token: unknown): token is string =>
+  typeof token === "string" && /^s_[\w-]{43}$/.test(token);
+
+// Recheck current project, account and current delivery version on every download.
+// The master has no customer-facing Asset ID or receipt entry.
+async function watermarkedResults(
+  db: Reader,
+  scope: Pick<Scope, "workspaceId" | "userId">,
+  ids: string[],
+) {
+  return db.$queryRaw<
+    { jobId: string; tool: string; key: string; index: number }[]
+  >`
+    SELECT j.id AS "jobId",j."toolId" AS tool,a."privateObjectKey" AS key,(requested.ordinal-1)::int AS index
+    FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) WITH ORDINALITY AS requested(id,ordinal)
+    JOIN "RenderJob" j ON j.id=requested.id
+    JOIN "Asset" a ON a.id=j."outputAssetId" AND a."workspaceId"=j."workspaceId" AND a."projectId"=j."projectId"
+    JOIN "AssetVersion" v ON v."workspaceId"=a."workspaceId" AND v."assetId"=a.id AND v.version=2
+      AND v."privateObjectKey"=a."privateObjectKey" AND v."byteSize"=a."byteSize"
+    JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."archivedAt" IS NULL AND p."deletedAt" IS NULL
+    JOIN "Workspace" w ON w.id=p."workspaceId" AND w."personalOwnerId" IS NOT DISTINCT FROM a."ownerId"
+    WHERE j."workspaceId"=${scope.workspaceId} AND j.state='SUCCEEDED'
+      AND a."ownerId" IS NOT DISTINCT FROM ${scope.userId}::text AND a.state='VALIDATED' AND a."mimeType"='image/webp'
+      AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
+      AND (a."ownerId" IS NULL OR EXISTS(SELECT FROM "User" u WHERE u.id=a."ownerId" AND u."deletionRequestedAt" IS NULL))
+    ORDER BY requested.ordinal`;
+}
+export async function watermarkedResult(
+  db: Reader,
+  scope: Pick<Scope, "workspaceId" | "userId">,
+  jobId: string,
+) {
+  return (await watermarkedResults(db, scope, [jobId]))[0];
+}
+
+// Snapshot the finishes explicitly associated with this browser session. A re-opened
+// render from an older member session is available individually, never as a whole account export.
+export async function reserveSessionResults(
+  tx: Prisma.TransactionClient,
+  scope: Scope,
+  jobId: string,
+  email: string,
+  copy: boolean,
+  secret: string,
+  language: string,
+) {
+  const emailHash = guestIdentity("email", email, secret);
+  if (!(await watermarkedResult(tx, scope, jobId))) throw missing();
+  if (!scope.userId)
+    await reserveDelivery(
+      tx,
+      scope.sessionHash,
+      jobId,
+      emailHash,
+      secret,
+      copy,
+    );
+  const token =
+    "s_" +
+    createHmac("sha256", secret)
+      .update(JSON.stringify([action, scope.sessionHash, jobId, emailHash]))
+      .digest("base64url");
+  const key = "session-mail-" + tokenHash(token);
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
+  const prior = await tx.auditEvent.findUnique({ where: { id: key } });
+  if (prior) {
+    const meta = prior.metadata as { copy: boolean; language: string };
+    if (prior.occurredAt.getTime() + 86400000 <= Date.now())
+      throw new RenderError(410, "Link expired");
+    if (meta.copy !== copy)
+      throw new RenderError(409, "Recipients already selected");
+    return {
+      token,
+      key,
+      language: meta.language,
+      sent: Boolean(
+        await tx.auditEvent.findUnique({
+          where: { id: key + "-sent" },
+          select: { id: true },
+        }),
+      ),
+    };
+  }
+  const candidates = scope.userId
+    ? await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT j.id FROM "AuditEvent" e JOIN "RenderJob" j ON j.id=e."targetId"
+      WHERE e."workspaceId"=${scope.workspaceId} AND e."actorId"=${scope.userId} AND e.action='render.processing.authorized'
+      AND e.metadata->>'sessionScope'=${scope.sessionHash} AND j.state='SUCCEEDED' ORDER BY j."createdAt",j.id`
+    : await tx.$queryRaw<
+        { id: string }[]
+      >`SELECT j.id FROM "GuestStudioAttempt" g JOIN "RenderJob" j ON j.id=g."jobId"
+      WHERE g."sessionHash"=${scope.sessionHash} AND j."workspaceId"=${scope.workspaceId} AND j.state='SUCCEEDED' ORDER BY j."createdAt",j.id`;
+  const chosen = candidates.some((row) => row.id === jobId)
+    ? candidates.map((row) => row.id)
+    : [jobId];
+  const ids = (await watermarkedResults(tx, scope, chosen)).map(
+    (row) => row.jobId,
+  );
+  if (!ids.includes(jobId)) throw missing();
+  await tx.auditEvent.create({
+    data: {
+      id: key,
+      action,
+      workspaceId: scope.workspaceId,
+      actorId: scope.userId,
+      targetType: "renderJob",
+      targetId: jobId,
+      metadata: { ids, copy, language },
+    },
+  });
+  return { token, key, language, sent: false };
+}
+
+export async function readSessionResult(
+  db: Pick<PrismaClient, "auditEvent" | "$queryRaw">,
+  token: unknown,
+  index?: unknown,
+) {
+  if (!isSessionReceipt(token)) throw missing();
+  const grant = await db.auditEvent.findFirst({
+    where: {
+      id: "session-mail-" + tokenHash(token),
+      action,
+      occurredAt: { gt: new Date(Date.now() - 86400000) },
+    },
+  });
+  if (!grant) throw missing();
+  const ids = (grant.metadata as { ids: string[] }).ids;
+  const scope = { workspaceId: grant.workspaceId, userId: grant.actorId };
+  if (index !== undefined) {
+    if (
+      typeof index !== "number" ||
+      !Number.isSafeInteger(index) ||
+      index < 0 ||
+      index >= ids.length
+    )
+      throw missing();
+    const item = await watermarkedResult(db, scope, ids[index]);
+    if (!item) throw missing();
+    return { key: item.key };
+  }
+  const items = (await watermarkedResults(db, scope, ids)).map(
+    ({ index, tool }) => ({ index, tool }),
+  );
+  return { items };
+}

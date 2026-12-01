@@ -36,7 +36,7 @@ for (const width of [390, 768, 1440]) {
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await expect(pageStory.locator(".about-hero-copy")).toHaveCSS("animation-name", "none");
-        const studio = pageStory.getByRole("link", { name: en ? "Try Studio for free" : "Prøv Studio gratis" });
+        const studio = pageStory.getByRole("link", { name: en ? "Open Studio" : "Åpne Studio" });
         await expect(studio).toHaveCount(2);
         await expect(studio.first()).toHaveAttribute("href", /^\/app\/?$/);
         const gallery = pageStory.locator(`.about-actions a[href='${prefix}/gallery']`);

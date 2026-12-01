@@ -13,7 +13,7 @@ import {
 } from "./mnml.ts";
 import { isStudioMp4 } from "./studio-video.ts";
 import { brandRender } from "./render-watermark.ts";
-import { hasRenderWatermark, renderMasterKey } from "../lib/render-output-policy.ts";
+import { currentRenderWatermark, hasRenderWatermark, renderMasterKey } from "../lib/render-output-policy.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
@@ -21,7 +21,7 @@ import { applyRenderStatement } from "./render-settlement.ts";
 import { guestScopeCheck, reserveGuestAttempt, type GuestScope } from "./guest-studio.ts";
 
 type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource };
-type Actor = { userId: string; workspaceId: string; guest?: GuestScope };
+type Actor = { userId: string; workspaceId: string; guest?: GuestScope; memberSession?:string };
 function status(row: RenderJob): RenderStatus {
   return {
     id: row.id,
@@ -195,7 +195,8 @@ export async function startJob(
     await tx.auditEvent.create({ data: {
       workspaceId: actor.workspaceId, actorId: actor.guest ? null : actor.userId, action: "render.processing.authorized",
       targetType: "renderJob", targetId: created.id,
-      metadata: { policy: "mnml-private-processing-v1", provider: "MNML", source: brief.sourceAssetId, references: brief.referenceIds },
+      metadata: { policy: "mnml-private-processing-v1", provider: "MNML", source: brief.sourceAssetId, references: brief.referenceIds,
+        ...(actor.memberSession && !actor.guest?{sessionScope:actor.memberSession}:{}) },
     } });
     return created;
   });
@@ -453,7 +454,7 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
         .toBuffer({ resolveWithObject: true });
   const assetId = row.outputAssetId;
   const branded = !video && hasRenderWatermark(row.submissionSettings);
-  const data = branded ? await brandRender(master, info.width!, info.height!) : master;
+  const data = branded ? await brandRender(master, info.width!, info.height!,currentRenderWatermark(row.submissionSettings)) : master;
   const masterKey = renderMasterKey(actor.workspaceId, assetId);
   const mime = video ? "video/mp4" : "image/webp";
   const objectKey =

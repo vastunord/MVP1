@@ -8,6 +8,8 @@ import type { Locale } from "@/lib/i18n";
 import type { ImageLibraryPage, LibraryImage } from "@/lib/image-library";
 import { ResultWorkspaceLinks, SavedDownload } from "./saved-result-actions";
 import { useImagePair } from "./use-image-pair";
+import { hasRenderWatermark } from "@/lib/render-output-policy";
+import { SessionDelivery } from "./guest-source";
 
 const assetUrl = (id: string) => "/api/assets/" + encodeURIComponent(id) + "/download";
 const subscribeFullscreen = (notify: () => void) => {
@@ -156,6 +158,11 @@ export function ImageDetails({
         </div>
         {!outputError && <SavedDownload english={en} href={output} />}
       </header>
+      {row.state==="SUCCEEDED" && row.media==="image" && hasRenderWatermark(row.submissionSettings) &&
+        <details><summary>{en?"Email results or request construction review":"Send resultater eller be om byggefaglig gjennomgang"}</summary>
+          <SessionDelivery id={row.id} en={en} guest={false}/>
+          <Link href={(en?"/en":"")+"/contact?topic=watermark&render="+encodeURIComponent(row.id)+"#contact-form"}>
+            {en?"Request construction review of this image":"Be om byggefaglig gjennomgang av bildet"}</Link></details>}
       <div className="saved-detail-grid">
         <div className="saved-viewer" ref={viewer}>
           <div className="saved-view-tools" aria-label={en ? "Viewer controls" : "Visningsvalg"}>

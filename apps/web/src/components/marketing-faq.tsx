@@ -47,11 +47,16 @@ export function MarketingFaq({locale,embedded=false}:{locale:Locale;embedded?:bo
       <input type="search" aria-label={en?"Search questions and answers":"Søk i spørsmål og svar"} placeholder={en?"Find a question…":"Finn et spørsmål …"} value={query} onChange={e=>setQuery(e.target.value)}/>
       <button className="faq-sound" type="button" aria-pressed={sound} onClick={()=>setSound(!sound)}>{en?"Sound":"Lyd"} {sound?"♪":"○"}</button>
     </header>
-    <div className="faq-collage">{Object.entries(groups).map(([key,names])=>{
+    <div className="faq-collage" data-filtered={Boolean(query.trim())}>
+      {!query.trim() && <div className="faq-loose-prints" aria-hidden="true">
+        {["home-mosaic-wood","home-mosaic-garden","home-direction-frame","home-mosaic-light","home-direction-material","home-mosaic-warm"].map(photo =>
+          <span key={photo}><Image unoptimized fill sizes="(max-width:600px) 26vw, 13vw" src={"/reference/editorial/"+photo+".webp"} alt=""/></span>)}
+      </div>}
+      {Object.entries(groups).map(([key,names])=>{
       const items=result.filter(row=>row.category===key);if(!items.length)return null;
       return <button key={key} className="faq-tile" type="button" onClick={()=>choose(items[0].id)}>
-        <Image unoptimized fill sizes="(max-width:640px) 45vw, 24vw" src={"/reference/editorial/"+covers[key as keyof typeof covers]+".webp"} alt=""/>
-        <span>{names[en?1:0]} <b aria-hidden="true">↗</b></span></button>;
+        <span className="faq-print-photo"><Image unoptimized fill sizes="(max-width:640px) 45vw, 24vw" src={"/reference/editorial/"+covers[key as keyof typeof covers]+".webp"} alt=""/></span>
+        <span className="faq-caption">{names[en?1:0]} <b aria-hidden="true">↗</b></span></button>;
     })}</div>
     {!result.length&&<p role="status">{en?"No matching questions.":"Ingen treff."} <button onClick={()=>setQuery("")}>{en?"Clear search":"Tøm søket"}</button></p>}
     <dialog ref={dialog} className="faq-reader" aria-labelledby="faq-question" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
@@ -59,7 +64,7 @@ export function MarketingFaq({locale,embedded=false}:{locale:Locale;embedded?:bo
         <Image unoptimized width={700} height={220} src={"/reference/editorial/"+covers[article.category as keyof typeof covers]+".webp"} alt=""/>
         <section key={article.id}><label>{en?"Choose a question":"Velg spørsmål"}<select value={selected} onChange={e=>choose(e.target.value)}>{siblings.map(item=><option key={item.id} value={item.id}>{item[lang].question}</option>)}</select></label>
         <h2 id="faq-question">{article[lang].question}</h2><p>{article[lang].answer}</p>
-        <Link href={article.id==="studio"?"/app/":publicHref(article.policyPath,locale)}>{article.id==="studio"?(en?"Try Studio for free":"Prøv Studio gratis"):(en?"Read more":"Les mer")} ↗</Link></section></div>}
+        <Link href={article.id==="studio"?"/app/":publicHref(article.policyPath,locale)}>{article.id==="studio"?(en?"Open Studio":"Åpne Studio"):(en?"Read more":"Les mer")} ↗</Link></section></div>}
     </dialog>
   </article>;
 }

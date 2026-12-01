@@ -180,7 +180,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       prompt: "Pale oak",
       values: {},
     };
-    const actor = { workspaceId: "wa", userId: "a" },
+    const actor = { workspaceId: "wa", userId: "a", memberSession:"member-session-scope" },
       other = { workspaceId: "wb", userId: "b" },
       config = { key: "fixture", campaignId: "job-campaign", quoteMicrousd: 99000 };
     const photo = await sharp({
@@ -764,6 +764,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       await memory.exec(await readFile(new URL("../prisma/migrations/"+file+"/migration.sql",import.meta.url),"utf8"));
     }
     await checkSponsoredRendering(db, actor, other, input, io);
+    await memory.exec(await readFile(new URL("../prisma/migrations/20261130_support_and_privacy/migration.sql",import.meta.url),"utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261201_guest_studio/migration.sql",import.meta.url),"utf8"));
     await checkGuestStudio(db,input,io);
   } finally {
@@ -837,5 +838,9 @@ async function checkSponsoredRendering(db, actor, other, input, io) {
   assert.equal(submissions,2,"expired authorization cannot dispatch or release a slot");
   assert.equal(await db.testRenderAttempt.count(),baselineAcceptance);
   assert.equal(await db.paidRenderReservation.count(),baselinePaid);
+  const successful=await syncJob(db,"fixture",actor,brief.projectId,brief.id,{...provider,async check(){
+    return {id:"76541",status:"succeeded",charged_usd:0.099,outputs:[{media:"image",url:"https://api.mnml.ai/v2/files/76541?exp=1&sig=fixture"}]};
+  }});
+  assert.equal(successful.state,"SUCCEEDED");
   console.log("Sponsored private dispatch, verification, shared ceilings, replay, uncertainty, owner ledger and funding isolation passed.");
 }

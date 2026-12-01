@@ -17,7 +17,8 @@ import type { SourceUploadState } from "./private-upload";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RenderUsageNote } from "./render-usage-note";
-import { GuestDelivery } from "./guest-source";
+import { SessionDelivery } from "./guest-source";
+import { hasRenderWatermark } from "@/lib/render-output-policy";
 
 const jobIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function recoveryKey(projectId: string, toolId: string) {
@@ -393,7 +394,7 @@ export function StudioRenderAction({
           ? <>{submissionGate === "expired" ? (en ? "Your test allowance has expired. " : "Testkvoten din har utløpt. ")
             : submissionGate === "held" ? (en ? "Units are held for existing jobs. " : "Enheter er reservert for eksisterende jobber. ")
             : submissionGate === "empty" ? (en ? "You have no available image units. " : "Du har ingen tilgjengelige bildeenheter. ") : ""}
-            <Link href="/app/credits">{en ? "Check your wallet" : "Se lommeboken din"}</Link></>
+            <Link href={en ? "/en/contact?topic=support#contact-form" : "/contact?topic=support#contact-form"}>{en ? "Contact Studio support" : "Kontakt Studio-brukerstøtte"}</Link></>
           : !projectId
             ? <a href="#source-image">{guest ? en?"Add a guest photo to begin.":"Legg til et gjestebilde for å starte." : en ? "Choose a project or start a private workspace under Source image." : "Velg et prosjekt eller start et privat arbeidsområde under Kildebilde."}</a>
           : unsupportedMode
@@ -423,7 +424,10 @@ export function StudioRenderAction({
                       : ""}
       </p>
       {job && <p role="status">{statuses[job.state]}</p>}
-      {guest && job?.state==="SUCCEEDED" && <GuestDelivery key={job.id} id={job.id} en={en}/>}
+      {job?.state==="SUCCEEDED" && job.media==="image" && hasRenderWatermark(job.submissionSettings) &&
+        <><SessionDelivery key={job.id} id={job.id} en={en} guest={Boolean(guest)}/>
+          <Link href={(en?"/en":"")+"/contact?topic=watermark&render="+encodeURIComponent(job.id)+"#contact-form"}>
+            {en?"Request construction review of this image":"Be om byggefaglig gjennomgang av bildet"}</Link></>}
       {!guest && job && ["SUCCEEDED", "FAILED", "CANCELLED"].includes(job.state) && <RenderUsageNote key={job.id} jobId={job.id} en={en}/>}
       {job?.state === "SUCCEEDED" && <button type="button" onClick={() => {
         setJob(null);

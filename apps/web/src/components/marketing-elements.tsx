@@ -63,7 +63,7 @@ export function Closing({ locale, title, photo }: { locale: Locale; title: strin
       <div className="mk-wrap">
         <h2>{title}</h2>
         <Action href="/app/">
-          {locale === "en" ? "Try Studio for free" : "Prøv Studio gratis"}
+          {locale === "en" ? "Open Studio" : "Åpne Studio"}
         </Action>
       </div>
     </section>

@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createRequire } from "node:module";
-import { readFile, readdir, mkdtemp, rm, rmdir } from "node:fs/promises";
+import { readFile, readdir, mkdtemp, rm, rmdir, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {fileURLToPath} from "node:url";
 import { hashPassword } from "better-auth/crypto";
 
 // Runs the built application against a disposable loopback database. No provider
@@ -55,7 +56,7 @@ test("built support routes authenticate two local users, protect admin operation
       env:{...env,NODE_ENV:"production",APP_ENV:"development",VERCEL:"",VERCEL_ENV:"",BETTER_AUTH_URL:origin,
         AUTH_EMAIL_PROVIDER:"resend",AUTH_EMAIL_FROM:"fixture@example.invalid",RESEND_API_KEY:"fixture-disabled",
         SUPPORT_NOTIFICATION_EMAIL:"inbox@example.invalid",NEWSLETTER_ENABLED:"true",NEWSLETTER_TOKEN_SECRET:randomBytes(32).toString("hex"),
-        VN_FIXTURE_MAIL:mailbox,AUTH_ACCESS_MODE:"public",SUPPORT_OPERATOR_USER_IDS:"operator",
+        VN_FIXTURE_MAIL:mailbox,AUTH_ACCESS_MODE:"public",SUPPORT_PRIMARY_OPERATOR_SHA256:createHash("sha256").update("operator").digest("hex")+"\r\n",
         BETTER_AUTH_SECRET:randomBytes(32).toString("hex"),DATABASE_URL:`postgresql://postgres@127.0.0.1:${port}/postgres?sslmode=disable`},
     });
     let ready = false;
@@ -94,6 +95,34 @@ test("built support routes authenticate two local users, protect admin operation
     assert.equal((await send("/api/privacy/choices",choice)).status,200);
     assert.equal((await send("/api/privacy/choices",{...choice,marketing:true})).status,409);
     const operator = await login("operator"), customer = await login("customer");
+    const adminEntry=await fetch(origin+"/admin/contacts",{redirect:"manual"});
+    assert.equal(adminEntry.status,307);
+    const signIn=new URL(adminEntry.headers.get("location"),origin);
+    assert.match(signIn.pathname,/\/login$/);assert.equal(signIn.searchParams.get("returnTo"),"/admin/contacts");
+    assert.match(adminEntry.headers.get("cache-control"),/no-store/);
+    for(const [cookie,status] of [[null,401],[customer,403],[operator,200]]){
+      const res=await send("/api/admin/support/report",{tab:"enquiries",search:"visitor"},cookie);
+      assert.equal(res.status,status);assert.equal((await res.text()).includes(input.email),status===200);
+    }
+    assert.equal((await send("/api/admin/support/report",{tab:"enquiries"},operator,"POST","https://example.invalid")).status,403);
+    assert.equal((await send("/api/admin/support/report",{tab:"secret"},operator)).status,400);
+    for(const tab of ["newsletter","activity","transactions","prana"]){
+      const res=await send("/api/admin/support/report",{tab},operator);
+      assert.equal(res.status,200,tab+" report");const report=await res.json();
+      assert.equal(report.filtered,tab==="newsletter"?1:0);assert.ok(!JSON.stringify(report).includes(input.email));
+    }
+    await memory.exec(`INSERT INTO "BillingAgreement"(id,"userId",provider,"merchantId","planSnapshot")
+      VALUES('fixture-agreement','customer','stripe','fixture-private-merchant','{}');
+      INSERT INTO "BillingCharge"(id,"agreementId","providerRef",amount,currency,"periodStart","periodEnd","includedUnits",state,"capturedAmount","refundedAmount")
+      VALUES('fixture-charge','fixture-agreement','fixture-private-reference',12500,'NOK','2026-10-24T22:00Z','2026-11-24T23:00Z',1,'PARTIAL_REFUND',12500,2500);`);
+    const filteredTransaction=await send("/api/admin/support/report",{tab:"transactions",state:"PARTIAL_REFUND",from:"2026-10-25",to:"2026-10-25"},operator);
+    assert.equal(filteredTransaction.status,200);const charge=await filteredTransaction.json();
+    assert.equal(charge.rows[0].status,"PARTIAL_REFUND");assert.match(charge.rows[0].detail,/NOK 125\.00/);
+    assert.equal(JSON.stringify(charge).includes("fixture-private-"),false,"safe internal references only");
+    const noMatch=await send("/api/admin/support/report",{tab:"enquiries",from:"2001-01-01",to:"2001-01-01"},operator);
+    const filtered=await noMatch.json();assert.equal(filtered.total,1);assert.equal(filtered.filtered,0);assert.deepEqual(filtered.rows,[]);
+    const csv=await send("/api/admin/support/report",{tab:"enquiries",format:"csv",search:"renovation"},operator);
+    assert.equal(csv.status,200);assert.match(csv.headers.get("Content-Type"),/text\/csv/);assert.ok((await csv.text()).includes(input.email));
     assert.equal((await send("/api/admin/support/summary",{language:"en"},null)).status,401);
     assert.equal((await send("/api/admin/support/summary",{language:"en"},customer)).status,403);
     assert.equal((await send("/api/admin/support/summary",{language:"en"},operator,"POST","https://example.invalid")).status,403);
@@ -123,6 +152,32 @@ test("built support routes authenticate two local users, protect admin operation
     assert.equal(adminPage.status,200); assert.ok((await adminPage.text()).includes(input.email));
     const ordinary = await fetch(origin+"/app/support-admin?closed=1",{headers:{cookie:customer}});
     assert.ok(!(await ordinary.text()).includes(input.email));
+    if(process.env.VN_REPORT_VISUAL==="1"){
+      const {chromium}=await import("@playwright/test");
+      const output=new URL("../../../tmp/visual-audit/reporting-workspace/",import.meta.url);
+      await mkdir(output,{recursive:true});
+      const browser=await chromium.launch({channel:"msedge",headless:true});
+      try{
+        for(const [screen,lang,theme,width] of [["desktop","en","dark",1440],["mobile","nb","light",390]]){
+          const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
+          await context.addCookies([{name:"vn-theme",value:theme,url:origin}]);
+          await context.addCookies(operator.split("; ").map(pair=>{
+            const at=pair.indexOf("=");return {name:pair.slice(0,at),value:pair.slice(at+1),url:origin};
+          }));
+          const page=await context.newPage();
+          await page.goto(origin+"/admin/contacts?lang="+lang);
+          const input=page.getByRole("searchbox");
+          const enquiries=page.getByRole("button",{name:lang==="en"?"Enquiries":"Henvendelser",exact:true});
+          await enquiries.click();await page.waitForFunction(()=>document.querySelector(".vn-report-browser")?.getAttribute("aria-busy")==="false");
+          await input.fill("visitor");await input.press("Enter");
+          await page.getByRole("cell",{name:/Fixture/}).waitFor();
+          assert.equal(await page.locator("html").evaluate(el=>el.scrollWidth<=innerWidth),true);
+          assert.equal(await page.locator(".vn-visitor-dock").count(),0,"Marketing controls must not cover private report filters");
+          await page.screenshot({path:join(fileURLToPath(output),screen+".png"),fullPage:true});
+          await context.close();
+        }
+      }finally{await browser.close();}
+    }
     for(let i=0;i<2;i++) assert.equal((await send("/api/contact",{...input,id:randomUUID()})).status,201);
     assert.equal((await send("/api/contact",{...input,id:randomUUID()})).status,429);
     assert.equal((await memory.query('SELECT count FROM "RateLimit" WHERE id=\'unrelated\'')).rows[0].count,2);

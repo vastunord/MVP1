@@ -19,9 +19,11 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       <section className="privacy-summary">
         <h2>{t("Dette skjer med bildet ditt", "What happens to your photo")}</h2>
         <ul>
-          <li>{t("Når du lagrer et bilde, tilhører det ditt private prosjekt.", "When you save a photo, it belongs to your private project.")}</li>
+          <li>{t("Bildene dine er private i Studio. Som gjest får du et eget arbeidsområde i nettleserøkten.", "Your Studio photos are private. As a guest, you have a workspace specific to your browser session.")}</li>
           <li>{t("Når du godkjenner behandling og starter en generering, sendes det valgte bildet, referansene og beskrivelsen til MNML.", "When you consent and start a render, MNML receives the selected photo, references and brief.")}</li>
           <li>{t("Det lagrede resultatet er privat. Publisering krever et eget valg fra deg.", "Your saved result is private. Publication requires a separate choice from you.")}</li>
+          <li>{t("Når du ber om bilder på e-post, får du en tidsbegrenset lenke til resultater fra økten med Vastu Nords vannmerke. Alle som har lenken, kan åpne disse bildene.", "If you request your images by email, you receive an expiring link to watermarked results from your session. Anyone who has the link can open those images.")}</li>
+          <li>{t("For nye visualiseringer lagrer vi også en privat kopi uten vannmerke til bruk ved eventuell prosjektoppfølging. Den følger ikke med i e-postlenken.", "For new renders, we also retain a private unwatermarked copy for construction project follow-up. The email link gives access only to the watermarked version.")}</li>
         </ul>
         <a href={publicHref("/contact", locale) + "#contact-form"}>{t("Still et personvernspørsmål", "Ask a privacy question")}</a>
       </section>

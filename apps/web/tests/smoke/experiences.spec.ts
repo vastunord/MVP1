@@ -56,16 +56,16 @@ test("knowledge and Prana offer local reading and accessible empty states", asyn
   await expect(page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prana", exact:true }))).toBeFocused();
 });
 
-test("sample budget and wallet work without payments", async ({ page }) => {
+test("renovation budget works and retired customer pages return to Studio", async ({ page }) => {
   await page.goto("/app/budget");
   const main = page.locator("#main");
   const firstAmount = main.locator(".xp-category strong").first();
   const before = await firstAmount.textContent();
   await main.getByRole("button", { name: /Enkel oppfriskning/ }).click();
   await expect(firstAmount).not.toHaveText(before!);
-  await page.goto("/app/billing");
-  await main.getByRole("link", { name: "Se kredittoversikt" }).click();
-  await expect(main.getByRole("heading", {name:"Bruksoversikt"})).toBeVisible();
-  await expect(main.getByRole("status")).toHaveText(/Logg inn|utilgjengelige/);
-  await expect(main.getByRole("button", {name:/Vipps|Stripe/})).toHaveCount(0);
+  for (const path of ["/app/profile", "/app/settings/profile", "/app/billing", "/app/credits", "/app/wallet", "/app/updates"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/app\/?$/);
+    await expect(page.locator('a[href="/app/profile"],a[href="/app/billing"],a[href="/app/credits"],a[href$="#updates"]')).toHaveCount(0);
+  }
 });

@@ -11,7 +11,7 @@ test("all 17 Studio workflows open directly with three personal navigation links
     const response = await page.goto(tool.route);
     expect(response?.status(), tool.route).toBe(200);
     await expect(page.locator(".canvas-heading h1")).toContainText(tool.name);
-    expect(await page.locator("#studio-navigation a").evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual(["/app/dashboard", "/app/profile", "/app/settings"]);
+    expect(await page.locator("#studio-navigation a").evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual(["/app/dashboard", "/app/settings"]);
     await expect(page.locator("aside nav a[aria-current='page']")).toHaveCount(0);
     await expect(page).toHaveTitle(/Studio.*Vastu Nord/);
     await expect(page.locator(".primary-action #action-help")).toContainText(/Privat generering er midlertidig utilgjengelig|Logg inn for å lagre og generere|utenfor din tilgjengelige renderkvote/);

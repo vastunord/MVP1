@@ -15,9 +15,10 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/en/pricing");
     const consent = page.getByRole("button", { name: /reject optional/i });
-    if (await consent.isVisible()) await consent.click();
+    await consent.click();
+    await expect(consent).toBeHidden();
     const card = page.locator("#contact-paths a").filter({hasText:"Partnerships"});
-    const foreground = await card.locator("p").first().evaluate(element => {
+    const foreground = await card.locator(".contact-hint").evaluate(element => {
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d")!;
       ctx.fillStyle = getComputedStyle(element).color;
@@ -39,7 +40,8 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
     await page.goto("/en/contact#contact-form");
     const consent = page.getByRole("button", { name: /reject optional/i });
-    if (await consent.isVisible()) await consent.click();
+    await consent.click();
+    await expect(consent).toBeHidden();
     const form = page.locator("#contact-form form");
     const textColors = await form.locator("legend, label:not([aria-hidden]), small, a").evaluateAll(elements => {
       const ctx = document.createElement("canvas").getContext("2d")!;

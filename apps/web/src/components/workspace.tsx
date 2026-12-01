@@ -6,7 +6,7 @@ import { tools } from "@vastunord/contracts/tools";
 import type { Locale } from "@/lib/i18n";
 import { destinations, translated } from "@/lib/workspace-catalog";
 import "./workspace.css";
-import { AccountNav, OwnedSearch } from "./account-nav";
+import { OwnedSearch } from "./account-nav";
 
 const shapes = {
   grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -154,7 +154,7 @@ export function StudioShell({
             <div key={group} className="vn-nav-group">
               <h2>{group}</h2>
               {destinations
-                .filter((d) => ["/app/dashboard", "/app/profile", "/app/settings"].includes(d.href))
+                .filter((d) => ["/app/dashboard", "/app/settings"].includes(d.href))
                 .map((d) => (
                   <Link
                     key={d.href}
@@ -189,7 +189,6 @@ export function StudioShell({
             {en ? "Search" : "Søk"} <kbd>⌘ / Ctrl K</kbd>
           </button>
         </div>
-        {userId && <AccountNav en={en}/>}
         {children}
       </main>
       <dialog

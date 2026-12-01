@@ -8,10 +8,16 @@ export const guestCookie = "__Host-vn-guest";
 export const guestToken = () => randomBytes(32).toString("base64url");
 export const validGuestToken = (value: unknown): value is string => typeof value === "string" && /^[\w-]{43}$/.test(value);
 export const tokenHash = (value: string) => createHash("sha256").update(value).digest("hex");
+export function validDeliveryEmail(value:string) {
+  const at=value.lastIndexOf("@"), local=value.slice(0,at), domain=value.slice(at+1);
+  return at>0 && value.length<=254 && local.length<=64 && !local.includes("..") && !local.startsWith(".") && !local.endsWith(".")
+    && /^[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+$/i.test(local) && domain.includes(".")
+    && domain.split(".").every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
 export function guestIdentity(kind: "ip" | "email", value: string, secret: string) {
   const normalized = value.trim().toLowerCase();
   if (secret.length < 32) throw new RenderError(503,"Guest service unavailable");
-  if (kind === "ip" ? !isIP(normalized) : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || normalized.length > 254)
+  if (kind === "ip" ? !isIP(normalized) : !validDeliveryEmail(normalized))
     throw new RenderError(400,"Invalid guest identity");
   const key = kind === "ip" && isIP(normalized) === 6
     ? new URL("http://["+normalized+"]/").hostname : normalized;

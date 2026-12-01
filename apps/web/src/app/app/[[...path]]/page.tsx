@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
@@ -40,11 +39,8 @@ import { renderFunding, guestBudgetId, noncommercialSupplyReady } from "@/server
 import { activePrajnaProfile } from "@/lib/studio-render";
 import type { SubmissionGate } from "@/lib/studio-render";
 import {
-  identityFields,
   personalAllowance,
-  personalWorkspace,
 } from "@/server/personal-account";
-import { PersonalWorkspace } from "@/components/personal-workspace";
 import { MyStudio } from "@/components/my-studio";
 import { PrivateRenderGallery } from "@/components/private-render-gallery";
 export async function generateMetadata({
@@ -85,6 +81,11 @@ export default async function Page({
   }>;
 }) {
   const path = (await params).path ?? [];
+  // Old customer bookmarks lead back to Studio without loading personal or billing records.
+  if (["profile", "credits", "wallet", "billing", "updates"].includes(path[0]) ||
+      (path[0] === "settings" && ["billing", "profile", "notifications"].includes(path[1]))) {
+    redirect("/app");
+  }
   let locale = await savedLocale();
   const pref = (await cookies()).get("vn-theme")?.value;
   let theme: "light" | "dark" | "system" =
@@ -92,14 +93,12 @@ export default async function Page({
   const authState = authReadiness();
   const authEnabled = authState.ready;
   const isDashboard = path.length === 1 && path[0] === "dashboard";
-  const isProfile = path.length === 1 && path[0] === "profile";
-  let personalContent;
+
   let profileName: string | undefined;
   let accountIdentity: { email: string; emailVerified: boolean; hasPassword: boolean } | undefined;
   const isLibrary =
     path.length === 0 ||
     (path.length === 1 && ["library", "studio", "tools"].includes(path[0]));
-  let recentProjects: { id: string; name: string }[] = [];
   if (path.length === 1 && path[0] === "prana")
     redirect(publicHref("/", locale) + "?assistant=prana");
   const tool =
@@ -154,6 +153,7 @@ export default async function Page({
     editorUserId = userId ?? undefined;
     if (!userId && !sample && !tool && !isLibrary)
       redirect(publicHref("/login" + loginIntent, locale));
+    if (userId && isDashboard) redirect("/app/my-studio");
     if (userId) {
       const db = createDatabase();
       try {
@@ -190,50 +190,6 @@ export default async function Page({
             hasPassword: preferences.accounts.some((account) => account.providerId === "credential"),
           };
         }
-        if (isDashboard || isProfile) {
-          const details = await db
-            .$transaction(
-              async (tx) =>
-                Promise.all([
-                  tx.user.findUniqueOrThrow({
-                    where: { id: userId, deletionRequestedAt: null },
-                    select: identityFields,
-                  }),
-                  personalWorkspace(tx, userId),
-                  personalAllowance(tx, userId),
-                ]),
-              { isolationLevel: "RepeatableRead" },
-            )
-            .catch(() => null);
-          if (details) {
-            const [user, space, balance] = details;
-            if (space)
-              personalContent = (
-                <PersonalWorkspace
-                  key={user.id}
-                  user={user}
-                  space={space}
-                  balance={balance}
-                  locale={locale}
-                  profile={isProfile}
-                />
-              );
-          } else {
-            personalContent = (
-              <section className="ac-card" role="alert">
-                <h1>{locale === "en" ? "Your account" : "Din konto"}</h1>
-                <p>
-                  {locale === "en"
-                    ? "Could not load your workspace."
-                    : "Kunne ikke hente arbeidsområdet ditt."}
-                </p>
-                <a href={location}>
-                  {locale === "en" ? "Try again" : "Prøv igjen"}
-                </a>
-              </section>
-            );
-          }
-        }
         const showGoogleLink =
           path[0] === "settings" && authState.providers.includes("google");
         const [personal, canRender, hasAllowance, googleAccount] =
@@ -242,12 +198,6 @@ export default async function Page({
               where: { personalOwnerId: userId },
               select: {
                 id: true,
-                projects: isDashboard && {
-                  where: { archivedAt: null, deletedAt: null },
-                  select: { id: true, name: true },
-                  orderBy: { updatedAt: "desc" },
-                  take: 3,
-                },
               },
             }),
             tool && readServerConfig().uploadsEnabled
@@ -283,7 +233,6 @@ export default async function Page({
         }
         if (!personal && !sample && !tool && !isLibrary)
           redirect(publicHref("/onboarding" + loginIntent, locale));
-        if (isDashboard && personal) recentProjects = personal.projects;
       } finally {
         await db.$disconnect();
       }
@@ -322,20 +271,17 @@ export default async function Page({
         improveEnabled={Boolean(pranaSettings(process.env))}
       />
     );
-  } else if (personalContent) content = personalContent;
-  else if (path.length === 1 && path[0] === "my-studio") {
+  } else if (path.length === 1 && path[0] === "my-studio") {
     if (!editorUserId) redirect(publicHref("/login?returnTo=%2Fapp%2Fmy-studio", locale));
     const projectFilter = typeof requested.project === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(requested.project) ? requested.project : "";
     content = <MyStudio key={editorUserId + projectFilter} accountId={editorUserId} locale={locale} initialProject={projectFilter} initialKind={requested.kind === "result" ? "result" : requested.kind === "upload" ? "upload" : "all"} />;
   }
-  else if (isProfile)
-    redirect(publicHref("/login?returnTo=%2Fapp%2Fprofile", locale));
   else if (isDashboard)
     content = (
       <Dashboard
         locale={locale}
         authenticated={authEnabled}
-        recentProjects={recentProjects}
+        recentProjects={[]}
       />
     );
   else if (isLibrary) content = <Library locale={locale} />;
@@ -407,25 +353,22 @@ export default async function Page({
     );
   else if (
     path.length === 1 &&
-    ["experience", "explore", "wallet"].includes(path[0])
+    ["experience", "explore"].includes(path[0])
   )
     redirect(
       "/app/" +
         {
           experience: "home-experience",
           explore: "knowledge",
-          wallet: "credits",
         }[path[0]],
     );
   else if (path.length === 1 && isExperienceRoute(path[0]))
     content = <WorkspaceExperience section={path[0]} locale={locale} />;
-  else if (path[0] === "settings" && path[1] === "billing" && path.length === 2)
-    redirect("/app/billing");
   else if (
     path[0] === "settings" &&
     (path.length === 1 ||
       (path.length === 2 &&
-        ["profile", "security", "notifications", "exports"].includes(path[1])))
+        ["security", "exports"].includes(path[1])))
   )
     content = (
       <>
@@ -439,14 +382,7 @@ export default async function Page({
           hasPassword={accountIdentity?.hasPassword}
         />
         <SettingsLinks locale={locale} />
-        {path[1] === "notifications" || path[1] === "exports" ? (
-          <p>
-            {en
-              ? "Dashboard notifications can be changed in your profile. Image downloads preserve the original format and resolution."
-              : "Varsler i oversikten kan endres i profilen. Nedlastede bilder beholder opprinnelig format og oppløsning."}{" "}
-            <Link href="/app/profile">{en ? "My profile" : "Min profil"}</Link>
-          </p>
-        ) : null}
+
       </>
     );
   else if (path.length === 2 && path[0] === "editor") {

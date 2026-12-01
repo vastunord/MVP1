@@ -299,7 +299,7 @@ export function MyStudio({
           </p>
         </div>
         <Link className="ms-primary" href="/app/library">
-          {en ? "Try Studio for free" : "Prøv Studio gratis"} <span aria-hidden="true">↗</span>
+          {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
         </Link>
       </header>
       <nav

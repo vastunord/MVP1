@@ -1,4 +1,5 @@
 import "server-only";
+import {createHash} from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { pranaSupportPrefix, supportOperator } from "@/lib/support";
 import { requestContext } from "./request-auth";
@@ -7,7 +8,10 @@ import { intakeReply } from "./intake";
 export async function adminContext(request: Request, mutation = false) {
   const ctx = await requestContext(request, mutation);
   if (ctx.response) return { response: intakeReply("unavailable", ctx.response.status) } as const;
-  if (!supportOperator(ctx.userId, process.env.SUPPORT_OPERATOR_USER_IDS)) {
+  const fingerprint=process.env.SUPPORT_PRIMARY_OPERATOR_SHA256?.trim();
+  const primary=Boolean(fingerprint && /^[a-f0-9]{64}$/.test(fingerprint) &&
+    createHash("sha256").update(ctx.userId,"utf8").digest("hex")===fingerprint);
+  if (!primary && !supportOperator(ctx.userId, process.env.SUPPORT_OPERATOR_USER_IDS)) {
     await ctx.db.$disconnect();
     return { response: intakeReply("unavailable", 403) } as const;
   }
