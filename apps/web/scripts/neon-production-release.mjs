@@ -65,6 +65,10 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
     return;
   }
   if (operation === "inspect-reviewed") {
+    if(env.VN_RESOLVE_REPORT_OPERATOR) {
+      if(!["contact","operator"].includes(env.VN_RESOLVE_REPORT_OPERATOR)) throw Error("Unexpected report operator selection");
+      invoke("--resolve-report-operator",password,{VN_RESOLVE_REPORT_OPERATOR:env.VN_RESOLVE_REPORT_OPERATOR});
+    }
     if (env.VN_CHECK_DEPLOYED_RENDER_SCHEDULER === "1")
       await checkDeployedRenderScheduler(env.CRON_SECRET, http);
     return;

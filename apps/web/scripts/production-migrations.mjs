@@ -3,6 +3,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import pg from "pg";
+import { resolveReportOperator } from "./resolve-report-operator.mjs";
 import { enrollReleaseTester, EnrollmentConflict } from "./enroll-release-tester.mjs";
 import { provisionNoncommercialBudget, FundingConflict } from "./noncommercial-budget.mjs";
 
@@ -34,7 +35,7 @@ try {
     if (createHash("sha256").update(sql).digest("hex") !== manifest[name]) throw Error();
   }
   const mode = process.argv[2];
-  if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester","--fund-noncommercial","--newsletter-grants"].includes(mode)) throw Error();
+  if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester","--fund-noncommercial","--newsletter-grants","--resolve-report-operator"].includes(mode)) throw Error();
   if (mode === "--check-manifest") {
     console.log("Verified reviewed migration files:", names.length);
   } else {
@@ -76,6 +77,12 @@ try {
       return records.rowCount;
     }
     const applied = await history();
+    if(mode==="--resolve-report-operator"){
+      stage="verified report operator identity and workspace";
+      if(applied!==names.length) throw Error();
+      // This fingerprint is an identifier, never a login token or a credential.
+      console.log("Verified report operator SHA256:",await resolveReportOperator(client,process.env.VN_RESOLVE_REPORT_OPERATOR));
+    }
     console.log("Verified Production identity and reviewed migration history:", applied);
     if (applied === names.length && mode === "--status") {
       const {rows:[inventory]} = await client.query(`SELECT

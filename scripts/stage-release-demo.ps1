@@ -5,6 +5,7 @@
 param(
     [switch] $ApplyReviewedMigrations,
     [switch] $InspectProductionSchema,
+    [ValidateSet("contact","operator")] [string] $ResolveReportOperator,
     [switch] $EnrollVerifiedTester,
     [switch] $VerifyProviders,
     [switch] $CheckPranaReplies,
@@ -27,6 +28,7 @@ param(
     [string] $NoncommercialExpiresAt
 )
 $ErrorActionPreference = 'Stop'
+if ($ResolveReportOperator -and !$InspectProductionSchema) { throw 'Resolving the authorized reporting identity requires protected read-only Production inspection.' }
 if ($ApplyNewsletterGrants -and (!$EnableNewsletter -or $InspectProductionSchema -or $EnrollVerifiedTester -or $FundNoncommercial)) { throw 'Newsletter grants require the newsletter release or its reviewed migration build.' }
 if ($CheckPranaReplies -and !$VerifyProviders) { throw 'Synthetic Prana checks require the explicit provider verification stage.' }
 if ($CheckDeployedRenderScheduler -and !$InspectProductionSchema) { throw 'The scheduler check requires the pinned Production inspection.' }
@@ -93,6 +95,7 @@ if ($ApplyNewsletterGrants) {
   else { $arguments += @('--build-env','VN_NEON_OPERATOR=newsletter-grants') }
 }
 if ($InspectProductionSchema) { $arguments += @('--build-env','VN_NEON_OPERATOR=inspect-reviewed') }
+if ($ResolveReportOperator) { $arguments += @('--build-env',"VN_RESOLVE_REPORT_OPERATOR=$ResolveReportOperator") }
 if ($CheckDeployedRenderScheduler) { $arguments += @('--build-env','VN_CHECK_DEPLOYED_RENDER_SCHEDULER=1') }
 if ($EnrollVerifiedTester) { $arguments += @('--build-env','VN_NEON_OPERATOR=enroll-verified') }
 # Mask the admin binding in serving Functions. Only the explicitly opted-in
