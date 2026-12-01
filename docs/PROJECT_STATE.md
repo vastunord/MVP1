@@ -4,6 +4,8 @@
 
 The three private design PNGs and notes match the supplied pack and remain excluded from Git. Starting source and remote branch matched at 2fb2183. The Studio entry now supports five browser-local images, individual source choices, dictation and the shared bilingual composer. Legacy checkout/creation handlers are closed to new purchases/renders. No schema was applied or paid call made. [Coverage, local validation and exact release dependencies](compliance/TOOL_AND_SURFACE_COVERAGE.md).
 
+The follow-up records the marked export hash at completion and verifies it against private storage fixture bytes. Five repeatable Chromium checks cover the responsive composer, including replacement resetting the source choice.
+
 Next: bind uploaded revisions to explicit rights and verified creator identity, implement replay-safe CAPTCHA and joint Oslo-day output/attempt/cost reservations before enabling dispatch. Then verify collection grants, marked downloads, expiry, consent and operator workflows. Production identity and deployment remain unverified here.
 
 ## Codex Cloud handoff · 1 December 2026

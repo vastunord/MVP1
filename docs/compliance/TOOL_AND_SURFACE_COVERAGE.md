@@ -12,3 +12,29 @@
 This is partial coverage. The remaining C01–C42 inventory, case handling, public editorial rights, consent and withdrawal, legal text, admin policies, alerting, retention and recovery evidence remain open. No acceptance of Production behaviour or supplier terms has been recorded.
 
 The canonical Studio URL returned HTTP 200. The protected Vercel project lookup returned HTTP 403 in this workspace; the deployed SHA could not be confirmed. The previous handoff identifies 8e17f14. The workspace has no configured Vercel deployment or Neon operator/runtime binding. Provide Vastu Nord-scoped access through protected settings for the corresponding release work. An approved account agreement, a rights-cleared live fixture and an authorised mailbox/CAPTCHA participant are required for the live journey. Supplier readiness and availability of those inputs were not established here.
+
+## Source inventory for the remaining acceptance work
+
+Paths below are relative to apps/web unless marked otherwise. Each row identifies the implementation to verify or replace. A source location alone supplies no rights or Production evidence.
+
+| Surface | Implementation / next verification |
+|---|---|
+| C01 | src/components/header.tsx and the Studio composer. Verify footer legal/report navigation in both languages. |
+| C02–C04 | marketing-home.tsx, home-comparison-rotation.tsx and marketing-pages.tsx. Establish display scope for individual images, comparison pairs and portraits. |
+| C05 | published-renders.tsx and /api/gallery/published/[id]. Verify per-export release, withdrawal and cache behaviour. |
+| C06–C07 | marketing-faq.tsx, editorial content, src/app/sitemap.ts and robots.ts. Verify source rights and exclusion of private metadata. |
+| C08 | Marketing pricing links and /api/billing. New checkout creation is closed. Audit remaining legacy copy. |
+| C09–C11 | /api/auth/[...all], /api/account and /api/account/profile-image. Preserve admin/legacy access; implement independent guest verification. |
+| C12–C14 | /api/privacy/choices, /api/projects and /guest-result. Creator management and a revocable collection viewer remain open. |
+| C15–C18 | free-studio.tsx, studio-photo.ts, guest/studio and saved private asset handlers. Browser-local previews and choices are implemented. Durable revision binding and all-input ancestry remain open. |
+| C19–C21 | packages/contracts tool registry, /app/tools/*, studio/renders, guest/studio and studio-jobs.ts. Old editors redirect. Read/status paths stay available. New admission and worker claims require the unified policy. |
+| C22–C25 | render-watermark.ts, session-results.ts, guest-download.tsx, private-render-gallery.tsx and /api/assets/[id]/download. Protected marked export creation now records dimensions, size and SHA-256 of the final encoded bytes. Delivery-time scope, expiry, revocation and complete multi-parent history still need verification. |
+| C26–C28 | billing-store.ts, billing-usage.ts, billing/documents and billing/webhooks/[provider]. Verify historical obligations separately from the new free allowance. |
+| C29–C30 | text-request.ts, prana.ts, studio-prompt.tsx and prana-film.tsx. Customer Prana uses Groq with bounded responses and no automatic render. Verify actual supplier terms and editorial media scope. |
+| C31–C33 | /api/contact, /api/admin/support and /admin/contacts. General support and protected operator routes exist. Assigned rights/privacy cases, quarantined evidence and review/appeal need implementation. |
+| C34 | apps/cms and apps/web/public. Asset availability verified during onboarding; licensing and permitted uses need asset-specific review. |
+| C35–C36 | /api/internal/render-reconcile, studio-jobs.ts, vercel-private-media.ts and private delivery routes. Existing job reconciliation is separate from new dispatch. Verify provider contract and object-store eligibility, range and cache restrictions. |
+| C37–C39 | AuditEvent, transactional delivery, privacy-notice.tsx and /api/privacy/choices. Verify token redaction, outbox retention and real optional tracking behaviour. |
+| C40–C42 | /api/account/export, /api/account/deletion-request, studio-video.ts, marketing-pages.tsx and global navigation. Verify statutory request handling, legacy retention, actual enabled formats and approved policy text. |
+
+The isolated provider/database fixture compared the persisted marked export SHA-256 to the bytes sent to the private storage test double, distinguished the unmarked master hash and verified that reopening did not create another record. This covers export creation only. The reproducible browser checks include replacement and resetting the replaced file's source choice. From the repository root with the built app, run the isolated wrapper followed by `pnpm --filter @vastunord/web exec env VN_TEST_CHROMIUM=/usr/bin/chromium playwright test -c tests/free-studio/playwright.config.ts`.

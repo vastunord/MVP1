@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { get, put } from "@vercel/blob";
 import sharp from "sharp";
 import type { Prisma, PrismaClient, RenderJob } from "@/generated/prisma/client";
@@ -498,6 +498,18 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
           ] } } : {}),
         },
       });
+      if (branded) {
+        await tx.auditEvent.create({ data: {
+          workspaceId: actor.workspaceId,
+          action: "render.export.created",
+          targetType: "asset",
+          targetId: assetId,
+          metadata: {
+            jobId: id, version: 2, mimeType: mime, width: info.width, height: info.height,
+            byteSize: data.length, sha256: createHash("sha256").update(data).digest("hex"),
+          },
+        } });
+      }
       return status(
         await tx.renderJob.update({
           where: { id },

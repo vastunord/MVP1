@@ -9,15 +9,15 @@ import "./free-studio.css";
 type Attachment = { id: string; file: File; basis: string };
 
 function Preview({ file }: { file: File }) {
-  const [url, setUrl] = useState("");
+  const image = useRef<HTMLImageElement>(null);
   useEffect(() => {
     const src = URL.createObjectURL(file);
-    setUrl(src);
+    if (image.current) image.current.src = src;
     return () => URL.revokeObjectURL(src);
   }, [file]);
   // Local image previews must stay in the browser.
   // eslint-disable-next-line @next/next/no-img-element
-  return url ? <img src={url} alt="" /> : null;
+  return <img ref={image} alt="" />;
 }
 
 export function FreeStudio({ locale, improveEnabled }: { locale: Locale; improveEnabled: boolean }) {
@@ -26,11 +26,12 @@ export function FreeStudio({ locale, improveEnabled }: { locale: Locale; improve
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
   const [reading, setReading] = useState(false);
+  const replacement = useRef<string | null>(null);
   const busy = useRef(false);
   const picker = useRef<HTMLInputElement>(null);
-  async function add(input: File[]) {
+  async function add(input: File[], replaceId: string | null = null) {
     if (!input.length || busy.current) return;
-    if (files.length + input.length > 5) {
+    if ((replaceId && input.length !== 1) || files.length + input.length - (replaceId ? 1 : 0) > 5) {
       setNotice(en ? "Choose up to five images in total." : "Velg inntil fem bilder totalt.");
       return;
     }
@@ -45,7 +46,7 @@ export function FreeStudio({ locale, improveEnabled }: { locale: Locale; improve
         if (pixels > 16000000) throw Error();
       }
       const added = input.map(file => ({ id: crypto.randomUUID(), file, basis: "" }));
-      setFiles(list => [...list, ...added]);
+      setFiles(list => replaceId ? list.map(item => item.id === replaceId ? added[0] : item) : [...list, ...added]);
       setNotice("");
     } catch {
       setNotice(en ? "Choose a readable JPG, PNG or WebP under 4 MiB and up to 16 megapixels." : "Velg et lesbart JPG-, PNG- eller WebP-bilde under 4 MiB og inntil 16 megapiksler.");
@@ -67,9 +68,11 @@ export function FreeStudio({ locale, improveEnabled }: { locale: Locale; improve
         <input ref={picker} type="file" hidden multiple accept={IMAGE_TYPES.join(",")} onChange={event => {
           const selected = Array.from(event.target.files || []);
           event.target.value = "";
-          void add(selected);
+          const replaceId = replacement.current;
+          replacement.current = null;
+          void add(selected, replaceId);
         }}/>
-        <button className="button" disabled={reading || files.length === 5} onClick={() => picker.current?.click()}>{en ? "Add photos or screenshots" : "Legg til bilder eller skjermbilder"}</button>
+        <button className="button" disabled={reading || files.length === 5} onClick={() => { replacement.current = null; if (picker.current) { picker.current.multiple = true; picker.current.click(); } }}>{en ? "Add photos or screenshots" : "Legg til bilder eller skjermbilder"}</button>
         <small>{en ? "Drop or paste images here" : "Dra eller lim inn bilder her"} · {files.length}/5</small>
       </div>
       <p role="status">{notice}</p>
@@ -85,7 +88,11 @@ export function FreeStudio({ locale, improveEnabled }: { locale: Locale; improve
           <option value="unknown">{en ? "I am not sure" : "Jeg er usikker"}</option>
         </select></label>
         {basis === "unknown" && <small>{en ? "Clarify permission or choose a different image." : "Avklar tillatelsen eller velg et annet bilde."}</small>}
-        <button onClick={() => setFiles(list => list.filter(item => item.id !== id))}>{en ? "Remove" : "Fjern"}</button>
+        <button disabled={reading} onClick={() => {
+          replacement.current = id;
+          if (picker.current) { picker.current.multiple = false; picker.current.click(); }
+        }}>{en ? "Replace" : "Bytt bilde"}</button>
+        <button disabled={reading} onClick={() => setFiles(list => list.filter(item => item.id !== id))}>{en ? "Remove" : "Fjern"}</button>
       </li>)}</ul>}
       <StudioPrompt value={text} change={setText} locale={locale} enabled={improveEnabled}
         label={en ? "What would you like to change?" : "Hva ønsker du å endre?"}

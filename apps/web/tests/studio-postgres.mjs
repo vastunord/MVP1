@@ -5,7 +5,7 @@ import {accountChanges} from "../src/lib/account-preferences.ts";
 import {commitProfileImages, discardProfileImage, profileDraftId} from "../src/server/profile-media.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import sharp from "sharp";
@@ -190,6 +190,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       .toBuffer();
     const writes = [];
     let submissions = 0;
+    const storedHashes = new Map();
     const io = {
       async readSource(key) {
         assert.equal(key, "fixture-a");
@@ -220,6 +221,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
         });
       },
       async writeOutput(key, bytes) {
+        storedHashes.set(key, createHash("sha256").update(bytes).digest("hex"));
         writes.push(key);
         assert.equal((await sharp(bytes).metadata()).format, "webp");
       },
@@ -399,6 +401,10 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal(writes.length, 2, "one private master and one branded delivery, with no writes on reopening");
     assert.equal(writes[0], `private/wa/${done.outputAssetId}-master.webp`);
     assert.equal(writes[1], `private/wa/${done.outputAssetId}.webp`);
+    const exports = await db.auditEvent.findMany({ where: { action: "render.export.created", targetId: done.outputAssetId } });
+    assert.equal(exports.length, 1, "reopening creates no second export record");
+    assert.equal(exports[0].metadata.sha256, storedHashes.get(writes[1]));
+    assert.notEqual(exports[0].metadata.sha256, storedHashes.get(writes[0]));
     const versions = await db.assetVersion.findMany({where:{assetId:done.outputAssetId},orderBy:{version:"asc"}});
     assert.deepEqual(versions.map(v=>v.privateObjectKey), writes);
     assert.equal(await createPrismaMediaRepository(db).findAsset(versions[0].id), null, "master version has no downloadable asset identity");
