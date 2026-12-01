@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { createHash } from "node:crypto";
 
 // Both official horizontal lockups include the architectural symbol and custom lettering.
 const brandPath = path.join(process.cwd(), "public/brand");
@@ -10,6 +11,7 @@ export async function brandRender(
   width: number,
   height: number,
   alternate = true,
+  disclosure?: { assetId: string; transformed: boolean },
 ) {
   const logo = await readFile(
     path.join(brandPath, "vastunord-primary-ivory.svg"),
@@ -39,8 +41,24 @@ export async function brandRender(
     <defs><pattern id="repeat" width="${tile}" height="${rowHeight * (alternate ? 2 : 1)}" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">
       <g opacity=".78">${wordmark}${second}</g></pattern></defs>
     <rect width="100%" height="100%" fill="url(#repeat)"/></svg>`);
+  const layers: { input: Buffer }[] = [{ input: overlay }];
+  if (disclosure) {
+    const ref = createHash("sha256").update(disclosure.assetId).digest("hex").slice(0, 12);
+    const label = disclosure.transformed ? "AI-modified design concept" : "AI-generated design concept";
+    const norwegian = disclosure.transformed ? "KI-bearbeidet designkonsept" : "KI-generert designkonsept";
+    const font = Math.max(8, Math.min(24, Math.floor(width / 30)));
+    const stripHeight = Math.max(font * 4, Math.ceil(height * 0.06));
+    const margin = Math.max(4, Math.floor(font / 2));
+    const lineWidth = Math.max(1, width - margin * 2);
+    layers.push({input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+      <rect y="${height-stripHeight}" width="${width}" height="${stripHeight}" fill="#092f31" fill-opacity=".92"/>
+      <text x="${margin}" y="${height-stripHeight+font+margin}" fill="#fff" font-family="sans-serif" font-size="${font}" textLength="${Math.min(lineWidth, Math.ceil(font * (label.length + 13) * .65))}" lengthAdjust="spacingAndGlyphs">Vastu Nord · ${label}</text>
+      <text x="${margin}" y="${height-stripHeight+font*2+margin}" fill="#fff" font-family="sans-serif" font-size="${font}" textLength="${Math.min(lineWidth, Math.ceil(font * norwegian.length * .65))}" lengthAdjust="spacingAndGlyphs">${norwegian}</text>
+      <text x="${margin}" y="${height-margin}" fill="#fff" font-family="sans-serif" font-size="${font}">Ref ${ref}</text>
+    </svg>`)});
+  }
   return sharp(master)
-    .composite([{ input: overlay }])
+    .composite(layers)
     .webp({ quality: 90 })
     .toBuffer();
 }

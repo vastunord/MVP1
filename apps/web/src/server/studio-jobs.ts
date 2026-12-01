@@ -13,7 +13,7 @@ import {
 } from "./mnml.ts";
 import { isStudioMp4 } from "./studio-video.ts";
 import { brandRender } from "./render-watermark.ts";
-import { currentRenderWatermark, hasRenderWatermark, renderMasterKey } from "../lib/render-output-policy.ts";
+import { currentRenderWatermark, hasRenderWatermark, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
@@ -454,7 +454,9 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
         .toBuffer({ resolveWithObject: true });
   const assetId = row.outputAssetId;
   const branded = !video && hasRenderWatermark(row.submissionSettings);
-  const data = branded ? await brandRender(master, info.width!, info.height!,currentRenderWatermark(row.submissionSettings)) : master;
+  const data = branded ? await brandRender(master, info.width!, info.height!,
+    currentRenderWatermark(row.submissionSettings),
+    requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined) : master;
   const masterKey = renderMasterKey(actor.workspaceId, assetId);
   const mime = video ? "video/mp4" : "image/webp";
   const objectKey =

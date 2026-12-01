@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import sharp from "sharp";
 import { brandRender } from "../src/server/render-watermark.ts";
-import { hasRenderWatermark, currentRenderWatermark, firstRenderWatermarkPolicy, renderWatermarkPolicy } from "../src/lib/render-output-policy.ts";
+import { hasRenderWatermark, currentRenderWatermark, firstRenderWatermarkPolicy, previousRenderWatermarkPolicy, renderWatermarkPolicy, requiresRenderDisclosure } from "../src/lib/render-output-policy.ts";
 
 test("only a server-versioned output receives the new treatment", () => {
   assert.equal(hasRenderWatermark(null), false);
@@ -11,6 +11,21 @@ test("only a server-versioned output receives the new treatment", () => {
   assert.equal(hasRenderWatermark({ version: 1, outputPolicy: renderWatermarkPolicy }), true);
   assert.equal(hasRenderWatermark({outputPolicy:firstRenderWatermarkPolicy}),true);
   assert.equal(currentRenderWatermark({outputPolicy:firstRenderWatermarkPolicy}),false);
+  assert.equal(hasRenderWatermark({outputPolicy:previousRenderWatermarkPolicy}),true);
+  assert.equal(currentRenderWatermark({outputPolicy:previousRenderWatermarkPolicy}),true);
+  assert.equal(requiresRenderDisclosure({outputPolicy:previousRenderWatermarkPolicy}),false);
+  assert.equal(requiresRenderDisclosure({outputPolicy:renderWatermarkPolicy}),true);
+});
+
+test("the new disclosure preserves native dimensions and distinguishes source transformations", async () => {
+  const width = 1280, height = 720;
+  const master = await sharp({create:{width,height,channels:3,background:"#ecebe7"}}).png().toBuffer();
+  const transformed = await brandRender(master,width,height,true,{assetId:"fixture-a",transformed:true});
+  const generated = await brandRender(master,width,height,true,{assetId:"fixture-a",transformed:false});
+  assert.deepEqual((await sharp(transformed).metadata()).width,width);
+  assert.deepEqual((await sharp(transformed).metadata()).height,height);
+  assert.notDeepEqual(transformed,generated);
+  assert.deepEqual(transformed,await brandRender(master,width,height,true,{assetId:"fixture-a",transformed:true}));
 });
 
 test("official dark lockup remains visible on a bright concept and the older recovery treatment stays distinct",async()=>{
