@@ -1,5 +1,20 @@
 # Production release execution
 
+## 1 December 2026 · Gated Studio in Production
+
+| Target | Verified result |
+|---|---|
+| GitHub source | `394edb8acfc045eb4cd1ee76d5a2ce16abf0adc3`, branch `feat/v7-brand-photo-entry`, root `apps/web`. Only tracked application/workspace files entered the Vercel archive. |
+| Vercel | The staged artifact was READY. Promotion verified the canonical alias against its exact deployment ID `dpl_BVQMrRsZ4ve41wkU7zqnyin2RCxk` and SHA. [Build](https://github.com/vastunord/MVP1/actions/runs/46755388254) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46755656161) |
+| Public HTTPS | `/app` returned 200, the Studio composer and matching deployment ID. `/app/tools/room-reimagination` resolved to `/app`. Fresh English desktop and Norwegian mobile browser views showed Generate disabled. Screenshots used the canonical HTTPS responses fetched through the managed proxy with TLS verification. [Desktop](evidence/unified-studio/production-desktop.webp) · [Mobile](evidence/unified-studio/production-mobile.webp) · [Previous Studio design](evidence/v8-glass/v82-focused-studio-light.webp) |
+| Protected paths | Anonymous requests to `/api/account`, `/api/studio/renders`, `/api/admin/support`, `/api/internal/render-reconcile` and `/api/internal/result-expiry` returned 401. The admin page redirected to sign-in. Mailbox GET and source intake POST returned 503. The public guest gallery shell returned 200. |
+| Configuration | Staged readiness reported Production, sender and session secret configured, Turnstile missing and Studio email disabled. Dashboard figures require authorised operator access. No actual human verification, message delivery, source upload, gallery retrieval or automatic cleanup was observed. |
+| Cost | No new Production render attempts, reservations, supplier jobs or rendering charges originated in this execution. Account-wide historic balances were outside the live checks. |
+| Verification | Frozen pnpm installation, Prisma generation and schema validation, Next build/start, typecheck, lint, 175 unit tests, 5 Chromium journeys, consent and provider database suites, 4 operator tests and workflow lint passed. Operating on a private Unix socket and all repository migrations, six PostgreSQL 17.12 sessions raced at USD 9.90 of old exposure. Two reservations of USD 0.05 committed, four rolled back and final exposure was USD 10.00. [Reproducible contention check](evidence/unified-studio/budget-contention.mjs) |
+
+**Recovery.** The previous public deployment `dpl_2pSHEiY5pEAgGWvDiEEbE4VPADFt` at `c60836f` predates immediate private-result expiry and gallery revocation. The closer staged recovery source `5518781bcaca6e744c416e1998c35eb47e3cb5ca` built as `dpl_ACmL6gK61eWuJNnoDTDYJ1mQAzTU` with those controls in place and new submissions closed. If the new reporting view needs to be reverted, forward-revert that change on the application branch, retest and stage/promote the exact new head. Preserve current financial holds and deletion records. No rollback or restore was exercised. [Recovery stage](https://github.com/vastunord/MVP1/actions/runs/46755057619)
+
+
 ## 29 November 2026 · 17:21 Oslo · Merchant callback and scheduler verification
 
 Production serves `dpl_Fr5vQRfCVw2T7QC3oy5PhrsM6FAH`, source `197dbaec2ffdc8354ef168ed7e99f360815f0b3e`. The Vastu Nord CLI confirmed the team, project, READY alias and pushed application SHA. The previous personal workspace deployment `dpl_95eJ6ySqTy7Gv4xKMWV5ZXwmDkjr` at `f6f7c82` is the compatible rollback. All nine migrations were inspected without changes. The existing recovery child was ready; the reported retention was 21,600 seconds. Full restore remains untested.

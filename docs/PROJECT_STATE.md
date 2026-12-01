@@ -1,6 +1,12 @@
 # Vastu Nord — current project handoff (living document)
 
-## 1 December 2026 · Production composer and private gallery work
+## Current handoff · 1 December 2026 · 23:03 Oslo
+
+**Production serves `394edb8acfc045eb4cd1ee76d5a2ce16abf0adc3`** from `feat/v7-brand-photo-entry`, application `apps/web`. Vercel confirmed deployment `dpl_BVQMrRsZ4ve41wkU7zqnyin2RCxk` on the canonical origin. The public Studio responded with the same deployment ID. A new customer can compose with five local images. Mailbox verification, private intake and new rendering are closed. [Studio](https://vastunord-web.vercel.app/app) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46755656161)
+
+The released code includes private upload declarations, gallery grant rotation, download integrity, a 30-day result expiry worker and an aggregate budget panel in the protected admin. The frozen install, Prisma generation and validation, production-mode build, typecheck, lint, 175 unit tests, five local Chromium checks and database fixtures passed. Six concurrent native PostgreSQL connections also tested the budget guard. No paid creation, Production reservation, migration or new supplier job was initiated by this release. [Release evidence and rollback](GO_LIVE_EXECUTION.md) · [Engineering and external dependencies](v8-release/REMAINING_ACTIONS.md)
+
+## Earlier 1 December 2026 · Production composer and private gallery work
 
 The canonical Studio at `vastunord-web.vercel.app/app` served `c60836f6ea30f03f927f8654d32c512570070271` after the controlled promotion. The legacy tool URL led to the composer. Private account, render and scheduler routes rejected anonymous access. Mailbox readiness returned HTTP 503. [Staged build](https://github.com/vastunord/MVP1/actions/runs/46752982893) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46753282671)
 

@@ -1,5 +1,21 @@
 # Personal workspace release · remaining actions
 
+## Current free Studio release · 1 December 2026
+
+The gated Studio is live at `394edb8`. The historical paid-workspace actions below apply only to those legacy services. Free rendering has the following distinct dependencies.
+
+| Who | Pending work | Acceptance evidence needed |
+|---|---|---|
+| Vercel / Cloudflare project administrator | Configure managed Turnstile for `vastunord-web.vercel.app` in protected Production settings (`STUDIO_TURNSTILE_SITE_KEY`, `STUDIO_TURNSTILE_SECRET_KEY`) and set `VN_STUDIO_EMAIL_ENABLED=true`. Stage a revision and verify readiness. Leave funded dispatch closed. | Successful interactive verification and real delivery to a controlled mailbox. Sender and session-secret checks already passed. |
+| Organisation supplier / privacy lead | Confirm the organisation's MNML paid-balance entitlement, applicable maximum unit charge and processing terms for the actual data selected. Supply a reviewed scope or a private record for the use. | Public API Terms allow free end-user applications. Record actual account pricing, account entitlement and any required signed processing arrangement or approved data restriction before supplier transfer. |
+| Engineering | Complete funded admission for all eligible items in one transaction; bind source rights, revision, prompt, output count, session and fresh one-use CAPTCHA to dispatch. Complete per-item recovery, rights-case/admin controls and website-wide consent/withdrawal coverage. | Multi-item over-limit/replay/restriction fixtures plus final per-capability acceptance. Single-ledger and cross-ledger caps, closed endpoints and isolated storage are already covered. |
+| Rights/privacy reviewer and operations | Complete asset permissions, role-assigned complaint and appeal handling, supplier deletion/retention evidence and review of affected legal copy. | Traceable approvals and redacted outcomes for each covered purpose and channel. |
+| Controlled tester and operator | After gates pass, use a rights-cleared image and a real mailbox to exercise the approved live path. Verify watermark and native dimensions/hash, reopened gallery and withdrawal; verify background expiry, reconciliation and alerts. | Recorded live observations; protection against duplicate charges on download/reopen. |
+
+[Current deployment and checks](../GO_LIVE_EXECUTION.md) · [Website operation inventory](../compliance/TOOL_AND_SURFACE_COVERAGE.md)
+
+## Historical personal workspace actions
+
 Reviewed 29 November 2026, Europe/Oslo. Use this checklist for the next Production session. The public origin is [vastunord-web.vercel.app](https://vastunord-web.vercel.app). A customer purchase and an owned private render reopened after a fresh login remain outstanding.
 
 ## A. Owner and provider inputs

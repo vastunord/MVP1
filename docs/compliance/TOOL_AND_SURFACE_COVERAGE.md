@@ -1,6 +1,8 @@
 # Unified release implementation record · 1 December 2026
 
-Production at `c60836f` served the Studio composer and redirected the legacy editor. Anonymous private API requests were rejected. Mailbox readiness reported missing Turnstile configuration and a disabled Studio email flag. [Deployment](https://github.com/vastunord/MVP1/actions/runs/46753282671)
+The current deployment is `394edb8`. A six-session native PostgreSQL fixture verified cross-transaction budget contention. [Canonical release and evidence](../GO_LIVE_EXECUTION.md)
+
+Earlier Production at `c60836f` served the Studio composer and redirected the legacy editor. Anonymous private API requests were rejected. Mailbox readiness reported missing Turnstile configuration and a disabled Studio email flag. [Deployment](https://github.com/vastunord/MVP1/actions/runs/46753282671)
 
 The subsequent private intake and gallery candidate covers the following paths in isolated PostgreSQL fixtures:
 

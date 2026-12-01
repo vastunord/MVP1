@@ -2,7 +2,7 @@
 
 **Version:** 1 December 2026.  
 **Authority:** VASTUNORD_UNIFIED_PRODUCTION_PROMPT.md.  
-**Status:** Implementation specification; no current Production outcome is certified by this document.
+**Status:** Partial implementation. Recorded PASS rows apply to the gated deployed revision. The funded customer journey remains open for implementation and live verification.
 
 This checklist combines all 113 Studio checks with 66 compliance integration checks. The earlier 142 compliance checks are mapped into these controls in SOURCE_REQUIREMENTS_MAP.md, with obsolete account/billing/menu requirements adapted explicitly.
 
@@ -24,7 +24,7 @@ Reuse relevant existing evidence only where the control/source/configuration is 
 
 | ID | Required outcome | Minimum useful evidence | Owner | Priority | Status / evidence |
 |---|---|---|---|---|---|
-| SCP-01 | Read current project memory, actual worktree/local commits, GitHub head and Production alias; preserve unpublished work. | Record observed source/deployment and a focused implementation delta. | ENG | P0 | NOT VERIFIED |
+| SCP-01 | Read current project memory, actual worktree/local commits, GitHub head and Production alias; preserve unpublished work. | Record observed source/deployment and a focused implementation delta. | ENG | P0 | PASS · 1 Dec, engineering verification, deployed 394edb8. [Evidence](../../docs/GO_LIVE_EXECUTION.md) |
 | SCP-02 | Free Studio scope overrides old one-per-day, paid-credit, mandatory account and visible tool-menu rules. | Current configuration and rendered navigation agree with the master prompt. | ENG | P0 | NOT VERIFIED |
 | SCP-03 | Keep Better Auth admin security, legacy private assets, migration history and NRide isolation. | Diff/review and focused permission/migration checks. | ENG | P0 | NOT VERIFIED |
 | SCP-04 | Use the existing Production resources and protected NeonCodexAdmin operator binding; runtime remains restricted. | Redacted resource identity and successful least-privilege checks; no credentials in evidence. | ENG | P0 | NOT VERIFIED |
@@ -169,9 +169,9 @@ Reuse relevant existing evidence only where the control/source/configuration is 
 | ADM-03 | Settings alter real server behaviour; stale queued work is revalidated and caches updated. | Change/effective-policy tests without increasing approved Production caps. | ENG | P0 | NOT VERIFIED |
 | ADM-04 | No runtime override disables cost controls, CAPTCHA or watermarking to pass tests. | Configuration and call-site review. | ENG | P0 | NOT VERIFIED |
 | ADM-05 | Operational views show holds, uncertain jobs, cost discrepancies, provider/email/CAPTCHA health and deletion status. | Actual admin states with safe redacted fixtures. | ENG | P0 | NOT VERIFIED |
-| REL-01 | Final exact source passes meaningful affected tests, type checks, lint, Prisma validation and Production-mode build. | Commands/results tied to exact source/tree. | ENG | P0 | NOT VERIFIED |
-| REL-02 | Intended source/migrations/docs are committed and pushed; unrelated work and secrets are preserved/excluded. | Git status, commit and remote-head verification. | ENG | P0 | NOT VERIFIED |
-| REL-03 | Final candidate is deployed to existing Production and canonical alias maps to its SHA/deployment. | Vercel/alias evidence; distinguish evidence-only commit if present. | ENG | P0 | NOT VERIFIED |
+| REL-01 | Final exact source passes meaningful affected tests, type checks, lint, Prisma validation and Production-mode build. | Commands/results tied to exact source/tree. | ENG | P0 | PASS · 1 Dec, engineering verification, deployed 394edb8. [Evidence](../../docs/GO_LIVE_EXECUTION.md) |
+| REL-02 | Intended source/migrations/docs are committed and pushed; unrelated work and secrets are preserved/excluded. | Git status, commit and remote-head verification. | ENG | P0 | PASS · 1 Dec, engineering verification, deployed 394edb8. [Evidence](../../docs/GO_LIVE_EXECUTION.md) |
+| REL-03 | Final candidate is deployed to existing Production and canonical alias maps to its SHA/deployment. | Vercel/alias evidence; distinguish evidence-only commit if present. | ENG | P0 | PASS · 1 Dec, engineering verification, deployed 394edb8. [Evidence](../../docs/GO_LIVE_EXECUTION.md) |
 | REL-04 | Actual live upload → verified MNML → watermark/storage → gallery → full-resolution file download works. | Controlled lawful fixture, human CAPTCHA, provider job and downloaded-file evidence within budget. | ENG | P0 | NOT VERIFIED |
 | REL-05 | Email link reopens in a fresh browser without password; no second render; management remains protected. | Real browser/email evidence. | ENG | P0 | NOT VERIFIED |
 | REL-06 | Compatible rollback and generation kill switch are recorded; no destructive schema rollback. | Observed compatible rollback reference and switch authorisation. | ENG | P0 | NOT VERIFIED |
