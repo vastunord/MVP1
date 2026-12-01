@@ -2,6 +2,8 @@
 
 ## 1 December 2026 · Unified Studio implementation checkpoint
 
+GitHub Actions run [46747562580](https://github.com/vastunord/MVP1/actions/runs/46747562580) succeeded on commit `92bfd60`. The GitHub integration authenticated to Neon and verified all four expected resources. This resolves GitHub-side Neon identity verification. A separate read-only Vercel workflow checks the team, linked repository, app root and deployed revision using the GitHub Actions secret `VERCEL_TOKEN`.
+
 Added a GitHub Actions check for the pinned Frankfurt project, Production branch, compute and recovery child. It runs on changes to the check on the application branch, using the repository Actions variable `NEON_PROJECT_ID` and secret `NEON_API_KEY`. After updating settings, use **Re-run all jobs** on the access-check run. The same metadata checks protect the existing Production operator. The separate PR workflow needs `NEON_PR_BRANCHES_ENABLED=true` to provision schema-only branches with 14-day expiry. Neither check supplies deployment credentials. On this resumed Codex instance the environment reports no secret or runtime variable bindings.
 
 Access recheck at `28e78cc` (matched GitHub). Codex received `NeonCodexAdmin`. The Neon API returned HTTP 401 for both the expected Frankfurt project and its Production branch. The owner reports connecting Git in Vercel. The public Studio returned HTTP 200, while the Vercel project API returned HTTP 403 from this session. GitHub showed zero checks and commit statuses at this SHA, and its repository deployments list was empty. Automatic Vercel deployment is disabled for this feature branch. The deployed revision and project link remain independently unverified.

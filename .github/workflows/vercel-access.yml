@@ -1,0 +1,52 @@
+name: Verify Vercel Production deployment
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/v7-brand-photo-entry]
+    paths: [.github/workflows/vercel-access.yml]
+
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read the linked repository and current Production revision
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: python
+        run: |
+          import json, os, re, urllib.request
+          from urllib.error import HTTPError
+          project = 'prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0'
+          team = 'team_XXq1MkmBmNipFuTqB7Ozv6GV'
+          alias = 'vastunord-web.vercel.app'
+          token = os.environ.get('VERCEL_TOKEN', '').strip()
+          if not token:
+              raise SystemExit('Configure VERCEL_TOKEN for the Vastu Nord team in GitHub Actions secrets.')
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          client = urllib.request.build_opener(NoRedirect())
+          def read(path):
+              req = urllib.request.Request('https://api.vercel.com/' + path + '?teamId=' + team,
+                                           headers={'Authorization': 'Bearer ' + token})
+              try:
+                  with client.open(req, timeout=15) as response:
+                      return json.load(response)
+              except HTTPError as error:
+                  raise SystemExit('Vercel API returned HTTP ' + str(error.code))
+          settings = read('v9/projects/' + project)
+          link = settings.get('link') or {}
+          if (settings.get('id'), settings.get('accountId'), settings.get('rootDirectory')) != (project, team, 'apps/web'):
+              raise SystemExit('Unexpected Vercel project, team or application root.')
+          if (link.get('type'), link.get('org'), link.get('repo')) != ('github', 'vastunord', 'MVP1'):
+              raise SystemExit('Vercel project Git link does not match vastunord/MVP1.')
+          print('Verified the Vercel Git link to vastunord/MVP1 and application root apps/web.', flush=True)
+          deployment = read('v13/deployments/' + alias)
+          if (deployment.get('projectId'), deployment.get('target'), deployment.get('readyState')) != (project, 'production', 'READY'):
+              raise SystemExit('Unexpected deployment for the Production alias.')
+          sha = (deployment.get('gitSource') or {}).get('sha') or (deployment.get('meta') or {}).get('githubCommitSha')
+          if not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{40}', sha):
+              raise SystemExit('Production alias verified. The deployment has no verifiable Git SHA.')
+          print('Production alias ' + alias + ' serves revision ' + sha)
