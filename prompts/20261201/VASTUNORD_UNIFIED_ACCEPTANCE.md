@@ -6,6 +6,8 @@
 
 This checklist combines all 113 Studio checks with 66 compliance integration checks. The earlier 142 compliance checks are mapped into these controls in SOURCE_REQUIREMENTS_MAP.md, with obsolete account/billing/menu requirements adapted explicitly.
 
+See the [current partial implementation and local test record](../../docs/compliance/TOOL_AND_SURFACE_COVERAGE.md). No Production checks have been marked passed from local fixtures.
+
 ## Recording evidence
 
 Statuses: NOT VERIFIED, PASS, FAIL, BLOCKED EXTERNAL, or NOT APPLICABLE. NOT APPLICABLE needs source/configuration evidence and a reason; a broken feature is not inapplicable. Retired UI does not exempt a surviving backend endpoint from protection.

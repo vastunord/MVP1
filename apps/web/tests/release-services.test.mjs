@@ -11,7 +11,7 @@ const release = {
   DATABASE_URL: "postgresql://" + productionRuntimeRole + ":fixture@" + productionPool + "/neondb?sslmode=require",
   AUTH_EMAIL_PROVIDER: "resend", AUTH_EMAIL_FROM: "no-reply@vastu.no", RESEND_API_KEY: "fixture",
   GOOGLE_OAUTH_ENABLED: "true", GOOGLE_CLIENT_ID: productionGoogleClientId, GoogleOauth: "fixture",
-  PRANA_ENABLED: "true", AzureOpenAIAPI:"fixture", AzureProjectEndPoint:"https://fixture.services.ai.azure.com/api/projects/test",
+  PRANA_ENABLED: "true", GroqAPI:"fixture", AzureOpenAIAPI:"fixture", AzureProjectEndPoint:"https://fixture.services.ai.azure.com/api/projects/test",
   AZURE_OPENAI_DEPLOYMENT:"gpt-5-mini", MEDIA_UPLOADS_ENABLED: "true", BLOB_STORE_ID: productionStore,
   MNML_RENDERING_ENABLED: "true", MNMLAPI: "mk_live_fixture", MNML_SUBMISSION_ENABLED: "true", MNML_TEST_CAMPAIGN_ID: "fixture",
 };
@@ -19,8 +19,8 @@ const release = {
 test("optional bilingual provider check issues only two synthetic text requests", async () => {
   const calls = [];
   const http = async (url, init) => {
-    assert.equal(url, release.AzureProjectEndPoint + "/openai/v1/chat/completions");
-    assert.equal(init.headers["api-key"], release.AzureOpenAIAPI);
+    assert.equal(url, "https://api.groq.com/openai/v1/chat/completions");
+    assert.equal(init.headers.Authorization, "Bearer " + release.GroqAPI);
     assert.equal(init.redirect, "error");
     const body = JSON.parse(init.body);
     calls.push(body.model);
@@ -28,8 +28,8 @@ test("optional bilingual provider check issues only two synthetic text requests"
     return Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify({kind:"home",sentences:[sentence]})}}]});
   };
   assert.deepEqual(await checkPranaReplies(release, http), {en:true, nb:true});
-  assert.deepEqual(calls, [release.AZURE_OPENAI_DEPLOYMENT, release.AZURE_OPENAI_DEPLOYMENT]);
-  assert.deepEqual(await checkPranaReplies({...release, AzureOpenAIAPI:"", GroqAPI:"gsk_fixture"}, http), {en:false, nb:false});
+  assert.deepEqual(calls, ["openai/gpt-oss-20b", "openai/gpt-oss-20b"]);
+  assert.deepEqual(await checkPranaReplies({...release, GroqAPI:""}, http), {en:false, nb:false});
   assert.equal(calls.length, 2);
   await assert.rejects(checkPranaReplies({...release, VERCEL_ENV:"preview"}, http));
 });
@@ -40,7 +40,7 @@ test("release features require their bindings individually", () => {
   for (const [override, feature] of [
     [{ BETTER_AUTH_SECRET: "" }, "authentication"], [{ AUTH_EMAIL_FROM: "no-reply@other.test" }, "sender"],
     [{ GOOGLE_CLIENT_ID: "another-client" }, "google"], [{ PRANA_ENABLED: "false" }, "prana"],
-    [{ AzureOpenAIAPI:"", GroqAPI:"gsk_fixture" }, "prana"], [{ AZURE_OPENAI_DEPLOYMENT:"" }, "prana"],
+    [{ GroqAPI:"" }, "prana"], [{ GroqAPI:"xai-fixture" }, "prana"],
     [{ BLOB_STORE_ID: "wrong-store" }, "privateMedia"], [{ DATABASE_URL: "postgresql://host.test/different" }, "privateMedia"],
     [{ MNMLAPI: "" }, "rendering"], [{ MNML_TEST_CAMPAIGN_ID: "" }, "controlledSubmission"],
   ]) assert(!releaseServiceChecks({ ...release, ...override })[feature]);
@@ -75,6 +75,6 @@ test("release probe uses only read-only account and model catalogs; output conta
   await assert.rejects(probeReleaseProviders({ ...release, VERCEL_PROJECT_ID: "other" }, catalog));
   const failed = await probeReleaseProviders(release, async () => new Response("fixture-private", { status: 403 }));
   assert.equal(failed.mnmlApprovedCatalogAndBalance, false);
-  assert.equal(failed.pranaAzureDeploymentConfigured, true);
+  assert.equal(failed.pranaGroqConfigured, true);
   assert(Object.values(failed).every(x => typeof x === "boolean"));
 });

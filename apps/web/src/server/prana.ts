@@ -22,7 +22,7 @@ function azureSettings(env: Environment) {
   } catch { return undefined; }
 }
 
-export function pranaSettings(env: Environment) {
+export function adminSummarySettings(env: Environment) {
   const stage = env.APP_ENV;
   const azure = azureSettings(env);
   if (
@@ -46,6 +46,36 @@ export function pranaSettings(env: Environment) {
     )
       return null;
     return { origin: origin.origin, azure };
+  } catch {
+    return null;
+  }
+}
+
+export function pranaSettings(env: Environment) {
+  const stage = env.APP_ENV;
+  const key = (env.GroqAPI || env.GROQ_API_KEY)?.trim();
+  if (
+    !key ||
+    key.startsWith("xai-") ||
+    env.PRANA_ENABLED === "false" ||
+    !["development", "preview", "production"].includes(stage || "") ||
+    (env.VERCEL_ENV && env.VERCEL_ENV !== stage) ||
+    (stage === "preview" && env.VERCEL_ENV !== "preview") ||
+    (stage === "production" &&
+      (env.VERCEL_ENV !== "production" || env.PRANA_ENABLED !== "true"))
+  )
+    return null;
+  try {
+    const origin = new URL(authBaseUrl(env) || "");
+    const local =
+      stage === "development" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+    if (
+      origin.href !== origin.origin + "/" ||
+      (origin.protocol !== "https:" && !(local && origin.protocol === "http:"))
+    )
+      return null;
+    return { key, origin: origin.origin };
   } catch {
     return null;
   }
@@ -171,7 +201,7 @@ export async function askPrana(
   input: {
     question: string;
     language: PranaLanguage;
-    azure: {key: string; deployment: string; endpoint: string};
+    key: string;
     notes?: string;
     mode?: "improve";
     enquiry?: boolean;
@@ -195,11 +225,65 @@ export async function askPrana(
       : input.mode === "improve"
       ? " For home design briefs only, rewrite the visitor's text as a concise render prompt. Preserve requested room, constraints, materials, furniture and style. Do not invent dimensions, identify people or append a follow-up question. Refuse unrelated or abusive content using its classification."
       : "\nPublished Vastu Nord notes:\n" + (input.notes || ""));
-  return azureSentences(input.azure,input.language,[
-    {role:"system",content:instructions+" Return a JSON object with kind and sentences."},
-    ...history.map(turn=>({role:turn.role,content:turn.content})),
-    {role:"user",content:input.question},
-  ],input.signal,send);
+  const response = await send(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      signal: input.signal
+        ? AbortSignal.any([input.signal, AbortSignal.timeout(20000)])
+        : AbortSignal.timeout(20000),
+      headers: {
+        Authorization: "Bearer " + input.key,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: pranaModel,
+        reasoning_effort: "low",
+        max_completion_tokens: 900,
+        messages: [
+          { role: "system", content: instructions },
+          ...history.map((turn) => ({
+            role: turn.role,
+            content: turn.content,
+          })),
+          { role: "user", content: input.question },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "vastunord_reply",
+            strict: true,
+            schema: {
+              type: "object",
+              additionalProperties: false,
+              required: ["kind", "sentences"],
+              properties: {
+                kind: {
+                  type: "string",
+                  enum: ["home", "outside", "abuse", "unsafe"],
+                },
+                sentences: { type: "array", items: { type: "string" } },
+              },
+            },
+          },
+        },
+      }),
+    },
+  );
+  if (response.status === 429) throw new GroqLimitReached();
+  if (!response.ok) throw new Error("Consultation unavailable");
+  const result = await readCompletion(response);
+  const choice = result?.choices?.[0];
+  if (choice?.message?.refusal || choice?.finish_reason === "content_filter")
+    return pranaRedirect("unsafe", input.language);
+  if (
+    choice?.finish_reason !== "stop" ||
+    typeof choice.message?.content !== "string"
+  )
+    throw new Error("Incomplete response");
+  return readAnswer(JSON.parse(choice.message.content), input.language);
 }
 
 // Only the authenticated operator route calls this purpose. Send fixed

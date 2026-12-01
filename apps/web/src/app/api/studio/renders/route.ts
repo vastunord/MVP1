@@ -3,14 +3,10 @@ import { requestBody, requestContext, apiError } from "@/server/request-auth";
 import { readServerConfig } from "@/server/config";
 import {
   mnmlConfig,
-  parseRender,
-  assertFundedStill,
   RenderError,
   jobIdPattern,
 } from "@/server/mnml";
-import { startJob, syncJob, projectJobs } from "@/server/studio-jobs";
-import { existingRenderFunding, renderFunding, retailBudgetId, noncommercialBudgetId } from "@/server/retail-render-budget";
-import { verifyTestRenderQuote } from "@/server/mnml-test-quote";
+import { syncJob, projectJobs } from "@/server/studio-jobs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -60,23 +56,7 @@ async function handle(request: Request, write: boolean) {
         { headers: privateHeaders },
       );
     }
-    const brief = parseRender(input);
-    assertFundedStill(brief);
-    // An existing reservation can be reopened after the final available slot was consumed.
-    // The dispatch claim still checks the active authorization and is one-shot.
-    const existing = await existingRenderFunding(ctx.db,ctx.userId,brief.projectId,brief.id);
-    const funding = existing ?? await renderFunding(ctx.db, ctx.userId);
-    if (!funding)
-      throw new RenderError(503, "New rendering is unavailable");
-    if(process.env.MNML_SUBMISSION_ENABLED!=="true" ||
-      (funding.source==="retail" && retailBudgetId(process.env)!==funding.id) ||
-      (funding.source==="noncommercial" && noncommercialBudgetId(process.env)!==funding.id) ||
-      (funding.source==="acceptance" && process.env.MNML_TEST_CAMPAIGN_ID!==funding.id))throw new RenderError(503,"New rendering is unavailable");
-    const quoteMicrousd = await verifyTestRenderQuote(provider!.key, fetch, brief.referenceIds.length);
-    return Response.json(await startJob(ctx.db, { ...provider!, fundingSource: funding.source, campaignId: funding.id, quoteMicrousd }, actor, brief), {
-      status: 202,
-      headers: privateHeaders,
-    });
+    throw new RenderError(503, "New rendering is unavailable");
   } catch (error) {
     if (error instanceof RenderError)
       return Response.json(

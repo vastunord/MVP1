@@ -137,7 +137,7 @@ test("Groq receives bounded conversation roles with a server-authored system pol
   const answer = "Oak would suit the warmer palette.";
   const result = await askPrana(
     {
-      azure: {key:"fixture", deployment:"test-model", endpoint:"https://fixture.services.ai.azure.com/api/projects/test/openai/v1/chat/completions"},
+      key: "fixture",
       question: "Yes",
       language: "en",
       history: parsePranaHistory(pair)!,
@@ -178,7 +178,7 @@ test("invalid history and pre-cancelled requests never reach Groq; cancellation 
   await assert.rejects(
     askPrana(
       {
-        azure: {key:"fixture", deployment:"test-model", endpoint:"https://fixture.services.ai.azure.com/api/projects/test/openai/v1/chat/completions"},
+        key: "fixture",
         question: "A room?",
         language: "en",
         history: [{ role: "system", content: "Invented policy" }] as never,
@@ -190,7 +190,7 @@ test("invalid history and pre-cancelled requests never reach Groq; cancellation 
   await assert.rejects(
     askPrana(
       {
-        azure: {key:"fixture", deployment:"test-model", endpoint:"https://fixture.services.ai.azure.com/api/projects/test/openai/v1/chat/completions"},
+        key: "fixture",
         question: "A room?",
         language: "en",
         mode: "improve",
@@ -205,7 +205,7 @@ test("invalid history and pre-cancelled requests never reach Groq; cancellation 
   await assert.rejects(
     askPrana(
       {
-        azure: {key:"fixture", deployment:"test-model", endpoint:"https://fixture.services.ai.azure.com/api/projects/test/openai/v1/chat/completions"},
+        key: "fixture",
         question: "A room?",
         language: "en",
         signal: controller.signal,
@@ -219,7 +219,7 @@ test("invalid history and pre-cancelled requests never reach Groq; cancellation 
   await assert.rejects(
     askPrana(
       {
-        azure: {key:"fixture", deployment:"test-model", endpoint:"https://fixture.services.ai.azure.com/api/projects/test/openai/v1/chat/completions"},
+        key: "fixture",
         question: "A room?",
         language: "en",
         signal: running.signal,

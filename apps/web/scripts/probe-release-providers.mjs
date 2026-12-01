@@ -37,7 +37,7 @@ export async function probeReleaseProviders(env, http = fetch) {
     authConfigurationReadyForActivation: authReadiness({ ...env, AUTH_ENABLED: "true" }).ready,
     mnmlApprovedCatalogAndBalance: price === 99000,
     // Configuration only. The optional bilingual check tests the actual deployment.
-    pranaAzureDeploymentConfigured: Boolean(pranaSettings(env)),
+    pranaGroqConfigured: Boolean(pranaSettings(env)),
     googleClientMatches: env.GOOGLE_CLIENT_ID === productionGoogleClientId,
     googleSecretConfigured: Boolean((env.GOOGLE_CLIENT_SECRET || env.GoogleOauth)?.trim()),
     resendSenderMatches: approvedSender(env.AUTH_EMAIL_FROM),
@@ -62,7 +62,7 @@ export async function checkPranaReplies(env, http = fetch) {
   for (const [language, question] of checks) {
     const label = language === "en" ? "en" : "nb";
     try {
-      const reply = await askPrana({ azure: settings.azure, question, language }, http);
+      const reply = await askPrana({ key: settings.key, question, language }, http);
       replies[label] = reply.kind === "home" && (label === "en" ? /\b(lamp|light|reading)\b/i : /lampe|lesekrok|leselys/i).test(reply.answer);
     } catch {
       replies[label] = false;

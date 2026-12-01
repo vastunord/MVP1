@@ -1,17 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { get } from "@vercel/blob";
 import { type NextRequest, NextResponse } from "next/server";
 import { createDatabase } from "@/server/db";
-import { readStudioPhoto } from "@/server/studio-photo";
-import { createVercelPrivateDriver } from "@/server/vercel-private-media";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { requestBody } from "@/server/request-auth";
-import { assertFundedStill, jobIdPattern, mnmlConfig, parseRender, RenderError } from "@/server/mnml";
-import { guestBudgetId, noncommercialSupplyReady } from "@/server/retail-render-budget";
+import { jobIdPattern, mnmlConfig, RenderError } from "@/server/mnml";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
-import { verifyTestRenderQuote } from "@/server/mnml-test-quote";
-import { startJob, syncJob } from "@/server/studio-jobs";
+import { syncJob } from "@/server/studio-jobs";
 import { guestCookie, guestIdentity, guestSession, guestToken, reserveDelivery, tokenHash, validGuestToken } from "@/server/guest-studio";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
 import { notificationInbox } from "@/server/mail-identity";
@@ -21,13 +16,13 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const headers = {"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff"};
 const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
-type Session = {projectId:string;workspaceId:string};
 async function handle(request:NextRequest,write:boolean) {
   if (process.env.VERCEL_ENV!=="production" || process.env.APP_ENV!=="production" ||
     !isProductionDatabase(process.env.DATABASE_URL) || process.env.BLOB_STORE_ID!==productionStore) return json({error:"Unavailable"},503);
   if (write && !isTrustedMutationOrigin(request.headers.get("origin"),authBaseUrl())) return json({error:"Invalid origin"},403);
   const op=request.nextUrl.searchParams.get("action") || "";
   if (write && !["","upload","deliver","receipt"].includes(op)) return json({error:"Invalid operation"},400);
+  if (write && op==="upload") return json({error:"Guest uploads unavailable"},503);
   const supplied=request.cookies.get(guestCookie)?.value;
   const secret=process.env.BETTER_AUTH_SECRET || "";
   let db:PrismaClient|undefined;
@@ -48,7 +43,7 @@ async function handle(request:NextRequest,write:boolean) {
       return await image(asset.privateObjectKey,"image/webp",true);
     }
     const token=validGuestToken(supplied)?supplied:guestToken(), sessionHash=tokenHash(token);
-    let scope=validGuestToken(supplied)?await guestSession(db,sessionHash):undefined;
+    const scope=validGuestToken(supplied)?await guestSession(db,sessionHash):undefined;
     if (!write && op==="asset") {
       if (!scope) return json({error:"Unavailable"},404);
       const id=request.nextUrl.searchParams.get("id") || "";
@@ -66,26 +61,6 @@ async function handle(request:NextRequest,write:boolean) {
       return json(jobs.map(({providerJobId,...j})=>({...j,media:"image",outputAssetId:j.state==="SUCCEEDED"?j.outputAssetId:null,waitingForSubmission:j.state==="QUEUED"&&!providerJobId})));
     }
     const ipHash=guestIdentity("ip",request.headers.get("x-vercel-forwarded-for")?.split(",")[0] || "",secret);
-    if (op==="upload") {
-      if (!guestBudgetId(process.env) || !await noncommercialSupplyReady(db,process.env)) return json({error:"Guest rendering unavailable"},503);
-      await db.$transaction(tx=>intakeQuota(tx,request,"guest-upload"));
-      const photo=await readStudioPhoto(request);
-      if(photo instanceof Response)return photo;
-      if (!scope) {
-        const minted=guestToken(), hash=tokenHash(minted);
-        scope=await db.$transaction(async tx=>{
-          const w=await tx.workspace.create({data:{name:"Guest Studio"}});
-          const p=await tx.project.create({data:{name:"Guest Studio",workspaceId:w.id}});
-          await tx.$executeRaw`INSERT INTO "GuestStudioSession" ("keyHash","workspaceId","projectId","expiresAt")
-            VALUES(${hash},${w.id},${p.id},now()+interval '7 days')`;
-          return {projectId:p.id,workspaceId:w.id};
-        });
-        const response=await savePhoto(db,scope,photo);
-        response.cookies.set(guestCookie,minted,{secure:true,httpOnly:true,sameSite:"lax",path:"/",maxAge:7*86400});
-        return response;
-      }
-      return await savePhoto(db,scope,photo);
-    }
     if (!scope) return json({error:"Guest session expired"},401);
     if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json") return json({error:"Invalid request type"},415);
     const data=await requestBody(request);
@@ -117,26 +92,12 @@ async function handle(request:NextRequest,write:boolean) {
       if(typeof data.id!=="string" || !jobIdPattern.test(data.id)) return json({error:"Invalid job"},400);
       return json(await syncJob(db,provider.key,actor,scope.projectId,data.id));
     }
-    const brief=parseRender({...data,projectId:scope.projectId});
-    assertFundedStill(brief);
-    const budget=guestBudgetId(process.env);
-    if(!budget) return json({error:"Guest rendering unavailable"},503);
-    const quote=await verifyTestRenderQuote(provider.key,fetch,brief.referenceIds.length);
-    return json(await startJob(db,{...provider,campaignId:budget,fundingSource:"noncommercial",quoteMicrousd:quote},actor,brief),202);
+    return json({error:"New rendering unavailable"},503);
   } catch(error) {
     if(error instanceof RenderError)return json({error:error.message},error.status);
     if(error instanceof IntakeLimited)return json({error:"Please try again later"},429);
     return json({error:"Guest Studio unavailable"},503);
   } finally {await db?.$disconnect();}
-}
-async function savePhoto(db:PrismaClient,scope:Session,photo:{bytes:Buffer;contentType:string;size:number}) {
-  const id=randomUUID(),key="private/"+scope.workspaceId+"/"+id+"/source";
-  const storage=createVercelPrivateDriver(process.env.BLOB_READ_WRITE_TOKEN);
-  await storage.put(key,photo.bytes,photo.contentType);
-  try {
-    await db.asset.create({data:{id,...scope,ownerId:null,origin:"USER",state:"VALIDATED",privateObjectKey:key,mimeType:photo.contentType,byteSize:photo.size}});
-  } catch (error) {await storage.remove(key);throw error;}
-  return json({assetId:id,projectId:scope.projectId},201);
 }
 async function image(key:string,mime:string,download:boolean) {
   const blob=await get(key,{access:"private",useCache:false});

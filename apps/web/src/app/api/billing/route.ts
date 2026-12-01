@@ -1,6 +1,5 @@
 import { requestContext, requestBody, apiError } from "@/server/request-auth";
 import {
-  beginCheckout,
   billingOverview,
   cancelBilling,
   openCustomerPortal,
@@ -35,15 +34,7 @@ export async function POST(request: Request) {
       (input.provider !== "vipps" && input.provider !== "stripe")
     )
       return Response.json({ error: "Invalid choice" }, { status: 400 });
-    return Response.json(
-      await beginCheckout(
-        ctx.db,
-        ctx.userId,
-        input.provider,
-        input.consentKey,
-        process.env,
-      ),
-    );
+    return Response.json({ error: "New checkout is closed" }, { status: 410 });
   } catch (error) {
     return apiError(error);
   } finally {

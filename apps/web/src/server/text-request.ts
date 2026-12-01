@@ -88,7 +88,7 @@ export async function answerTextRequest(
       : await askPrana({
           question: question.trim(),
           language,
-          azure: settings.azure,
+          key: settings.key,
           history,
           signal: request.signal,
           mode: mode === "improve" ? "improve" : undefined,

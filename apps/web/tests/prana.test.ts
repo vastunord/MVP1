@@ -10,7 +10,7 @@ import {
 
 const development = {
   APP_ENV: "development",
-  AzureOpenAIAPI: "fixture",
+  GroqAPI: "fixture",
   AzureProjectEndPoint: "https://fixture.services.ai.azure.com/api/projects/test",
   AZURE_OPENAI_DEPLOYMENT: "test-model",
   BETTER_AUTH_URL: "http://127.0.0.1:3100",
@@ -27,7 +27,7 @@ test("Groq uses the server credential and the matching environment origin", () =
     "https://vastunord-fixture.vercel.app",
   );
   for (const config of [
-    { AzureOpenAIAPI: "" },
+    { GroqAPI: "" },
     { BETTER_AUTH_URL: "https://example.org/path" },
     { APP_ENV: "preview" },
     { APP_ENV: "production", VERCEL_ENV: "production" },
@@ -44,14 +44,12 @@ test("Groq uses the server credential and the matching environment origin", () =
 const consultation = {
   question: "Can I soften the light in my home?",
   language: "en" as const,
-  azure: {key:"fixture", deployment:"test-model", endpoint:"https://fixture.services.ai.azure.com/api/projects/test/openai/v1/chat/completions"},
+  key: "fixture",
   notes: "Use layered light.",
 };
-test("Azure requires an approved endpoint and explicit deployment", () => {
-  const env = {...development, AzureOpenAIAPI:"fixture", AzureProjectEndPoint:"https://example.services.ai.azure.com/api/projects/test", AZURE_OPENAI_DEPLOYMENT:"model"};
-  assert.ok(pranaSettings(env)?.azure);
-  assert.equal(pranaSettings({...env, AzureProjectEndPoint:"https://attacker.example"})?.azure, undefined);
-  assert.equal(pranaSettings({...env, AZURE_OPENAI_DEPLOYMENT:""})?.azure, undefined);
+test("Groq accepts the alternate protected binding and rejects unrelated provider keys", () => {
+  assert.equal(pranaSettings({...development, GroqAPI: "", GROQ_API_KEY: "fixture"})?.key, "fixture");
+  assert.equal(pranaSettings({...development, GroqAPI: "xai-fixture"}), null);
 });
 function respond(
   kind: string,
@@ -59,7 +57,7 @@ function respond(
   observe?: (request: RequestInit) => void,
 ): typeof fetch {
   return async (url, init) => {
-    assert.equal(url, consultation.azure.endpoint);
+    assert.equal(url, "https://api.groq.com/openai/v1/chat/completions");
     observe?.(init!);
     return Response.json({
       choices: [
@@ -77,13 +75,13 @@ test("a short provider answer uses a server-side key, private single-turn input 
     consultation,
     respond("home", [answer], (init) => {
       const sent = JSON.parse(String(init.body));
-      assert.equal(sent.response_format.type, "json_object");
+      assert.equal(sent.response_format.type, "json_schema");
       assert.equal(sent.messages.length, 2);
       assert.deepEqual(sent.messages[1], {
         role: "user",
         content: consultation.question,
       });
-      assert.equal(sent.model, "test-model");
+      assert.equal(sent.model, "openai/gpt-oss-20b");
       assert.ok(sent.messages[0].content.includes(consultation.notes));
       assert.ok(!sent.messages[0].content.includes(consultation.question));
     }),
@@ -131,7 +129,7 @@ test("controlled Production consultation requires the canonical origin and expli
   assert.equal(pranaSettings(release)?.origin, release.BETTER_AUTH_URL);
   assert.equal(pranaSettings({ ...release, AUTH_ENABLED: "false" })?.origin, release.BETTER_AUTH_URL);
   for (const changed of [{ PRANA_ENABLED: "false" }, { PRANA_ENABLED: undefined },
-    { BETTER_AUTH_URL: "https://other.vercel.app" }, { VERCEL_ENV: "preview" }, { AzureOpenAIAPI: "" }])
+    { BETTER_AUTH_URL: "https://other.vercel.app" }, { VERCEL_ENV: "preview" }, { GroqAPI: "" }])
     assert.equal(pranaSettings({ ...release, ...changed }), null);
 });
 

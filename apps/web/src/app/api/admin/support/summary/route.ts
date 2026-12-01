@@ -1,7 +1,7 @@
 import { adminContext, reportCounts, writeSupportAudit } from "@/server/support-admin";
 import { intakeReply } from "@/server/intake";
 import { requestBody } from "@/server/request-auth";
-import { GroqLimitReached, pranaSettings, summarizeOperations } from "@/server/prana";
+import { GroqLimitReached, adminSummarySettings, summarizeOperations } from "@/server/prana";
 import { reserveConsultation } from "@/server/prana-quota";
 import { visitorQuotaStore } from "@/server/prana-quota-blob";
 
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     let language;
     try { language=(await requestBody(request)).language; } catch { return intakeReply("invalid",400); }
     if(language!=="en" && language!=="nb-NO") return intakeReply("invalid",400);
-    const settings=pranaSettings(process.env);
+    const settings=adminSummarySettings(process.env);
     if(!settings) return intakeReply("unavailable",503);
     const metrics=await ctx.db.$transaction(async tx=>{
       await writeSupportAudit(tx,ctx.userId,ctx.workspaceId,"support.summary.requested","operations");

@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
 import { Header } from "@/components/header";
 import { StudioShell, Directory } from "@/components/workspace";
-import { Library } from "@/components/library";
+import { FreeStudio } from "@/components/free-studio";
 import { Editor } from "@/components/editor";
 import { editorialSample } from "@/lib/visual-studies";
 import { pranaSettings } from "@/server/prana";
@@ -86,6 +86,7 @@ export default async function Page({
       (path[0] === "settings" && ["billing", "profile", "notifications"].includes(path[1]))) {
     redirect("/app");
   }
+  if (path.length === 2 && ["tools", "editor"].includes(path[0]) && findTool(path[1])) redirect("/app");
   let locale = await savedLocale();
   const pref = (await cookies()).get("vn-theme")?.value;
   let theme: "light" | "dark" | "system" =
@@ -284,7 +285,7 @@ export default async function Page({
         recentProjects={[]}
       />
     );
-  else if (isLibrary) content = <Library locale={locale} />;
+  else if (isLibrary) content = <FreeStudio locale={locale} improveEnabled={Boolean(pranaSettings(process.env))} />;
   else if (path[0] === "projects" && path.length <= 2)
     content = (
       <>
@@ -396,12 +397,13 @@ export default async function Page({
         locale={locale}
         theme={theme}
         workspace
+        composer={isLibrary}
         authReady={authEnabled}
         signedIn={signedIn}
       />
-      <StudioShell userId={editorUserId} locale={locale}>
+      {isLibrary ? content : <StudioShell userId={editorUserId} locale={locale}>
         {content}
-      </StudioShell>
+      </StudioShell>}
     </>
   );
 }

@@ -1,5 +1,7 @@
 # Development change log (compact)
 
+- 2026-12-01: Added the local five-image Studio composer, restored Groq for customer Prana, closed new checkout and legacy HTTP render creation, and recorded outstanding release gates.
+
 ## 29 November 2026 · Missed renewal coverage
 
 Extended the existing billing fixture to check the persisted pending charge, both lookup references and the single submission across repeated scheduler runs. Updated [remaining actions](v8-release/REMAINING_ACTIONS.md) with local evidence.

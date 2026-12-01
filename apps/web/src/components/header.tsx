@@ -104,11 +104,13 @@ export function Header({
   locale,
   theme,
   workspace = false,
+  composer = false,
   signedIn = false,
 }: {
   locale: Locale;
   theme: Theme;
   workspace?: boolean;
+  composer?: boolean;
   authReady?: boolean;
   signedIn?: boolean;
 }) {
@@ -153,11 +155,11 @@ export function Header({
   const studioLinks = destinations
     .filter(item => ["/app/dashboard", "/app/settings"].includes(item.href))
     .map(item => ({href:item.href, label:translated(item.title, locale)}));
-  const primaryLinks = workspace ? studioLinks : marketingLinks;
+  const primaryLinks = composer ? marketingLinks.filter(item => [t.contact, en ? "Gallery" : "Galleri"].includes(item.label)) : workspace ? studioLinks : marketingLinks;
   const account = signedIn
     ? { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
     : { href: publicHref("/login", locale), label: t.login };
-  const compactLinks = workspace
+  const compactLinks = composer ? primaryLinks : workspace
     ? [...studioLinks.filter((d) => d.href !== account.href), {href:"/app", label:t.open}]
     : [...marketingLinks, { href: "/app", label: t.open }];
   function link(item: HeaderLink) {
@@ -242,15 +244,15 @@ export function Header({
             />
             <span>{en ? "Ask Prana" : "Spør Prana"}</span>
           </button>
-          <div className="vg-account">{link(account)}</div>
-          <Link
+          {!composer && <div className="vg-account">{link(account)}</div>}
+          {!composer && <Link
             className="vg-create"
             href={toolEntry}
             onClick={() => setMenuOpen(false)}
           >
             {en ? "Open Studio" : "Åpne Studio"}{" "}
             <span aria-hidden="true">↗</span>
-          </Link>
+          </Link>}
           <button
             className="vg-menu-toggle"
             type="button"
