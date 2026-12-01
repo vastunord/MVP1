@@ -14,6 +14,7 @@ import {
 import { isStudioMp4 } from "./studio-video.ts";
 import { brandRender } from "./render-watermark.ts";
 import { currentRenderWatermark, hasRenderWatermark, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
+import { privateReadyId } from "./private-result-expiry.ts";
 import { checkStudioExposure } from "./studio-daily-cost.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
@@ -508,6 +509,10 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
         },
       });
       if (branded) {
+        if (requiresRenderDisclosure(row.submissionSettings)) {
+          await tx.auditEvent.create({data:{id:privateReadyId(assetId),workspaceId:actor.workspaceId,
+            action:"studio.result.private-ready",targetType:"asset",targetId:assetId,metadata:{policy:"30-days-v1"}}});
+        }
         await tx.auditEvent.create({ data: {
           workspaceId: actor.workspaceId,
           action: "render.export.created",

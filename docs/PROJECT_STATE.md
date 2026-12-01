@@ -1,6 +1,14 @@
 # Vastu Nord — current project handoff (living document)
 
-## 1 December 2026 · Unified Studio implementation checkpoint
+## 1 December 2026 · Production composer and private gallery work
+
+The canonical Studio at `vastunord-web.vercel.app/app` served `c60836f6ea30f03f927f8654d32c512570070271` after the controlled promotion. The legacy tool URL led to the composer. Private account, render and scheduler routes rejected anonymous access. Mailbox readiness returned HTTP 503. [Staged build](https://github.com/vastunord/MVP1/actions/runs/46752982893) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46753282671)
+
+The next source revision adds gated private source intake, revocable gallery sessions and 30-day private result expiry. Intake requires a verified mailbox, an explicit storage-and-validation declaration for each owned image and `VN_STUDIO_PRIVATE_INTAKE=true`. Only new marked private-ready results enter the new retention policy. Storage holds defer physical deletion while access expires on time. The cleanup worker retries incomplete removal. [Coverage and remaining work](compliance/TOOL_AND_SURFACE_COVERAGE.md)
+
+Public rendering remains closed. Complete per-generation CAPTCHA and rights binding, atomic whole-batch admission, verified provider price/entitlement, applicable data-processing terms and the human mailbox, gallery and operator journeys before opening funded dispatch. Live mailbox verification needs Production Turnstile site and secret keys and the Studio email feature flag. No Production migration or supplier render was required for this revision.
+
+## Earlier 1 December 2026 implementation checkpoint
 
 The first staged Production build at `d592fcf` verified the restricted Neon runtime, database history and sender configuration. It reported `captcha: false`. The second candidate adds an Oslo-day financial check across test and supplier reservations, counts earlier unresolved charges and requires an active verified mailbox at guest reservation and dispatch. New funded creation is still disabled. The project settings needed for mailbox verification are `STUDIO_TURNSTILE_SITE_KEY`, `STUDIO_TURNSTILE_SECRET_KEY` and `VN_STUDIO_EMAIL_ENABLED`. The previous canonical deployment ID is `dpl_fZT2sGKuBhGWgSmyHGd2YnQEKKqJ`. [First stage](https://github.com/vastunord/MVP1/actions/runs/46751606117)
 

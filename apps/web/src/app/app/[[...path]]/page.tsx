@@ -286,7 +286,7 @@ export default async function Page({
         recentProjects={[]}
       />
     );
-  else if (isLibrary) content = <FreeStudio locale={locale} sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined} improveEnabled={Boolean(pranaSettings(process.env))} />;
+  else if (isLibrary) content = <FreeStudio locale={locale} intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"} sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined} improveEnabled={Boolean(pranaSettings(process.env))} />;
   else if (path[0] === "projects" && path.length <= 2)
     content = (
       <>

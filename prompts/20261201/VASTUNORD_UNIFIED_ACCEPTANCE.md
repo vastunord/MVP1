@@ -6,7 +6,7 @@
 
 This checklist combines all 113 Studio checks with 66 compliance integration checks. The earlier 142 compliance checks are mapped into these controls in SOURCE_REQUIREMENTS_MAP.md, with obsolete account/billing/menu requirements adapted explicitly.
 
-See the [current partial implementation and local test record](../../docs/compliance/TOOL_AND_SURFACE_COVERAGE.md). No Production checks have been marked passed from local fixtures.
+See the [current partial implementation and local test record](../../docs/compliance/TOOL_AND_SURFACE_COVERAGE.md). The gated Production composer has separate deployment and route evidence. Private source intake, gallery revocation and 30-day expiry have isolated database fixture evidence. Live mailbox delivery, funded dispatch and scheduled physical expiry remain open. [Release handoff](../../docs/PROJECT_STATE.md)
 
 ## Recording evidence
 

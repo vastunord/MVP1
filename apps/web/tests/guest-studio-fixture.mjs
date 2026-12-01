@@ -4,7 +4,7 @@ import { guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserve
 import { confirmStudioCode, issueStudioCode } from "../src/server/studio-mailbox.ts";
 import { startJob,syncJob,reconcileStudioOutput } from "../src/server/studio-jobs.ts";
 import { parseRender } from "../src/server/mnml.ts";
-import {readSessionResult,reserveSessionResults,watermarkedResult} from "../src/server/session-results.ts";
+import {readCollectionGrant, viewerGrant,viewerSession,rotateCollection,readSessionResult,reserveSessionResults,watermarkedResult} from "../src/server/session-results.ts";
 import {authorizeConstructionReview,auditedConstructionCopy} from "../src/server/construction-copy.ts";
 
 // Called from the isolated PostgreSQL fixture with synthetic provider and object storage.
@@ -84,6 +84,21 @@ export async function checkGuestStudio(db,input,io){
   await assert.rejects(readSessionResult(db,grant.token,-1),/No eligible/);
   await assert.rejects(readSessionResult(db,grant.token+"x"),/No eligible/);
   await assert.rejects(db.$transaction(tx=>reserveSessionResults(tx,{...guestScope,workspaceId:b.actor.workspaceId},history[0].id,"test@example.invalid",false,secret,"en")),/No eligible/);
+  const viewer=viewerSession(grant.token,secret);
+  const grantId=viewerGrant(viewer,secret);
+  assert.equal((await readSessionResult(db,grant.token)).collection,grantId);
+  assert.equal(viewerGrant(viewer,secret,grantId),grantId);
+  assert.throws(()=>viewerGrant(viewer,secret,"another-open-gallery"),/No eligible/);
+  assert.throws(()=>viewerGrant(viewer,secret,null),/No eligible/);
+  assert.equal((await readCollectionGrant(db,grantId)).items.length,5);
+  assert.throws(()=>viewerGrant(viewer,"another-secret".repeat(4)),/No eligible/);
+  await assert.rejects(db.$transaction(tx=>rotateCollection(tx,guestScope,history[4].id,"wrong-mailbox")),/No eligible/);
+  await db.$transaction(tx=>rotateCollection(tx,guestScope,history[4].id,email));
+  await assert.rejects(readCollectionGrant(db,grantId,0),/No eligible/);
+  await assert.rejects(readSessionResult(db,grant.token),/No eligible/);
+  const refreshed=await db.$transaction(tx=>reserveSessionResults(tx,guestScope,history[4].id,"test@example.invalid",false,secret,"en"));
+  assert.notEqual(refreshed.token,grant.token);
+  assert.equal((await readSessionResult(db,refreshed.token)).items.length,5);
   const members={workspaceId:"wa",userId:"a",sessionHash:"member-session-scope"};
   const member=await db.$transaction(tx=>reserveSessionResults(tx,members,input.id,"a@example.invalid",false,secret,"en"));
   assert((await readSessionResult(db,member.token)).items.length>=2,"current member session includes its other completed job");
@@ -100,10 +115,11 @@ export async function checkGuestStudio(db,input,io){
   await db.supportRequest.update({where:{id:ticket.id},data:{resolvedAt:new Date()}});
   await assert.rejects(db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id)),/review unavailable/);
   await db.project.update({where:{id:a.projectId},data:{archivedAt:new Date()}});
-  await assert.rejects(readSessionResult(db,grant.token,0),/No eligible/);
+  await assert.rejects(readSessionResult(db,refreshed.token,0),/No eligible/);
   await db.project.update({where:{id:a.projectId},data:{archivedAt:null}});
-  await db.auditEvent.update({where:{id:grant.key},data:{occurredAt:new Date(Date.now()-86401000)}});
+  await db.auditEvent.update({where:{id:refreshed.key},data:{occurredAt:new Date(Date.now()-86401000)}});
   await assert.rejects(readSessionResult(db,grant.token),/No eligible/);
+  await assert.rejects(readSessionResult(db,refreshed.token),/No eligible/);
   console.log("Session gallery freeze, viewer isolation, signed and guest delivery, expiry and consent-audited construction retrieval passed.");
   await assert.rejects(create(b,make(b,7)),/limit reached/);
   const moved = await session(guestIdentity("ip","198.51.100.20",secret));

@@ -52,7 +52,8 @@ export async function auditedConstructionCopy(
     JOIN "Workspace" w ON w.id=p."workspaceId" AND w."personalOwnerId" IS NOT DISTINCT FROM a."ownerId"
     JOIN "AssetVersion" m ON m."assetId"=a.id AND m."workspaceId"=a."workspaceId" AND m.version=1 AND m."mimeType"='image/webp'
     JOIN "AssetVersion" v ON v."assetId"=a.id AND v."workspaceId"=a."workspaceId" AND v.version=2 AND v."privateObjectKey"=a."privateObjectKey"
-    WHERE e.id=${grantId(contactId, jobId)} AND e.action='studio.construction.review.authorized'
+    WHERE NOT EXISTS (SELECT FROM "AuditEvent" ready WHERE ready.id='studio-private-ready:'||a.id
+          AND ready."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days') AND e.id=${grantId(contactId, jobId)} AND e.action='studio.construction.review.authorized'
       AND e."actorId" IS NOT DISTINCT FROM a."ownerId" AND j.id=${jobId}
       AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
       AND m."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'-master.webp'

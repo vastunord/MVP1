@@ -12,9 +12,11 @@ import sharp from "sharp";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { parseRender, RenderError } from "../src/server/mnml.ts";
+import { resultExpiry, privateReadyId, expirePrivateResult } from "../src/server/private-result-expiry.ts";
 import { checkStudioExposure } from "../src/server/studio-daily-cost.ts";
 import { reserveTestRender } from "../src/server/test-render-budget.ts";
 import { existingRenderFunding, guestBudgetId, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
+import { checkStudioSources } from "./studio-source-fixture.mjs";
 import { checkStudioMailbox } from "./studio-mailbox-fixture.mjs";
 import { checkGuestStudio } from "./guest-studio-fixture.mjs";
 import { productionPool, productionStore } from "../src/server/production-target.ts";
@@ -795,6 +797,23 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     await memory.exec(await readFile(new URL("../prisma/migrations/20261130_support_and_privacy/migration.sql",import.meta.url),"utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261201_guest_studio/migration.sql",import.meta.url),"utf8"));
     await checkGuestStudio(db,input,io);
+    await checkStudioSources(db);
+    const expiry = await resultExpiry(db,done.outputAssetId);
+    assert(expiry && expiry.getTime()>Date.now()+29*86400000);
+    assert.equal(await expirePrivateResult(db,()=>assert.fail("premature deletion")),false);
+    await db.auditEvent.update({where:{id:privateReadyId(done.outputAssetId)},data:{occurredAt:new Date(Date.now()-31*86400000)}});
+    const expired = await createPrismaMediaRepository(db).findAsset(done.outputAssetId);
+    assert.equal(authorizeAsset(actor,expired),false);
+    await db.asset.update({where:{id:done.outputAssetId},data:{retentionUntil:new Date(Date.now()+60000)}});
+    assert.equal(await expirePrivateResult(db,()=>assert.fail("held bytes")),false);
+    await db.asset.update({where:{id:done.outputAssetId},data:{retentionUntil:null}});
+    await assert.rejects(expirePrivateResult(db,async () => {throw Error("storage unavailable");}),/storage unavailable/);
+    const keys=[];
+    assert.equal(await expirePrivateResult(db,async key=>keys.push(key)),true);
+    assert.deepEqual(keys,[writes[0],writes[1]]);
+    assert.equal(await expirePrivateResult(db,()=>assert.fail("replayed deletion")),false);
+    assert.equal((await db.asset.findUniqueOrThrow({where:{id:done.outputAssetId}})).state,"DELETED");
+
   } finally {
     await db?.$disconnect();
     await socket.stop();

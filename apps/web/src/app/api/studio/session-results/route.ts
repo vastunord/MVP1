@@ -1,15 +1,16 @@
 import { verifiedExportBytes } from "@/server/export-bytes";
 import { get } from "@vercel/blob";
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { createDatabase } from "@/server/db";
 import {
-  guestCookie,
+  guestIdentity, studioMailbox, guestCookie,
   guestSession,
   tokenHash,
   validDeliveryEmail,
   validGuestToken,
 } from "@/server/guest-studio";
+import { mailboxCookie } from "@/server/studio-mailbox";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
 import { notificationInbox } from "@/server/mail-identity";
 import { RenderError } from "@/server/mnml";
@@ -20,7 +21,7 @@ import {
 import { apiError, requestBody, requestContext } from "@/server/request-auth";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
 import {
-  readSessionResult,
+  viewerCookie, viewerSession, viewerGrant, readCollectionGrant, rotateCollection, readSessionResult,
   reserveSessionResults,
 } from "@/server/session-results";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -47,16 +48,25 @@ export async function POST(request: NextRequest) {
   let db: PrismaClient | undefined;
   try {
     const input = await requestBody(request);
+    const secret = process.env.BETTER_AUTH_SECRET || "";
+    if (input.action === "exchange") {
+      db=createDatabase();
+      const result = await readSessionResult(db,input.token);
+      const res=NextResponse.json({items:result.items,collection:result.collection},{headers});
+      res.cookies.set(viewerCookie,viewerSession(input.token,secret),{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:86400});
+      return res;
+    }
     if (input.action === "list" || input.action === "download") {
       db = createDatabase();
       if (input.action === "download" && typeof input.index !== "number")
         return reply({ error: "Invalid selection" }, 400);
-      const result = await readSessionResult(
-        db,
-        input.token,
-        input.action === "download" ? input.index : undefined,
-      );
-      if ("items" in result) return reply({ items: result.items });
+      const index = input.action==="download" ? input.index : undefined;
+      const grant = input.token === undefined ? viewerGrant(request.cookies.get(viewerCookie)?.value,secret,
+        input.action === "download" ? input.collection ?? null : undefined) : null;
+      const result = grant
+        ? await readCollectionGrant(db,grant,index)
+        : await readSessionResult(db,input.token,index);
+      if ("items" in result) return reply({ items: result.items, collection:result.collection });
       const blob = await get(result.key, {
         access: "private",
         useCache: false,
@@ -79,13 +89,12 @@ export async function POST(request: NextRequest) {
       });
     }
     if (
-      input.action !== "send" ||
-      input.consent !== true ||
+      !["send","rotate"].includes(String(input.action)) ||
+      (input.action === "send" && input.consent !== true) ||
       typeof input.id !== "string" ||
       !/^[\w-]{1,100}$/.test(input.id)
     )
       return reply({ error: "Invalid selection" }, 400);
-    const secret = process.env.BETTER_AUTH_SECRET;
     if (!secret || secret.length < 32)
       return reply({ error: "Unavailable" }, 503);
     let scope: {
@@ -130,6 +139,14 @@ export async function POST(request: NextRequest) {
         sessionHash: ctx.sessionScope,
       };
       email = user.email;
+    }
+    const emailHash = guestIdentity("email",email,secret);
+    if (!scope.userId && await studioMailbox(db,request.cookies.get(mailboxCookie)?.value)!==emailHash)
+      return reply({error:"Verified mailbox required"},403);
+    if (input.action==="rotate") {
+      const jobId=input.id;
+      await db.$transaction(tx=>rotateCollection(tx,scope,jobId,emailHash));
+      return reply({revoked:true});
     }
     const copy = input.supportCopy === true,
       cc = copy ? notificationInbox(process.env) : null;

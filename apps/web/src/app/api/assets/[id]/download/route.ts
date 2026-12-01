@@ -1,3 +1,4 @@
+import { resultExpiry } from "@/server/private-result-expiry";
 import { requestContext, apiError } from "@/server/request-auth";
 import { createPrivateMedia } from "@/server/media";
 import { createPrismaMediaRepository } from "@/server/prisma-media-repository";
@@ -27,7 +28,7 @@ export async function GET(request: Request, context: Context) {
           byteSize:true, sha256:true, privateObjectKey:true, createdAt:true, project:{select:{name:true}}},
       });
       return await privateAttachment(actor, asset && {...asset, objectKey:asset.privateObjectKey,
-        projectName:asset.project?.name ?? null, byteSize:Number(asset.byteSize)}, async key => {
+        privateExpiresAt:await resultExpiry(ctx.db,id), projectName:asset.project?.name ?? null, byteSize:Number(asset.byteSize)}, async key => {
         const object = await get(key, {access:"private", useCache:false, abortSignal:request.signal});
         return object?.statusCode === 200 ? object : null;
       });

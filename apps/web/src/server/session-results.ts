@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { guestIdentity, reserveDelivery, tokenHash } from "./guest-studio.ts";
 import { RenderError } from "./mnml.ts";
@@ -22,17 +22,20 @@ async function watermarkedResults(
   ids: string[],
 ) {
   return db.$queryRaw<
-    { jobId: string; tool: string; key: string; sha256: string | null; byteSize: bigint; index: number }[]
+    { jobId: string; tool: string; key: string; sha256: string | null; byteSize: bigint; width:number|null; height:number|null; createdAt:Date; expiresAt:Date|null; index: number }[]
   >`
-    SELECT j.id AS "jobId",j."toolId" AS tool,a."privateObjectKey" AS key,a.sha256,a."byteSize",(requested.ordinal-1)::int AS index
+    SELECT j.id AS "jobId",j."toolId" AS tool,a."privateObjectKey" AS key,a.sha256,a."byteSize",a.width,a.height,a."createdAt",
+      ready."occurredAt"+interval '30 days' AS "expiresAt",(requested.ordinal-1)::int AS index
     FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) WITH ORDINALITY AS requested(id,ordinal)
     JOIN "RenderJob" j ON j.id=requested.id
     JOIN "Asset" a ON a.id=j."outputAssetId" AND a."workspaceId"=j."workspaceId" AND a."projectId"=j."projectId"
+    LEFT JOIN "AuditEvent" ready ON ready.id='studio-private-ready:'||a.id
     JOIN "AssetVersion" v ON v."workspaceId"=a."workspaceId" AND v."assetId"=a.id AND v.version=2
       AND v."privateObjectKey"=a."privateObjectKey" AND v."byteSize"=a."byteSize"
     JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."archivedAt" IS NULL AND p."deletedAt" IS NULL
     JOIN "Workspace" w ON w.id=p."workspaceId" AND w."personalOwnerId" IS NOT DISTINCT FROM a."ownerId"
-    WHERE j."workspaceId"=${scope.workspaceId} AND j.state='SUCCEEDED'
+    WHERE j."workspaceId"=${scope.workspaceId} AND j.state='SUCCEEDED' AND (ready.id IS NULL OR
+        ready."occurredAt" > (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days')
       AND a."ownerId" IS NOT DISTINCT FROM ${scope.userId}::text AND a.state='VALIDATED' AND a."mimeType"='image/webp'
       AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
       AND (a."ownerId" IS NULL OR EXISTS(SELECT FROM "User" u WHERE u.id=a."ownerId" AND u."deletionRequestedAt" IS NULL))
@@ -44,6 +47,35 @@ export async function watermarkedResult(
   jobId: string,
 ) {
   return (await watermarkedResults(db, scope, [jobId]))[0];
+}
+
+const rotationAction = "studio.collection.rotated";
+async function collectionVersion(db: Pick<PrismaClient,"auditEvent">, workspaceId:string,jobId:string) {
+  return db.auditEvent.count({where:{workspaceId,targetId:jobId,action:rotationAction}});
+}
+
+export async function rotateCollection(tx: Prisma.TransactionClient,scope:Scope,jobId:string,verifiedEmailHash:string) {
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-links:"+jobId},0))`;
+  if (!(await watermarkedResult(tx,scope,jobId))) throw missing();
+  if (!scope.userId && !await tx.guestStudioAttempt.count({where:{jobId,sessionHash:scope.sessionHash,emailHash:verifiedEmailHash}})) throw missing();
+  await tx.auditEvent.create({data:{workspaceId:scope.workspaceId,actorId:scope.userId,action:rotationAction,
+    targetType:"renderJob",targetId:jobId}});
+}
+
+export const viewerCookie = "__Host-vn-gallery-view";
+export function viewerSession(token:unknown,secret:string) {
+  if (!isSessionReceipt(token) || secret.length<32) throw missing();
+  const grant = tokenHash(token);
+  return grant + "." + createHmac("sha256",secret).update("studio.viewer:"+grant).digest("hex");
+}
+export function viewerGrant(cookie:unknown,secret:string,expectedCollection?:unknown) {
+  if (typeof cookie!=="string" || !/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(cookie) || secret.length<32) throw missing();
+  const [grant,mac]=cookie.split(".");
+  const expected=createHmac("sha256",secret).update("studio.viewer:"+grant).digest();
+  if (!timingSafeEqual(expected,Buffer.from(mac,"hex"))) throw missing();
+  const collection = "session-mail-"+grant;
+  if (expectedCollection !== undefined && collection !== expectedCollection) throw missing();
+  return collection;
 }
 
 // Snapshot the finishes explicitly associated with this browser session. A re-opened
@@ -68,10 +100,12 @@ export async function reserveSessionResults(
       secret,
       copy,
     );
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-links:"+jobId},0))`;
+  const version = await collectionVersion(tx,scope.workspaceId,jobId);
   const token =
     "s_" +
     createHmac("sha256", secret)
-      .update(JSON.stringify([action, scope.sessionHash, jobId, emailHash]))
+      .update(JSON.stringify([action, scope.sessionHash, jobId, emailHash,...(version ? [version] : [])]))
       .digest("base64url");
   const key = "session-mail-" + tokenHash(token);
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
@@ -119,7 +153,7 @@ export async function reserveSessionResults(
       actorId: scope.userId,
       targetType: "renderJob",
       targetId: jobId,
-      metadata: { ids, copy, language },
+      metadata: { ids, copy, language,version },
     },
   });
   return { token, key, language, sent: false };
@@ -131,14 +165,19 @@ export async function readSessionResult(
   index?: unknown,
 ) {
   if (!isSessionReceipt(token)) throw missing();
+  return readCollectionGrant(db,"session-mail-"+tokenHash(token),index);
+}
+
+export async function readCollectionGrant(db:Pick<PrismaClient,"auditEvent"|"$queryRaw">,grantId:string,index?:unknown) {
   const grant = await db.auditEvent.findFirst({
     where: {
-      id: "session-mail-" + tokenHash(token),
+      id: grantId,
       action,
       occurredAt: { gt: new Date(Date.now() - 86400000) },
     },
   });
   if (!grant) throw missing();
+  if (await collectionVersion(db,grant.workspaceId,grant.targetId) !== ((grant.metadata as {version?:number}).version ?? 0)) throw missing();
   const ids = (grant.metadata as { ids: string[] }).ids;
   const scope = { workspaceId: grant.workspaceId, userId: grant.actorId };
   if (index !== undefined) {
@@ -154,7 +193,7 @@ export async function readSessionResult(
     return { key: item.key, sha256:item.sha256, byteSize:Number(item.byteSize) };
   }
   const items = (await watermarkedResults(db, scope, ids)).map(
-    ({ index, tool }) => ({ index, tool }),
+    ({index,tool,width,height,createdAt,expiresAt}) => ({index,tool,width,height,createdAt,expiresAt}),
   );
-  return { items };
+  return { items, collection: grantId };
 }

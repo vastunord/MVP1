@@ -24,12 +24,16 @@ function Preview({ file }: { file: File }) {
   return <img ref={image} alt="" />;
 }
 
-export function FreeStudio({ locale, improveEnabled, sitekey }: { locale: Locale; improveEnabled: boolean; sitekey?: string }) {
+export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string }) {
   const en = locale === "en";
   const [files, setFiles] = useState<Attachment[]>([]);
   const canPaste = useSyncExternalStore(subscribeClipboard,clipboardAvailable,() => false);
   const [text, setText] = useState("");
   const [notice, setNotice] = useState("");
+  const [saved,setSaved] = useState<Record<string,string>>({});
+  const [declaration,setDeclaration] = useState("");
+  const owned = files.filter(item=>item.basis==="owned" && !saved[item.id]);
+  const selection = owned.map(item=>item.id).join(",");
   const [reading, setReading] = useState(false);
   const replacement = useRef<string | null>(null);
   const busy = useRef(false);
@@ -59,6 +63,36 @@ export function FreeStudio({ locale, improveEnabled, sitekey }: { locale: Locale
       busy.current = false;
       setReading(false);
     }
+  }
+  async function saveSelected() {
+    if (!selection || declaration!==selection || busy.current) return;
+    busy.current=true;
+    setReading(true);
+    try {
+      const manifest=await Promise.all(owned.map(async item=>{
+        const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",await item.file.arrayBuffer()));
+        return {basis:"owned",digest:Array.from(hash,b=>b.toString(16).padStart(2,"0")).join(""),size:item.file.size,type:item.file.type};
+      }));
+      const prepared=await fetch("/api/studio/sources",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({files:manifest,declaration:"private-intake-v1"})});
+      if (prepared.status===401) {
+        setNotice(en?"Verify your email before saving private images.":"Bekreft e-posten din før du lagrer private bilder.");
+        return;
+      }
+      if (!prepared.ok) throw Error();
+      const {ids}=await prepared.json();
+      for (const [index,item] of owned.entries()) {
+        const result=await fetch("/api/studio/sources?id="+encodeURIComponent(ids[index]),{
+          method:"POST",headers:{"Content-Type":item.file.type},body:item.file});
+        if (!result.ok) throw Error();
+        const received=await result.json();
+        if (received.id!==ids[index]) throw Error();
+        setSaved(list=>({...list,[item.id]:received.id}));
+      }
+      setNotice(en?"Your selected images were saved privately for up to 24 hours.":"De valgte bildene er lagret privat i inntil 24 timer.");
+    } catch {
+      setNotice(en?"Upload did not finish. Your draft is still here.":"Opplastingen ble ikke fullført. Utkastet ditt er bevart.");
+    } finally {busy.current=false;setReading(false);}
   }
   async function pasteImages() {
     try {
@@ -100,7 +134,7 @@ export function FreeStudio({ locale, improveEnabled, sitekey }: { locale: Locale
       <p role="status">{notice}</p>
       {files.length > 0 && <ul className="free-studio-files">{files.map(({id, file, basis,holder,restrictions}, i) => <li key={id}>
         <Preview file={file}/><strong>{file.name || (en ? "Screenshot " : "Skjermbilde ") + (i+1)}</strong>
-        <label>{en ? "Image rights" : "Bilderettigheter"}<select value={basis} onChange={event => {
+        <label>{en ? "Image rights" : "Bilderettigheter"}<select disabled={reading || Boolean(saved[id])} value={basis} onChange={event => {
           const next = event.target.value;
           setFiles(list => list.map(item => item.id === id ? {...item, basis:next, holder:"", restrictions:""} : item));
         }}>
@@ -109,7 +143,7 @@ export function FreeStudio({ locale, improveEnabled, sitekey }: { locale: Locale
           <option value="licensed">{en ? "I have permission or a licence" : "Jeg har tillatelse eller lisens"}</option>
           <option value="unknown">{en ? "I am not sure" : "Jeg er usikker"}</option>
         </select></label>
-        <small>{en ? "Local preview · Private design exploration" : "Lokal forhåndsvisning · Privat designutforsking"}</small>
+        <small>{saved[id] ? (en ? "Saved privately" : "Lagret privat") : en ? "Local preview · Private design exploration" : "Lokal forhåndsvisning · Privat designutforsking"}</small>
         {basis === "licensed" && <>
           <label>{en ? "Permission or licence from" : "Tillatelse eller lisens fra"}<input maxLength={160} value={holder}
             onChange={e => setFiles(list => list.map(item => item.id===id ? {...item,holder:e.target.value} : item))}/></label>
@@ -129,6 +163,16 @@ export function FreeStudio({ locale, improveEnabled, sitekey }: { locale: Locale
         help={en ? "Describe the changes you have in mind." : "Beskriv endringene du ser for deg."}/>
       <StudioDictation en={en} append={words => setText(current => [current, words].filter(Boolean).join(" ").slice(0, 4000))}/>
       {sitekey && <StudioMailbox en={en} sitekey={sitekey}/>}
+      {sitekey && intakeEnabled && owned.length>0 && <fieldset disabled={reading}>
+        <legend>{en?"Private design exploration":"Privat designutforsking"}</legend>
+        <label><input type="checkbox" checked={declaration===selection} onChange={e=>setDeclaration(e.target.checked?selection:"")}/>
+          {en ? "I created the selected images and authorize Vastu Nord to store and validate them privately for 24 hours." :
+            "Jeg har laget de valgte bildene og gir Vastu Nord tillatelse til å lagre og validere dem privat i 24 timer."}</label>
+        <button type="button" disabled={declaration!==selection}
+          onClick={saveSelected}>{en ? "Save my selected images privately" : "Lagre mine valgte bilder privat"} ({owned.length})</button>
+        {files.some(item=>item.basis!=="owned") && <p>{en ? "Only images marked “I created it” are included. Other images stay in this tab." :
+          "Bare bilder merket «Jeg har laget filen selv» er med. Andre bilder blir i denne fanen."}</p>}
+      </fieldset>}
       <footer><span>{en ? "Model" : "Modell"} · Prajñā Lite v1.0</span>
         <button disabled>{en ? "Generate" : "Generer"} {files.length} {en ? (files.length === 1 ? "image" : "images") : (files.length === 1 ? "bilde" : "bilder")}</button>
       </footer>

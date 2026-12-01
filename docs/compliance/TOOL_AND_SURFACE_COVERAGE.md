@@ -1,5 +1,15 @@
 # Unified release implementation record · 1 December 2026
 
+Production at `c60836f` served the Studio composer and redirected the legacy editor. Anonymous private API requests were rejected. Mailbox readiness reported missing Turnstile configuration and a disabled Studio email flag. [Deployment](https://github.com/vastunord/MVP1/actions/runs/46753282671)
+
+The subsequent private intake and gallery candidate covers the following paths in isolated PostgreSQL fixtures:
+
+- Private source staging checks the verified mailbox, declared file digest, actual received bytes, selected scope and normalized revision. Fresh requests admit one to five owned images. Licensed or uncertain sources stay in the browser. Unused staging is eligible for cleanup after 24 hours.
+- Gallery exchange sets an HttpOnly viewer cookie. Each download rechecks its collection, version, scope and item. Rotation invalidates the issued grant and derived viewer access. Download and preview use the marked delivery file.
+- For new marked results, an immutable private-ready timestamp governs 30-day access. Physical deletion honors a hold and retries storage failures. The scheduled handler targets the pinned Production database and store. Automatic execution and the real mailbox-to-viewer journey require separate live evidence.
+
+### Earlier evidence by acceptance scope
+
 | Acceptance scope | Current evidence | Remaining work |
 |---|---|---|
 | UX-01, UX-02, UP-01, UP-02, CMP-23 | The built /app composer accepts local selection, drop and paste. Each image has its own source choice. Browser checks selected and removed files, rejected six without replacing the first, retained the text and made zero creative API calls. | Server declarations bound to received bytes, persistent upload and mixed-eligibility admission. |

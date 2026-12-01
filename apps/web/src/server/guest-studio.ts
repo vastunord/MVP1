@@ -61,8 +61,9 @@ export async function reserveGuestAttempt(tx: Prisma.TransactionClient, guest:Gu
     WHERE "sessionHash"=${guest.sessionHash} AND "emailHash" IS DISTINCT FROM ${emailHash}) AS found`;
   if (other.found) throw new RenderError(403,"A separate verified workspace is required");
   if (!(await guestDailyAllowance(tx,emailHash)).remaining) throw new RenderError(429,"Daily Studio limit reached");
-  await tx.$executeRaw`INSERT INTO "GuestStudioAttempt" ("jobId","sessionHash","ipHash","emailHash")
-    VALUES(${id},${guest.sessionHash},${guest.ipHash},${emailHash})`;
+  await tx.$executeRaw`INSERT INTO "GuestStudioAttempt" ("jobId","sessionHash","ipHash")
+    VALUES(${id},${guest.sessionHash},${guest.ipHash})`;
+  await tx.$executeRaw`UPDATE "GuestStudioAttempt" SET "emailHash"=${emailHash} WHERE "jobId"=${id}`;
 }
 
 export async function confirmGuestDispatch(tx: Prisma.TransactionClient, guest:GuestScope, id:string) {

@@ -55,7 +55,8 @@ export function GuestSource({en,ready,selection,allowReferences,select,preview}:
 
 export function SessionDelivery({id,en,guest}:{id:string;en:boolean;guest:boolean}) {
   const [state,setState]=useState<"idle"|"sending"|"sent"|"failed">("idle");
-  return <form className="guest-delivery" onSubmit={async e=>{
+  const form = useRef<HTMLFormElement>(null);
+  return <form ref={form} className="guest-delivery" onSubmit={async e=>{
     e.preventDefault();
     if(state==="sending" || state==="sent")return;
     const body=new FormData(e.currentTarget);setState("sending");
@@ -69,6 +70,16 @@ export function SessionDelivery({id,en,guest}:{id:string;en:boolean;guest:boolea
     <label><input name="supportCopy" type="checkbox" disabled={state==="sending"||state==="sent"}/>
       {en?"Also send a copy to Vastu Nord support. They will see my email address and can download the linked images for 24 hours.":"Send også en kopi til Vastu Nord kundestøtte. De kan se e-postadressen min og laste ned de tilknyttede bildene i 24 timer."}</label>
     <button type="submit" disabled={state==="sending"||state==="sent"}>{en?"Send my link":"Send lenken min"}</button>
+    {state==="sent" && <button type="button" onClick={async () => {
+      const email=form.current?.querySelector<HTMLInputElement>('input[name="email"]')?.value;
+      setState("sending");
+      try {
+        const r=await fetch("/api/studio/session-results",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"rotate",id,guest,email})});
+        if (!r.ok) throw Error();
+        setState("idle");
+      } catch { setState("failed"); }
+    }}>{en ? "Revoke shared links for this collection" : "Trekk tilbake delte lenker til denne samlingen"}</button>}
     <small>{en?"Anyone with this link can download the completed watermarked images from this session for 24 hours. For a result reopened from an earlier session, the link includes only that image.":"Alle med lenken kan laste ned de ferdige, vannmerkede bildene fra denne økten i 24 timer. Åpner du et resultat fra en tidligere økt, gjelder lenken bare det bildet."}</small>
     <span role="status">{state==="sent"?(en?"Link sent. Check your inbox.":"Lenken er sendt. Sjekk innboksen."):state==="failed"?(en?"Could not send the link. You can still download here.":"Kunne ikke sende lenken. Du kan fortsatt laste ned her."):""}</span>
   </form>;

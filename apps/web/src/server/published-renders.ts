@@ -14,6 +14,7 @@ async function approved(db:Reader, id:string|null) {
     JOIN "User" u ON u.id=a."ownerId" AND u."deletionRequestedAt" IS NULL
     JOIN "Project" p ON p.id=a."projectId" AND p."workspaceId"=a."workspaceId"
     WHERE (${id}::text IS NULL OR g.id=${id}) AND g.state='PUBLISHED' AND g."publishedAt"<=now()
+      AND NOT EXISTS (SELECT FROM "AuditEvent" ready WHERE ready.id='studio-private-ready:'||a.id)
       AND a.state='VALIDATED' AND a.origin='USER' AND p."archivedAt" IS NULL AND p."deletedAt" IS NULL
       AND a.id ~ '^[A-Za-z0-9_-]{1,128}$' AND a."workspaceId" ~ '^[A-Za-z0-9_-]{1,128}$'
       AND v."mimeType" IN ('image/webp','image/jpeg','image/png') AND a."mimeType"=v."mimeType"

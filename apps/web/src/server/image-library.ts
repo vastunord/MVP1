@@ -94,6 +94,8 @@ export async function ownedImages(
         FROM "Asset" a JOIN owned p ON p.id=a."projectId" AND p."workspaceId"=a."workspaceId"
         LEFT JOIN results j ON j."outputAssetId"=a.id AND j."projectId"=p.id
         WHERE a."ownerId"=${userId} AND a.origin='USER' AND a.state='VALIDATED'
+ AND NOT EXISTS (SELECT FROM "AuditEvent" ready WHERE ready.id='studio-private-ready:'||a.id
+          AND ready."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days')
           AND a."mimeType" IN ('image/jpeg','image/png','image/webp')
           AND (${f.asset}::text IS NULL OR a.id=${f.asset})
           AND (NOT ${f.favorite} OR a."isFavorite")

@@ -3,6 +3,7 @@
   "git": { "deploymentEnabled": { "feat/v7-brand-photo-entry": false } },
   "crons": [
     { "path": "/api/internal/billing-renewals", "schedule": "0 6 * * *" },
+    { "path": "/api/internal/result-expiry", "schedule": "*/15 * * * *" },
     { "path": "/api/internal/render-reconcile", "schedule": "0 5 * * *" }
   ]
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { resultExpiry } from "./private-result-expiry.ts";
 import { withdrawDeletedAsset } from "./asset-consent.ts";
 import { profileDraftId } from "./profile-media.ts";
 import { renderMasterKey } from "../lib/render-output-policy.ts";
@@ -39,6 +40,7 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
         byteSize: Number(asset.byteSize),
         uploadExpiresAt: asset.uploadIntent?.expiresAt,
         retentionUntil: asset.retentionUntil,
+        privateExpiresAt: asset.versions.length ? await resultExpiry(db,id) : null,
         renderMasterKey: asset.versions[0]?.privateObjectKey === renderMasterKey(asset.workspaceId, id)
           ? asset.versions[0].privateObjectKey : undefined,
       };

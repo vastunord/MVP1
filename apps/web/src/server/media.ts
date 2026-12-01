@@ -18,6 +18,7 @@ export type AssetRecord = {
   byteSize: number;
   uploadExpiresAt?: Date | null;
   retentionUntil?: Date | null;
+  privateExpiresAt?: Date | null;
   renderMasterKey?: string;
 };
 type ImageMetadata = {
@@ -65,6 +66,7 @@ export type PrivateMediaDriver = {
   put(objectKey: string, bytes: Uint8Array, contentType: string): Promise<void>;
 };
 export function authorizeAsset(actor: Actor, asset: AssetRecord) {
+  if (asset.privateExpiresAt && asset.privateExpiresAt.getTime() <= Date.now()) return false;
   if (asset.workspaceId !== actor.workspaceId || asset.state !== "VALIDATED")
     return false;
   return asset.origin === "USER" && asset.ownerId === actor.userId;
@@ -209,7 +211,7 @@ export function createPrivateMedia(
         throw new MediaAccessError();
       return driver.signGet(
         asset.objectKey,
-        new Date(now().getTime() + 60_000),
+        new Date(Math.min(now().getTime() + 60_000, asset.privateExpiresAt?.getTime() ?? Infinity)),
       );
     },
     async deleteOwned(actor: Actor, id: string) {

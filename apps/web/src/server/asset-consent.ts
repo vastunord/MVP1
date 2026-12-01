@@ -6,6 +6,7 @@ import {
   type PublicationChannel,
   type SharingVersion,
 } from "../lib/publication-consent.ts";
+import { resultExpiry } from "./private-result-expiry.ts";
 import { ProjectError } from "./projects.ts";
 
 type Access = Pick<Prisma.TransactionClient, "asset">;
@@ -121,6 +122,8 @@ export async function changeAssetSharing(
     >`SELECT a."id" FROM "Asset" a INNER JOIN "Membership" m ON m."workspaceId" = a."workspaceId" AND m."userId" = ${userId} WHERE a."id" = ${assetId} AND a."ownerId" = ${userId} AND a."origin" = 'USER' FOR UPDATE OF a`;
     if (!locked.length) throw unavailable();
     const asset = await owned(tx, userId, assetId);
+    if (change.grant && await resultExpiry(tx,asset.id))
+      throw new ProjectError(409,"Private Studio results require a separately reviewed publication export");
     const visibleVersions = versions(asset);
     const version = visibleVersions.find((v) => v.id === change.versionId);
     if (

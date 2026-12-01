@@ -1,16 +1,14 @@
+import { resultExpiry } from "@/server/private-result-expiry";
 import { verifiedExportBytes } from "@/server/export-bytes";
 import { get } from "@vercel/blob";
 import { type NextRequest, NextResponse } from "next/server";
 import { createDatabase } from "@/server/db";
-import { intakeQuota, IntakeLimited } from "@/server/intake";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { requestBody } from "@/server/request-auth";
 import { jobIdPattern, mnmlConfig, RenderError } from "@/server/mnml";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
 import { syncJob } from "@/server/studio-jobs";
-import { guestCookie, guestIdentity, guestSession, guestToken, reserveDelivery, tokenHash, validGuestToken } from "@/server/guest-studio";
-import { sendTransactionalEmail } from "@/server/resend-delivery";
-import { notificationInbox } from "@/server/mail-identity";
+import { guestCookie, guestIdentity, guestSession, guestToken, tokenHash, validGuestToken } from "@/server/guest-studio";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +37,8 @@ async function handle(request:NextRequest,write:boolean) {
         AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
         JOIN "AssetVersion" v ON v."assetId"=a.id AND v."workspaceId"=a."workspaceId" AND v.version=2 AND v."privateObjectKey"=a."privateObjectKey"
         JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."deletedAt" IS NULL AND p."archivedAt" IS NULL
-        WHERE g."receiptHash"=${tokenHash(token)} AND g."receiptExpiresAt">now()`;
+        WHERE NOT EXISTS (SELECT FROM "AuditEvent" ready WHERE ready.id='studio-private-ready:'||a.id
+          AND ready."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days') AND g."receiptHash"=${tokenHash(token)} AND g."receiptExpiresAt">now()`;
       if (!asset) return json({error:"Expired or unavailable"},404);
       return await image(asset.privateObjectKey,"image/webp",true,asset.sha256,Number(asset.byteSize));
     }
@@ -49,7 +48,7 @@ async function handle(request:NextRequest,write:boolean) {
       if (!scope) return json({error:"Unavailable"},404);
       const id=request.nextUrl.searchParams.get("id") || "";
       const asset=await db.asset.findFirst({where:{id,...scope,ownerId:null,state:"VALIDATED",origin:"USER"}});
-      if (!asset) return json({error:"Unavailable"},404);
+      if (!asset || ((await resultExpiry(db,id))?.getTime() ?? Infinity) <= Date.now()) return json({error:"Unavailable"},404);
       return await image(asset.privateObjectKey,asset.mimeType,request.nextUrl.searchParams.get("attachment")==="1",asset.sha256,Number(asset.byteSize));
     }
     if (!write && op==="session") return json({projectId:scope?.projectId});
@@ -66,27 +65,7 @@ async function handle(request:NextRequest,write:boolean) {
     if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/json") return json({error:"Invalid request type"},415);
     const data=await requestBody(request);
     const actor={workspaceId:scope.workspaceId,userId:"",guest:{sessionHash,ipHash}};
-    if (op==="deliver") {
-      if(typeof data.id!=="string" || !jobIdPattern.test(data.id) || typeof data.email!=="string" || data.consent!==true) return json({error:"Invalid delivery request"},400);
-      const email=data.email.trim().toLowerCase(), emailHash=guestIdentity("email",email,secret);
-      const supportCopy=data.supportCopy===true;
-      const cc=supportCopy ? notificationInbox(process.env) : null;
-      if (supportCopy && !cc) return json({error:"Support copy unavailable"},503);
-      const jobId=data.id;
-      const reservation=await db.$transaction(async tx=>{
-        await intakeQuota(tx,request,"guest-delivery");
-        return reserveDelivery(tx,sessionHash,jobId,emailHash,secret,supportCopy);
-      });
-      if(!reservation.delivered) {
-        const link="https://vastunord-web.vercel.app/guest-result#"+reservation.token;
-        const en=data.language==="en";
-        await sendTransactionalEmail(email,en?"Your private Studio image":"Ditt private Studio-bilde",
-          (en?"Open your private result within 24 hours. Keep this link private.":"Åpne det private resultatet innen 24 timer. Hold lenken privat.")+"\n\n"+link,
-          "guest-result-"+jobId,cc || undefined);
-        await db.$executeRaw`UPDATE "GuestStudioAttempt" SET "deliveredAt"=coalesce("deliveredAt",now()) WHERE "jobId"=${jobId} AND "sessionHash"=${sessionHash}`;
-      }
-      return json({sent:true});
-    }
+    if (op==="deliver") return json({error:"Use the verified Studio collection delivery"},410);
     const provider=mnmlConfig();
     if(!provider) return json({error:"Rendering unavailable"},503);
     if (data.action==="status") {
@@ -96,7 +75,6 @@ async function handle(request:NextRequest,write:boolean) {
     return json({error:"New rendering unavailable"},503);
   } catch(error) {
     if(error instanceof RenderError)return json({error:error.message},error.status);
-    if(error instanceof IntakeLimited)return json({error:"Please try again later"},429);
     return json({error:"Guest Studio unavailable"},503);
   } finally {await db?.$disconnect();}
 }
