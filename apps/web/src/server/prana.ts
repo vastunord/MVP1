@@ -174,6 +174,7 @@ export async function askPrana(
     azure: {key: string; deployment: string; endpoint: string};
     notes?: string;
     mode?: "improve";
+    enquiry?: boolean;
     history?: PranaTurn[];
     signal?: AbortSignal;
   },
@@ -189,21 +190,45 @@ export async function askPrana(
     (input.language === "en"
       ? "Reply in English."
       : "Reply in Norwegian Bokmål.") +
-    (input.mode === "improve"
+    (input.mode === "improve" && input.enquiry
+      ? " Rewrite the visitor's Vastu Nord service enquiry as a concise first-person message. Preserve their topic, facts, uncertainty and intended recipient. Studio support, partnerships, feedback, watermark enquiries and home renovation services are on topic. Do not generate a render prompt, contact details or claims about the service. Refuse abusive or unrelated requests."
+      : input.mode === "improve"
       ? " For home design briefs only, rewrite the visitor's text as a concise render prompt. Preserve requested room, constraints, materials, furniture and style. Do not invent dimensions, identify people or append a follow-up question. Refuse unrelated or abusive content using its classification."
       : "\nPublished Vastu Nord notes:\n" + (input.notes || ""));
-  const response = await send(input.azure.endpoint, {
+  return azureSentences(input.azure,input.language,[
+    {role:"system",content:instructions+" Return a JSON object with kind and sentences."},
+    ...history.map(turn=>({role:turn.role,content:turn.content})),
+    {role:"user",content:input.question},
+  ],input.signal,send);
+}
+
+// Only the authenticated operator route calls this purpose. Send fixed
+// metric names and aggregate numbers; no chat text, identities or asset URLs.
+export async function summarizeOperations(azure:NonNullable<ReturnType<typeof azureSettings>>, language:PranaLanguage,
+  metrics:Record<string,number>, signal?:AbortSignal, send:typeof fetch=fetch) {
+  const permitted = ["newEnquiries","notificationUnconfirmed","failedRenders","openPermissions","pendingPayments",
+    "failedPayments","uncertainAttempts","unresolvedRetail","confirmed","pending","withdrawn","voluntarilyShared30d","renderJobs30d","newAccounts30d"];
+  const selected = Object.fromEntries(Object.entries(metrics).filter(([key,n])=>permitted.includes(key) && Number.isSafeInteger(n) && n>=0));
+  if (!Object.keys(selected).length) throw Error("No summary counts");
+  const result = await azureSentences(azure,language,[
+    {role:"system",content:"Summarize the supplied Vastu Nord operations counts in at most three short sentences. Highlight work needing attention. Only use supplied facts. Avoid claims about revenue, growth or individual users. Keys ending 30d cover thirty days; others are current totals. Reply in "+(language==="en"?"English":"Norwegian Bokmål")+'. Return JSON {"kind":"home","sentences":["..."]}.'},
+    {role:"user",content:JSON.stringify(selected)},
+  ],signal,send);
+  if(result.kind!=="home") throw Error("Summary unavailable");
+  return result.answer;
+}
+
+async function azureSentences(azure:NonNullable<ReturnType<typeof azureSettings>>,language:PranaLanguage,
+  messages:{role:string;content:string}[], signal:AbortSignal | undefined, send:typeof fetch):Promise<Consultation> {
+  const response = await send(azure.endpoint, {
     method: "POST", cache: "no-store", redirect: "error",
-    signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
-    headers: {"api-key": input.azure.key, "Content-Type": "application/json"},
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
+    headers: {"api-key": azure.key, "Content-Type": "application/json"},
     body: JSON.stringify({
-      model: input.azure.deployment,
+      model: azure.deployment,
       max_completion_tokens: 900,
-      messages: [
-        {role: "system", content: instructions + " Return a JSON object with kind and sentences."},
-        ...history.map(turn => ({role: turn.role, content: turn.content})),
-        {role: "user", content: input.question},
-      ],
+      ...(azure.deployment === "gpt-5-mini" ? {reasoning_effort:"low"} : {}),
+      messages,
       response_format: {type: "json_object"},
     }),
   });
@@ -212,11 +237,11 @@ export async function askPrana(
   const result = await readCompletion(response);
   const choice = result?.choices?.[0];
   if (choice?.message?.refusal || choice?.finish_reason === "content_filter")
-    return pranaRedirect("unsafe", input.language);
+    return pranaRedirect("unsafe", language);
   if (
     choice?.finish_reason !== "stop" ||
     typeof choice.message?.content !== "string"
   )
     throw new Error("Incomplete response");
-  return readAnswer(JSON.parse(choice.message.content), input.language);
+  return readAnswer(JSON.parse(choice.message.content), language);
 }

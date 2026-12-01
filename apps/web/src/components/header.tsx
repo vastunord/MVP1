@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   messages,
   publicHref,
@@ -69,8 +69,7 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
         tabIndex={-1}
       >
         {(["nb-NO", "en"] as const).map((language) => (
-          <button
-            key={language}
+          <Fragment key={language}>{language === "en" && <span aria-hidden="true">/</span>}<button
             type="button"
             lang={language}
             aria-label={
@@ -81,7 +80,7 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
             onClick={() => chooseLocale(language)}
           >
             {language === "en" ? "EN" : "NO"}
-          </button>
+          </button></Fragment>
         ))}
       </div>
       <div
@@ -91,10 +90,11 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
         id="theme"
         tabIndex={-1}
       >
-        {(["light", "dark"] as const).map(option => <button key={option} type="button" disabled={saving}
-          aria-pressed={selection === option} onClick={() => void chooseTheme(option)}>
-          {option === "light" ? (locale === "en" ? "Light" : "Lyst") : (locale === "en" ? "Dark" : "Mørkt")}
-        </button>)}
+        <button type="button" disabled={saving}
+          aria-label={locale === "en" ? "Toggle light and dark theme" : "Bytt mellom lyst og mørkt tema"}
+          onClick={() => void chooseTheme((selection === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : selection === "dark") ? "light" : "dark")}>
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+        </button>
       </div>
     </div>
   );
@@ -145,17 +145,17 @@ export function Header({
 
   const marketingLinks: HeaderLink[] = [
     { href: publicHref("/features", locale), label: t.features },
-    { href: publicHref("/about", locale), label: t.about },
     { href: publicHref("/gallery", locale), label: en ? "Gallery" : "Galleri" },
     { href: publicHref("/resources", locale), label: t.resources },
     { href: publicHref("/contact", locale), label: t.contact },
+    { href: publicHref("/about", locale), label: en ? "About Us" : "Om oss" },
   ];
   const studioLinks = destinations
     .filter(item => ["/app/dashboard", "/app/profile", "/app/settings"].includes(item.href))
     .map(item => ({href:item.href, label:translated(item.title, locale)}));
   const primaryLinks = workspace ? studioLinks : marketingLinks;
   const account = signedIn
-    ? { href: "/app/settings", label: en ? "My account" : "Min konto" }
+    ? { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
     : { href: publicHref("/login", locale), label: t.login };
   const compactLinks = workspace
     ? [...studioLinks.filter((d) => d.href !== account.href), {href:"/app", label:t.open}]

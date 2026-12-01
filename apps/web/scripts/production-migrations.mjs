@@ -18,6 +18,7 @@ const manifest = {
   "20261129_workspace_preferences": "6915371868c4f4805729bcf65aeb5e86200dc1408ff0a5204da5fad21f0f9474",
   "20261130_owned_image_favorites": "e932a71eda2d850ac96f21f64c28d9a3411b914a7f67b1b8210d67d67a50fa14",
   "20261130_support_and_privacy": "03ebd13e27ee36ce91783a062f1b1a496af78d492623b4a816629e467c6848b4",
+  "20261201_guest_studio": "f89c782a52be91ccfe4d1c382bcf306a1170e0e5fdee8adcd203b7438b975982",
 };
 const role = "vastunord_prod_migrator";
 const host = "ep-shiny-block-bhmlplzm.c-10.eu-central-1.aws.neon.tech";
@@ -33,7 +34,7 @@ try {
     if (createHash("sha256").update(sql).digest("hex") !== manifest[name]) throw Error();
   }
   const mode = process.argv[2];
-  if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester","--fund-noncommercial"].includes(mode)) throw Error();
+  if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester","--fund-noncommercial","--newsletter-grants"].includes(mode)) throw Error();
   if (mode === "--check-manifest") {
     console.log("Verified reviewed migration files:", names.length);
   } else {
@@ -113,7 +114,7 @@ try {
       if (applied !== names.length) throw Error();
       console.log("Shared still-image allowance:",await provisionNoncommercialBudget(client, process.env));
     }
-    if (mode === "--runtime-grants") {
+    if (mode === "--runtime-grants" || mode === "--newsletter-grants") {
       stage = "runtime grants";
       if (applied !== names.length) throw Error();
       const {rows:[runtime]} = await client.query(`SELECT rolcanlogin AND NOT
@@ -124,15 +125,20 @@ try {
       if (!runtime?.limited) throw Error();
       await client.query("BEGIN");
       await client.query("SET LOCAL search_path TO public, pg_catalog");
-      await client.query(await readFile(new URL("./production-runtime-grants.sql",import.meta.url),"utf8"));
-      await client.query(await readFile(new URL("./production-billing-grants.sql",import.meta.url),"utf8"));
-      await client.query(await readFile(new URL("./production-retail-grants.sql",import.meta.url),"utf8"));
+      if (mode === "--newsletter-grants") {
+        await client.query(await readFile(new URL("./production-newsletter-grants.sql",import.meta.url),"utf8"));
+      } else {
+        await client.query(await readFile(new URL("./production-runtime-grants.sql",import.meta.url),"utf8"));
+        await client.query(await readFile(new URL("./production-billing-grants.sql",import.meta.url),"utf8"));
+        await client.query(await readFile(new URL("./production-retail-grants.sql",import.meta.url),"utf8"));
+        await client.query(await readFile(new URL("./production-guest-grants.sql",import.meta.url),"utf8"));
+      }
       await client.query("COMMIT");
       console.log("Applied reviewed runtime table and column grants.");
     }
     if (mode === "--apply" && applied < names.length) {
-      // This additive release extends the verified ten-migration baseline only.
-      if (applied !== names.indexOf("20261130_support_and_privacy")) {
+      // This release adds guest ownership to the already verified support and privacy baseline.
+      if (applied !== names.indexOf("20261201_guest_studio")) {
         throw Error("Unexpected Production migration baseline");
       }
       stage = "Prisma deploy";

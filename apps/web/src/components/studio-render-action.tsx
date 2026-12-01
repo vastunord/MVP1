@@ -17,8 +17,8 @@ import type { SourceUploadState } from "./private-upload";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RenderUsageNote } from "./render-usage-note";
+import { GuestDelivery } from "./guest-source";
 
-const endpoint = "/api/studio/renders";
 const jobIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function recoveryKey(projectId: string, toolId: string) {
   return `vn-render-recovery:${projectId}:${toolId}`;
@@ -50,6 +50,7 @@ type Props = {
   availableUnits?: number;
   submissionGate?: import("@/lib/studio-render").SubmissionGate;
   loginUrl?: string;
+  guest?:boolean;
   onUsePhotoOnly?: () => void;
 };
 function renderResult(row: RenderStatus): StudioResult | null {
@@ -75,10 +76,12 @@ export function StudioRenderAction({
   availableUnits,
   submissionGate,
   loginUrl,
+  guest=false,
   onUsePhotoOnly,
   workflow,
 }: Props) {
   const en = locale === "en";
+  const endpoint=guest?"/api/guest/studio":"/api/studio/renders";
   const router = useRouter();
   const [consent, setConsent] = useState(false);
   const [job, setJob] = useState<RenderStatus | null>(null);
@@ -142,7 +145,7 @@ export function StudioRenderAction({
     }
     void recover();
     return () => { abort.abort(); if (recoveryAbort.current === abort) recoveryAbort.current = null; };
-  }, [enabled, projectId, tool.id, onResult]);
+  }, [enabled, projectId, tool.id, onResult, endpoint]);
   useEffect(() => {
     if (
       !job ||
@@ -193,7 +196,7 @@ export function StudioRenderAction({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [job, projectId, enabled, en, onResult, resync, tool.id, router]);
+  }, [job, projectId, enabled, en, onResult, resync, tool.id, router, endpoint]);
   async function start() {
     if (!ready || submitting.current) return;
     recoveryAbort.current?.abort();
@@ -234,7 +237,11 @@ export function StudioRenderAction({
       // remains in its original project; do not move its result to the new UI.
       if (!mounted.current) return;
       if (!response.ok) {
-        const body = response.status === 400 ? await response.json().catch(() => null) : null;
+        const body = response.status === 400 || guest && response.status===429 ? await response.json().catch(() => null) : null;
+        if (guest && /Guest (rendering|email) limit reached/.test(body?.error || "")) {
+          setError(en ? "You have used the five guest renders for this network, browser or delivery address. Existing results are still available." : "De fem gjestevisualiseringene for nettverket, nettleseren eller e-postadressen er brukt. Du har fortsatt tilgang til tidligere resultater.");
+          return;
+        }
         if (body?.error === "The current model does not support this reference selection") {
           setError(en ? "This model cannot use the selected references. Remove a reference or use your photo only." : "Modellen kan ikke bruke de valgte referansene. Fjern en referanse eller bruk bare bildet ditt.");
           return;
@@ -388,7 +395,7 @@ export function StudioRenderAction({
             : submissionGate === "empty" ? (en ? "You have no available image units. " : "Du har ingen tilgjengelige bildeenheter. ") : ""}
             <Link href="/app/credits">{en ? "Check your wallet" : "Se lommeboken din"}</Link></>
           : !projectId
-            ? <a href="#source-image">{en ? "Choose a project or start a private workspace under Source image." : "Velg et prosjekt eller start et privat arbeidsområde under Kildebilde."}</a>
+            ? <a href="#source-image">{guest ? en?"Add a guest photo to begin.":"Legg til et gjestebilde for å starte." : en ? "Choose a project or start a private workspace under Source image." : "Velg et prosjekt eller start et privat arbeidsområde under Kildebilde."}</a>
           : unsupportedMode
             ? en
               ? "Choose automatic enhancement without a written brief, or describe an object edit without a brush mask."
@@ -416,7 +423,8 @@ export function StudioRenderAction({
                       : ""}
       </p>
       {job && <p role="status">{statuses[job.state]}</p>}
-      {job && ["SUCCEEDED", "FAILED", "CANCELLED"].includes(job.state) && <RenderUsageNote key={job.id} jobId={job.id} en={en}/>}
+      {guest && job?.state==="SUCCEEDED" && <GuestDelivery key={job.id} id={job.id} en={en}/>}
+      {!guest && job && ["SUCCEEDED", "FAILED", "CANCELLED"].includes(job.state) && <RenderUsageNote key={job.id} jobId={job.id} en={en}/>}
       {job?.state === "SUCCEEDED" && <button type="button" onClick={() => {
         setJob(null);
         setConsent(false);
@@ -439,7 +447,7 @@ export function StudioRenderAction({
       {job?.waitingForSubmission && <p role="status">{en
         ? "Submission is not confirmed. This job will not be submitted automatically; check your project history before starting another."
         : "Innsendingen er ikke bekreftet. Denne jobben sendes ikke automatisk; sjekk prosjekthistorikken før du starter en ny."}</p>}
-      {enabled && job?.state === "SUCCEEDED" && job.outputAssetId && (
+      {!guest && enabled && job?.state === "SUCCEEDED" && job.outputAssetId && (
         <AssetSharingConsent
           key={job.outputAssetId}
           assetId={job.outputAssetId}
@@ -465,7 +473,7 @@ export function StudioRenderAction({
             if (e.currentTarget.open) void list();
           }}
         >
-          <summary>{en ? "Project renders" : "Prosjektrendere"}</summary>
+          <summary>{guest ? en?"Results in this browser":"Resultater i denne nettleseren" : en ? "Project renders" : "Prosjektrendere"}</summary>
           <p className="inspector-help">{en ? "Reopen a saved job without using an attempt." : "Åpne en lagret jobb uten å bruke et forsøk."}</p>
           {history.map((row) => (
             <button

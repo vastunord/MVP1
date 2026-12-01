@@ -247,7 +247,7 @@ export function ProjectsScreen({
                 </form>
               </details>
               <Link className="button" href="/app/">
-                {en ? "Open Studio" : "Åpne Studio"}
+                {en ? "Try Studio for free" : "Prøv Studio gratis"}
               </Link>
             </>
           )}

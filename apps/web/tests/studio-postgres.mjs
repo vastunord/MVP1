@@ -13,7 +13,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { parseRender, RenderError } from "../src/server/mnml.ts";
 import { reserveTestRender } from "../src/server/test-render-budget.ts";
-import { existingRenderFunding, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
+import { existingRenderFunding, guestBudgetId, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
+import { checkGuestStudio } from "./guest-studio-fixture.mjs";
 import { productionPool, productionStore } from "../src/server/production-target.ts";
 import {
   startJob,
@@ -763,6 +764,8 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       await memory.exec(await readFile(new URL("../prisma/migrations/"+file+"/migration.sql",import.meta.url),"utf8"));
     }
     await checkSponsoredRendering(db, actor, other, input, io);
+    await memory.exec(await readFile(new URL("../prisma/migrations/20261201_guest_studio/migration.sql",import.meta.url),"utf8"));
+    await checkGuestStudio(db,input,io);
   } finally {
     await db?.$disconnect();
     await socket.stop();
@@ -789,6 +792,8 @@ async function checkSponsoredRendering(db, actor, other, input, io) {
   assert.equal(noncommercialBudgetId({...env,MNML_TEST_CAMPAIGN_ID:id}),null);
   assert.equal(noncommercialBudgetId({...env,MNML_NONCOMMERCIAL_BUDGET_ID:"retail"}),null);
   assert.equal(noncommercialBudgetId(env),id,"isolated fixture configuration is pinned");
+  assert.equal(guestBudgetId(env),null,"verified-user funding does not implicitly open public guest dispatch");
+  assert.equal(guestBudgetId({...env,MNML_GUEST_SUBMISSION_ENABLED:"true"}),id);
   assert.equal(await studioPersistenceReady(db),true,"schema supports owned rendering");
   assert.equal(await noncommercialSupplyReady(db,env),true,"shared provider capacity is funded");
   assert.equal(await renderFunding(db,actor.userId,env),null);

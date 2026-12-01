@@ -4,12 +4,14 @@ import { productionStore } from "./production-target.ts";
 import { pranaSettings } from "./prana.ts";
 import { noncommercialBudgetId } from "./retail-render-budget.ts";
 
-export const approvedSender = (sender?: string) =>
-  /^(?:no-reply@vastu\.no|[^<>\r\n]+<no-reply@vastu\.no>)$/i.test(sender?.trim() || "");
+import { approvedSender } from "./mail-identity.ts";
+import { newsletterSettings } from "./newsletter.ts";
+export { approvedSender };
 
 // Labels only. Build/runtime logs never receive provider credentials or URLs.
 export function releaseServiceChecks(env: Record<string, string | undefined>) {
   const checks: Record<string, boolean> = {};
+  if (env.NEWSLETTER_ENABLED === "true") checks.newsletter = Boolean(newsletterSettings(env));
   if (env.AUTH_ENABLED === "true") {
     checks.authentication = authReadiness(env).ready;
     checks.sender = approvedSender(env.AUTH_EMAIL_FROM);

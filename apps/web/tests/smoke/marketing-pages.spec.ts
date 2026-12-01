@@ -4,9 +4,13 @@ test("homepage opens the embedded concept guidance in both languages", async ({p
   for (const [prefix, caveat] of [["", "AI kan endre detaljer"], ["/en", "AI can change details"]]) {
     await page.goto(prefix || "/");
     const homeUrl = page.url();
-    const entry = page.locator("details#geometry");
-    await entry.locator("summary").click();
+    const faq = page.locator(".story-faq");
+    await faq.getByRole("searchbox").fill(prefix ? "exact proportions" : "proporsjonene");
+    await faq.locator(".faq-tile").click();
+    const entry = faq.getByRole("dialog");
+    await expect(entry.getByRole("combobox")).toHaveValue("geometry");
     await expect(entry).toContainText(caveat);
+    await entry.getByRole("button", { name: prefix ? "Close" : "Lukk" }).click();
     await expect(page).toHaveURL(homeUrl);
   }
 });
@@ -32,7 +36,7 @@ test("resource search, topic filters and direct articles work together", async (
 }) => {
   await page.goto("/en/resources");
   const main = page.locator("main");
-  await main.getByLabel("Search resources").fill("virtual staging");
+  await main.getByLabel("Search resources").fill("Virtual staging or traditional staging?");
   await expect(main.locator(".mp-read")).toHaveCount(1);
   await main.locator(".mp-read > a").click();
   await expect(main.getByText(/Virtual staging illustrates/)).toBeVisible();
@@ -41,7 +45,9 @@ test("resource search, topic filters and direct articles work together", async (
   await expect(main.getByText("No guides or visual studies match your search.")).toBeVisible();
   await main.getByRole("button", { name: "Show all resources" }).click();
   await main.getByRole("button", {name: "Practical guides"}).click();
-  await expect(main.locator(".mp-read")).toHaveCount(5);
+  await expect(main.locator(".mp-read")).toHaveCount(12);
+  await expect(main.getByRole("navigation", {name:"Article pages"})).toContainText("18");
+  await expect(main.locator(".mp-read").first()).toContainText("Read guide");
   await main.getByRole("button", {name: "All resources"}).click();
   await main.getByRole("link", { name: "Materials", exact: true }).click();
   await expect(
@@ -72,7 +78,7 @@ test("living-room workflow, public gallery and contact destination", async ({pag
   await page.goto("/en/pricing");
   await expect(page).toHaveURL("/en/contact?topic=partnership#contact-form");
   await expect(main.locator("#contact-form .mp-kicker")).toHaveText("Partnerships");
-  await main.getByRole("link", {name:"Open Studio"}).first().click();
+  await page.getByRole("contentinfo").getByRole("link", {name:"Try Studio for free", exact:true}).click();
   await expect(page).toHaveURL(/\/app\/?$/);
   await page.goto("/en/contact");
   await main.getByRole("link", {name:/Partnerships/}).click();

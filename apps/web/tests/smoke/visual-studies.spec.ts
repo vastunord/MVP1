@@ -12,8 +12,10 @@ test("mobile reader scans the bilingual study and illustrative palette", async (
   await main
     .getByLabel("Search resources")
     .fill("Window glow over still water");
-  await expect(main.locator(".mp-read")).toHaveCount(1);
-  await main.locator(".mp-read > a").click();
+  // The new field guides can reference the same study. Open its own card.
+  const study = main.locator(".mp-read").filter({has:page.getByRole("heading",{name:"Window glow over still water",exact:true})});
+  await expect(study).toHaveCount(1);
+  await study.locator(":scope > a").click();
   await expect(page).toHaveURL(new RegExp("/en/resources/" + slug + "\\?q="));
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(
     "Window glow over still water",
@@ -26,7 +28,7 @@ test("mobile reader scans the bilingual study and illustrative palette", async (
   await expect(main.locator(".study-palette li")).toHaveCount(3);
   await expect(main.getByText("This image is an illustration, not a measurement of light or colour in a real room.")).toBeVisible();
   await expect(main.locator(".study-related a")).toHaveCount(2);
-  const studio = main.getByRole("link", { name: "Open Studio" });
+  const studio = main.getByRole("link", { name: "Try Studio for free" });
   await expect(studio).toHaveAttribute("href", new RegExp("^/app/tools/[a-z-]+\\?sample=study-" + slug + "$"));
   await studio.click();
   await expect(page.locator(".sample-caption")).toContainText("Window glow over still water");

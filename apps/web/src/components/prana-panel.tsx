@@ -76,14 +76,7 @@ export function PranaPanel({ locale, enabled, filmId }: { locale: Locale; enable
             {index === 0 && (
               <>
                 <PranaConsultation key={locale} locale={locale} enabled={enabled} />
-                <button
-                  className="prana-action"
-                  type="button"
-                  onClick={() => activate(1)}
-                >
-                  {t("Utforsk tips", "Explore tips")}{" "}
-                  <span aria-hidden="true">→</span>
-                </button>
+
               </>
             )}
             {index === 1 && (

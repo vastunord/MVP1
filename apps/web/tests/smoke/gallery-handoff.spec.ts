@@ -17,7 +17,12 @@ test("visitors can filter approved studies and open a captioned photo without a 
   await expect(
     page.getByRole("heading", { name: "Gallery", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".vn-tile-open")).toHaveCount(renderGallery.length);
+  expect(renderGallery.length).toBe(72);
+  await expect(page.locator(".vn-tile-open")).toHaveCount(72);
+  for (const subject of new Set(renderGallery.map(scene => scene.style[1]))) {
+    await page.getByRole("group", {name:"Subject"}).getByRole("radio", {name:subject, exact:true}).check();
+    await expect(page.locator(".vn-tile-open")).toHaveCount(12);
+  }
   await page
     .getByRole("group", { name: "Subject" })
     .getByRole("radio", { name: "Bedrooms", exact: true })
@@ -33,7 +38,7 @@ test("visitors can filter approved studies and open a captioned photo without a 
     bedrooms[0].title[1],
   );
   await expect(
-    dialog.getByRole("link", { name: /Open Studio/ }),
+    dialog.getByRole("link", { name: /Try Studio for free/ }),
   ).toHaveAttribute("href", /\?sample=gallery-\d+$/);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "NO – Norsk bokmål" }).click();
@@ -64,7 +69,7 @@ test("a gallery photo opens with each of the 17 Studio tools and favourites surv
   });
   await expect(menu.getByRole("radio")).toHaveCount(17);
   await expect(menu.locator("img")).toHaveCount(17);
-  const link = dialog.getByRole("link", { name: /Åpne Studio/ });
+  const link = dialog.getByRole("link", { name: /Prøv Studio gratis/ });
   for (const tool of tools) {
     await menu.getByRole("radio", { name: tool.name, exact: true }).check();
     await expect(link).toHaveAttribute(

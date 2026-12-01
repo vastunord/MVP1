@@ -4,12 +4,15 @@ import { marketingResources } from "../src/lib/marketing-resources.ts";
 import { knowledgeTopics } from "../src/lib/knowledge-state.ts";
 import { tools } from "../../../packages/contracts/src/tools.ts";
 
-test("five bilingual guides supply useful decisions, limitations, next steps and Studio destinations", () => {
+test("bilingual guides and four visual field-note collections supply useful decisions, limitations, next steps and Studio destinations", () => {
   const no = marketingResources("nb-NO");
   const en = marketingResources("en");
   assert.equal(no.categories.length, knowledgeTopics.length);
   assert.equal(en.categories.length, knowledgeTopics.length);
-  assert.equal(no.articles.length, 5);
+  assert.equal(no.articles.length, 205);
+  for (const topic of ["renovation","staging","workflow","innovation"]) {
+    assert.equal(new Set(en.articles.filter(a=>a.id.startsWith(topic+"-")).filter(a=>a.image.startsWith("field-notes/")).map(a=>a.image)).size, 50);
+  }
   assert.deepEqual(no.articles.map(a => a.id), en.articles.map(a => a.id));
   const supported = new Set(tools.map(tool => tool.id));
   assert.equal(supported.size, 17);

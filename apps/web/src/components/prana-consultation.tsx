@@ -186,20 +186,28 @@ export function PranaConsultation({
           {exchanges.length > 0 && (
             <div className="prana-conversation-tools">
               <span>{en ? "Your conversation" : "Din samtale"}</span>
-              <button type="button" className="prana-text-link" onClick={async () => {
+              <button type="button" aria-label={en ? "Copy conversation" : "Kopier samtalen"} title={en ? "Copy conversation" : "Kopier samtalen"} className="prana-text-link" onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(exchanges.map(turn => [turn.question, turn.answer].filter(Boolean).join("\n")).join("\n\n"));
                   setCopyStatus(en ? "Copied." : "Kopiert.");
                 } catch { setCopyStatus(en ? "Select the conversation text to copy it." : "Marker samtaleteksten for å kopiere den."); }
-              }}>{en ? "Copy conversation" : "Kopier samtalen"}</button>
+              }}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 6V3H4v13h2"/></svg></button>
               <span role="status">{copyStatus}</span>
               <button
                 type="button"
                 className="prana-text-link"
-                onClick={restart}
+                aria-label={en ? "New conversation" : "Ny samtale"} title={en ? "New conversation" : "Ny samtale"} onClick={restart}
               >
-                {en ? "New conversation" : "Ny samtale"}
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true"><path d="M18 13v7H4V6h8m1 7 7-7-2-2-7 7-1 4z"/></svg>
               </button>
+              <button type="button" className="prana-text-link" onClick={() => {
+                const turn = exchanges.filter(item => item.state === "answered").at(-1);
+                if (!turn) return;
+                try {
+                  sessionStorage.setItem("vn:prana-support-draft:v1", JSON.stringify({text:[turn.question,turn.answer].filter(Boolean).join("\n").slice(0,3600),createdAt:Date.now()}));
+                  window.location.assign((en ? "/en" : "") + "/contact?topic=support&source=prana#contact-form");
+                } catch {setCopyStatus(en ? "Copy the exchange into the contact form instead." : "Kopier samtalen til kontaktskjemaet.");}
+              }} disabled={!hasContext}>{en ? "Review last reply with support" : "Ta siste svar til kundestøtte"}</button>
             </div>
           )}
           <div

@@ -6,15 +6,15 @@ export const marketingCards = [
     "nb": {
       "title": "En ny romfølelse",
       "body": "Se hva en ny møblering kan gjøre med et kjent rom.",
-      "alt": "En lys stue med avrundet sofa, lenestol og salongbord."
+      "alt": "Viktoriansk stue med tydelige fargekontraster."
     },
     "en": {
       "title": "Reimagine a room",
       "body": "See what a new arrangement could bring to a familiar room.",
-      "alt": "Pale sculptural seating and a round coffee table in a sunlit living room."
+      "alt": "A Victorian room with contrasting colours."
     },
-    "width": 623,
-    "height": 414
+    "width": 840,
+    "height": 560
   },
   {
     "group": "explore",
@@ -23,15 +23,15 @@ export const marketingCards = [
     "nb": {
       "title": "Forny møblene",
       "body": "Vurder sofa og stoler sammen før du velger uttrykk.",
-      "alt": "Okerfarget sofa og lenestol ved et stort vindu."
+      "alt": "Sittegruppe sett fra hjørnet i et kanalhus."
     },
     "en": {
       "title": "Refresh furniture",
       "body": "Consider how a sofa and chairs would work together.",
-      "alt": "An ochre sofa and matching armchair beside a tall window."
+      "alt": "A corner view of seating in a canal house."
     },
-    "width": 623,
-    "height": 414
+    "width": 840,
+    "height": 560
   },
   {
     "group": "explore",
@@ -40,15 +40,15 @@ export const marketingCards = [
     "nb": {
       "title": "Prøv nye materialer",
       "body": "Se tre, tekstiler og veggflater i samme dagslys.",
-      "alt": "Detalj av eikegulv, spilefront og pusset vegg."
+      "alt": "Treverk og hyller i en tømmerstue."
     },
     "en": {
       "title": "Refine materials",
       "body": "Look at timber, fabrics and wall finishes in the same daylight.",
-      "alt": "Oak flooring, fluted joinery and a plastered wall."
+      "alt": "Timber and built-in shelving in a living room."
     },
-    "width": 623,
-    "height": 414
+    "width": 840,
+    "height": 560
   },
   {
     "group": "explore",
@@ -57,15 +57,15 @@ export const marketingCards = [
     "nb": {
       "title": "Endre lyset",
       "body": "Utforsk forskjellen mellom punktlys og mykt romlys.",
-      "alt": "Leselampe og varme vegglamper i en stue ved skumring."
+      "alt": "Vinterlys ved en nordisk gårdsplass."
     },
     "en": {
       "title": "Change the light",
       "body": "Explore the balance between a reading light and a softer ambient glow.",
-      "alt": "A reading lamp and warm wall lights in a lounge at dusk."
+      "alt": "Winter light beside a Nordic courtyard."
     },
-    "width": 623,
-    "height": 414
+    "width": 840,
+    "height": 560
   },
   {
     "group": "explore",
@@ -74,15 +74,15 @@ export const marketingCards = [
     "nb": {
       "title": "Sett preg på detaljene",
       "body": "Prøv en komposisjon med kunst, keramikk og tekstiler.",
-      "alt": "En hylle med keramikk og tekstiler under et abstrakt kunstverk."
+      "alt": "Detaljer i en stue med inspirasjon fra Kashmir."
     },
     "en": {
       "title": "Restyle the details",
       "body": "Try a composition of artwork, ceramics and textiles.",
-      "alt": "Ceramics and folded fabric on a shelf beneath abstract art."
+      "alt": "Details in a Kashmir-inspired living room."
     },
-    "width": 623,
-    "height": 414
+    "width": 840,
+    "height": 560
   },
   {
     "group": "explore",
@@ -91,15 +91,15 @@ export const marketingCards = [
     "nb": {
       "title": "Møbler et tomt rom",
       "body": "Se hvordan en enkel møblering kan vise rommets bruk.",
-      "alt": "Lys leilighet innredet med sofa, stol og et lavt trebord."
+      "alt": "Møblering i en georgiansk stue."
     },
     "en": {
       "title": "Stage an empty room",
       "body": "Consider how a spare arrangement could explain the purpose of a room.",
-      "alt": "A bright apartment staged with a sofa, chair and low timber table."
+      "alt": "Furniture arrangement in a Georgian living room."
     },
-    "width": 623,
-    "height": 414
+    "width": 840,
+    "height": 560
   },
   {
     "group": "steps",
@@ -139,15 +139,15 @@ export const marketingCards = [
     "nb": {
       "title": "Sammenlign",
       "body": "Se utgangspunkt og konsept fra samme vinkel.",
-      "alt": "Samme rom uten møbler og med blå sofa."
+      "alt": "En bred stue med utsyn mot fjorden."
     },
     "en": {
       "title": "Compare",
       "body": "Compare the starting point and concept from the same viewpoint.",
-      "alt": "The same room empty and staged with a blue sofa."
+      "alt": "A wide living room looking out towards the fjord."
     },
-    "width": 1118,
-    "height": 276
+    "width": 840,
+    "height": 560
   },
   {
     "group": "steps",

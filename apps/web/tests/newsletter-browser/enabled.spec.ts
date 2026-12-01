@@ -64,7 +64,7 @@ for (const width of [390, 768, 1363]) {
     await dock.click();
     await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Open Prana assistant" }).click();
+    await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true })).click();
     await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -109,7 +109,7 @@ test("Prana pauses the newsletter timer and the offer resumes after closing", as
   });
   await page.goto("/en");
   await page.bringToFront();
-  const launcher = page.getByRole("button", { name: "Open Prana assistant" });
+  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
   await expect(launcher).toBeVisible();
   await page.clock.runFor(100);
   await page.clock.fastForward(10_000);

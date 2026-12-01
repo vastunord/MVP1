@@ -4,6 +4,11 @@
   --vn-panel: color-mix(in srgb, var(--paper) 5%, var(--bg));
 }
 .vn-public-gallery { padding-block: clamp(2rem, 5vw, 5rem); }
+.vn-published-renders { margin-block-start:clamp(2rem,6vw,5rem); }
+.vn-published-renders>div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:1.25rem; }
+.vn-published-renders figure { min-width:0; margin:0; }
+.vn-published-renders img { display:block; width:100%; height:auto; max-height:31rem; object-fit:contain; border-radius:.8rem; background:var(--surface); }
+.vn-published-renders figcaption { margin-block-start:.6rem; overflow-wrap:anywhere; }
 .vn-workspace {
   grid-template-columns: 218px minmax(0, 1fr);
 }

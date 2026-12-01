@@ -36,6 +36,8 @@ test("newsletter DDL, consent, withdrawal, retry and rate limits work in isolate
       import.meta.url,
     );
     await memory.exec(await readFile(ddl, "utf8"));
+    await memory.exec("CREATE ROLE vastunord_prod_runtime LOGIN");
+    await memory.exec(await readFile(new URL("../scripts/production-newsletter-grants.sql",import.meta.url),"utf8"));
     await socket.start();
     const port = socket.getServerConn().split(":").at(-1);
     assert.match(port, /^[1-9]\d*$/);
@@ -44,11 +46,15 @@ test("newsletter DDL, consent, withdrawal, retry and rate limits work in isolate
         host: "127.0.0.1",
         port: Number(port),
         database: "postgres",
-        user: "postgres",
+        user: "vastunord_prod_runtime",
         max: 1,
         ssl: false,
       }),
     });
+    // PGlite's socket adapter doesn't map the startup username to SET ROLE.
+    // One pooled session and an explicit identity check exercise the real ACL.
+    await db.$executeRawUnsafe("SET ROLE vastunord_prod_runtime");
+    assert.equal((await db.$queryRawUnsafe("SELECT current_user AS role"))[0].role,"vastunord_prod_runtime");
     const store = newsletterStore(db);
     const settings = {
       origin: "http://127.0.0.1:3100",
@@ -65,10 +71,8 @@ test("newsletter DDL, consent, withdrawal, retry and rate limits work in isolate
 
     assert.equal(await request("visitor"), "requested");
     assert.equal(await request("visitor"), "duplicate");
-    const row = await db.newsletterSubscriber.findUniqueOrThrow({
-      where: { email: input.email },
-    });
-    assert.equal(row.source, requestSource);
+    const row = await db.newsletterSubscriber.findUniqueOrThrow({where:{email:input.email},
+      select:{id:true,locale:true,consentVersion:true,requestedAt:true,confirmedAt:true,unsubscribedAt:true}});
     assert.equal(row.consentVersion, consentVersion);
     assert.equal(row.locale, input.locale);
     assert.deepEqual(row.requestedAt, now);
@@ -127,13 +131,17 @@ test("newsletter DDL, consent, withdrawal, retry and rate limits work in isolate
     assert.equal(concurrent.filter((outcome) => outcome === "requested").length, 1);
     assert.equal(concurrent.filter((outcome) => outcome === "duplicate").length, 3);
     assert.equal(messages.length, beforeParallel + 1, "parallel requests send one synthetic confirmation");
-    const reserved = await db.newsletterSubscriber.findUniqueOrThrow({ where: { email: parallel.email } });
+    const reserved = await db.newsletterSubscriber.findUniqueOrThrow({ where: { email: parallel.email },select:{id:true,locale:true} });
     assert.equal(reserved.locale, "nb-NO");
     assert.equal(await request("parallel-retry", parallel, new Date(+now + hour / 6 + 1)), "requested");
-    const retried = await db.newsletterSubscriber.findUniqueOrThrow({ where: { email: parallel.email } });
+    const retried = await db.newsletterSubscriber.findUniqueOrThrow({ where: { email: parallel.email },select:{id:true} });
     assert.equal(retried.id, reserved.id, "retry reuses the existing pending subscriber");
     assert.equal(messages.length, beforeParallel + 2);
     assert.equal(await db.newsletterSubscriber.count(), 3);
+    await assert.rejects(db.newsletterSubscriber.deleteMany({where:{id:retried.id}}));
+    await assert.rejects(db.newsletterSubscriber.updateMany({where:{id:retried.id},data:{email:"reassigned@example.invalid"}}));
+    await db.$executeRawUnsafe("RESET ROLE");
+    assert.equal((await memory.query('SELECT source FROM "NewsletterSubscriber" WHERE email=$1',[input.email])).rows[0].source, requestSource);
   } finally {
     await db?.$disconnect();
     await socket.stop();

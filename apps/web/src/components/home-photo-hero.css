@@ -41,3 +41,9 @@
   .hero-room::after { background: linear-gradient(0deg, #111b22b8, transparent 58%), radial-gradient(ellipse at 50% 35%,#17202766, transparent 66%); }
   .photo-hero-copy { padding: 2rem 0; }
 }
+.photo-hero .photo-hero-actions .mk-action{color:#fff;background:linear-gradient(125deg,#09515e,#052e39);border:2px solid #fff8e5;border-radius:2rem;box-shadow:0 5px 30px #002b3d70;font-weight:650;padding:.9rem 1.35rem;text-align:center}
+.photo-hero .photo-hero-actions .mk-action:is(:hover,:focus-visible){background:#f5ecdd;color:#08353b}
+.possibility-story{display:grid;gap:1rem}.possibility-story>div:first-child{display:grid;grid-template-columns:1.3fr 1fr auto;gap:.45rem 1.4rem;align-items:center}.possibility-story>div:first-child>.mk-label{grid-column:1/-1;margin:0}.possibility-story h2,.possibility-story p{margin:0}
+.possibility-story .comparison-rotation-stage{border:0;padding:0}.possibility-story .reveal-panes,.possibility-story .comparison-paired-photos{border:0;padding:0;gap:0;background:transparent}.possibility-story figure,.possibility-story .reveal-photo{border:0;padding:0}
+.possibility-story .reveal-playback button{width:44px;height:44px;min-width:44px;padding:0;border-radius:100%;font-size:1.2rem}
+@media(max-width:780px){.possibility-story>div:first-child{display:block}.possibility-story p{margin:.6rem 0}}

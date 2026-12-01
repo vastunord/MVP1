@@ -438,3 +438,6 @@ html body .prana-content .vn-topic-choices button[aria-pressed="true"] {
 .prana-guide-card>div {padding:.85rem 1rem;}
 .prana-reader .prana-guide-card p {margin-bottom:0;}
 @media(prefers-reduced-motion:no-preference){.prana-guide-card{animation:prana-guide-in .24s ease-out;}@keyframes prana-guide-in{from{opacity:.85;transform:translateY(4px)}}}
+.vn-visitor-dialog.vn-prana-dialog{position:fixed;top:auto;bottom:max(.65rem,env(safe-area-inset-bottom));margin:0;box-shadow:0 .8rem 3rem #042e3b45}
+.prana-content .prana-tabs button{font-size:.75rem;min-height:36px}.prana-content .prana-action,.vn-prana-dock{background:linear-gradient(135deg,#285666e8,#073746f2);color:white;border:1px solid #7aabb5;box-shadow:inset 0 1px #c7e3e652,0 3px 10px #132f3636;backdrop-filter:blur(16px)}
+.prana-conversation-tools button{min-height:36px;min-width:36px}.prana-conversation-tools{flex-wrap:wrap}

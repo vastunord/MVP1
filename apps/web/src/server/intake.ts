@@ -13,7 +13,7 @@ export async function intakeBody(request: Request) {
 }
 
 export class IntakeLimited extends Error {}
-export async function intakeQuota(tx: Prisma.TransactionClient, request: Request, purpose: "contact" | "privacy") {
+export async function intakeQuota(tx: Prisma.TransactionClient, request: Request, purpose: "contact" | "privacy" | "guest-upload" | "guest-delivery") {
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) throw Error("Service unavailable");
   const now = Date.now(), hour = Math.floor(now / 3600000);
@@ -25,7 +25,7 @@ export async function intakeQuota(tx: Prisma.TransactionClient, request: Request
   await tx.$executeRaw`DELETE FROM "RateLimit" WHERE "id" IN (
     SELECT "id" FROM "RateLimit" WHERE "key" LIKE 'vn:intake:%' AND "lastRequest" < ${BigInt(hour * 3600000)}
     ORDER BY "id" LIMIT 64 FOR UPDATE SKIP LOCKED)`;
-  for (const [key, limit] of [[prefix + "global", purpose === "contact" ? 100 : 6000], [clientKey, purpose === "contact" ? 5 : 60]] as const) {
+  for (const [key, limit] of [[prefix + "global", purpose === "privacy" ? 6000 : 100], [clientKey, purpose === "privacy" ? 60 : 5]] as const) {
     const changed = await tx.$executeRaw`INSERT INTO "RateLimit" ("id","key","count","lastRequest")
       VALUES (${key},${key},1,${BigInt(now)}) ON CONFLICT ("key") DO UPDATE
       SET "count"="RateLimit"."count"+1,"lastRequest"=EXCLUDED."lastRequest" WHERE "RateLimit"."count"<${limit}`;

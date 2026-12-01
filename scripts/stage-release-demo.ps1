@@ -16,6 +16,8 @@ param(
     [switch] $EnableSubmission,
     [switch] $EnableGoogle,
     [switch] $EnablePrana,
+    [switch] $EnableNewsletter,
+    [switch] $ApplyNewsletterGrants,
     [ValidatePattern('^[a-zA-Z0-9_-]{1,100}$')] [string] $CampaignId,
     [ValidatePattern('^noncommercial-[a-zA-Z0-9_-]{1,66}$')] [string] $NoncommercialBudgetId,
     [switch] $FundNoncommercial,
@@ -25,6 +27,7 @@ param(
     [string] $NoncommercialExpiresAt
 )
 $ErrorActionPreference = 'Stop'
+if ($ApplyNewsletterGrants -and (!$EnableNewsletter -or $InspectProductionSchema -or $EnrollVerifiedTester -or $FundNoncommercial)) { throw 'Newsletter grants require the newsletter release or its reviewed migration build.' }
 if ($CheckPranaReplies -and !$VerifyProviders) { throw 'Synthetic Prana checks require the explicit provider verification stage.' }
 if ($CheckDeployedRenderScheduler -and !$InspectProductionSchema) { throw 'The scheduler check requires the pinned Production inspection.' }
 if (($EnablePrivateMedia -or $EnableGoogle) -and !$EnableAuthentication) { throw 'These controlled services require verified-account authentication.' }
@@ -67,7 +70,7 @@ $flags = [ordered]@{
   GITHUB_OAUTH_ENABLED = $false
   APPLE_OAUTH_ENABLED = $false
   MEDIA_RECONCILIATION_ENABLED = $false
-  NEWSLETTER_ENABLED = $false
+  NEWSLETTER_ENABLED = $EnableNewsletter.IsPresent
 }
 foreach ($entry in $flags.GetEnumerator()) {
   $setting = $entry.Key + '=' + $entry.Value.ToString().ToLowerInvariant()
@@ -85,6 +88,10 @@ if ($FundNoncommercial) {
     '--build-env',"MNML_NONCOMMERCIAL_EXPIRES_AT=$NoncommercialExpiresAt")
 }
 if ($ApplyReviewedMigrations) { $arguments += @('--build-env','VN_NEON_OPERATOR=apply-reviewed') }
+if ($ApplyNewsletterGrants) {
+  if ($ApplyReviewedMigrations) { $arguments += @('--build-env','VN_APPLY_NEWSLETTER_GRANTS=1') }
+  else { $arguments += @('--build-env','VN_NEON_OPERATOR=newsletter-grants') }
+}
 if ($InspectProductionSchema) { $arguments += @('--build-env','VN_NEON_OPERATOR=inspect-reviewed') }
 if ($CheckDeployedRenderScheduler) { $arguments += @('--build-env','VN_CHECK_DEPLOYED_RENDER_SCHEDULER=1') }
 if ($EnrollVerifiedTester) { $arguments += @('--build-env','VN_NEON_OPERATOR=enroll-verified') }

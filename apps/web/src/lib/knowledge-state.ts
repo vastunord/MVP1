@@ -1,4 +1,4 @@
-export const knowledgeTopics = ["budget", "staging", "interiors", "tools", "design", "material", "light", "floor"] as const;
+export const knowledgeTopics = ["budget", "staging", "interiors", "tools", "design", "material", "light", "floor", "innovation"] as const;
 // Studio quick tips retain their editorial names; Nordic and Vastu are Design
 // subtopics in the same public/Studio filter taxonomy.
 export function quickTipTopic(id: string): string {

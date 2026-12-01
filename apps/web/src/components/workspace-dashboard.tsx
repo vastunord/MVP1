@@ -34,7 +34,7 @@ export function Dashboard({
               : "Utforsk materialer, lys og planløsning i Studio."}
           </p>
           <Link className="vn-hero-link" href="/app/">
-            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
+            {en ? "Try Studio for free" : "Prøv Studio gratis"} <span aria-hidden="true">↗</span>
           </Link>
         </div>
       </div>
@@ -47,8 +47,8 @@ export function Dashboard({
               en ? "Projects" : "Prosjekter",
               authenticated
                 ? en
-                  ? "Open Studio"
-                  : "Åpne Studio"
+                  ? "Try Studio for free"
+                  : "Prøv Studio gratis"
                 : en
                   ? "Explore project studies"
                   : "Utforsk eksempelprosjektene",
@@ -56,7 +56,7 @@ export function Dashboard({
             [
               "tools",
               "/app/",
-              en ? "Open Studio" : "Åpne Studio",
+              en ? "Try Studio for free" : "Prøv Studio gratis",
               en ? "Explore all 17 workflows" : "Utforsk alle 17 arbeidsflyter",
             ],
             [
@@ -188,7 +188,7 @@ export function StudyDetail({
           {en ? "All projects" : "Alle prosjekter"}
         </Link>
         <Link href="/app/">
-          {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
+          {en ? "Try Studio for free" : "Prøv Studio gratis"} <span aria-hidden="true">↗</span>
         </Link>
       </div>
     </section>

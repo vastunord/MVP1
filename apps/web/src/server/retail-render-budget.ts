@@ -41,6 +41,9 @@ export function noncommercialBudgetId(env: Env) {
   return supplierDispatchEnabled(env) && id && /^noncommercial-[\w-]{1,66}$/.test(id)
     && id !== env.MNML_RETAIL_BUDGET_ID && id !== env.MNML_TEST_CAMPAIGN_ID ? id : null;
 }
+export function guestBudgetId(env:Env) {
+  return env.MNML_GUEST_SUBMISSION_ENABLED==="true" ? noncommercialBudgetId(env) : null;
+}
 
 export async function retailSupplyReady(db:Reader,env:Env,units=1){
   return supplierCapacityReady(db,retailBudgetId(env),units,true);

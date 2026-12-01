@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { marketingCards } from "@/lib/marketing-cards";
-import { Section } from "./marketing-elements";
+import { Section, Action } from "./marketing-elements";
 import "./marketing-content.css";
 
 const groups = {
@@ -16,15 +16,15 @@ export function MarketingStudies({ group, locale }: { group: keyof typeof groups
   const en = locale === "en";
   const List = group === "steps" ? "ol" : "ul";
   return <Section id={group} tone={group === "audiences" || group === "questions" ? "sand" : undefined}>
-    <h2>{groups[group][en ? 1 : 0]}</h2>
+    <div className="story-heading"><h2>{groups[group][en ? 1 : 0]}</h2><Action href="/app/">{en ? "Try Studio for free" : "Prøv Studio gratis"}</Action></div>
     <p className="v8-art-note">{en ? "Illustrated with AI concepts." : "Illustrert med AI-konsepter."}</p>
     <List className={`v8-story-cards v8-${group}`}>
       {marketingCards.filter(card => card.group === group).map(card => {
         const copy = en ? card.en : card.nb;
         return <li key={card.key}>
           <Image unoptimized src={`/media/editorial-v8/${card.key}.webp`} width={card.width} height={card.height} alt={copy.alt}/>
-          <div><h3>{copy.title}</h3><p>{copy.body}</p>
-            {"tool" in card && <Link aria-label={`${en ? "Open Studio" : "Åpne Studio"} · ${copy.title}`} href={`/app/tools/${card.tool}`}>{en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span></Link>}
+          <div><h3>{"tool" in card ? <Link href={`/app/tools/${card.tool}`}>{copy.title}</Link> : copy.title}</h3><p>{copy.body}</p>
+
           </div>
         </li>;
       })}

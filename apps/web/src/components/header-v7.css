@@ -302,3 +302,5 @@
     overflow: visible;
   }
 }
+.vg-bar #language{display:inline-flex;align-items:center}.vg-bar #language>span{opacity:.65}.vg-bar #theme svg{display:block;margin:auto}
+html[data-theme=dark] .vg-bar :is(.vg-prana,.vg-create){background:linear-gradient(135deg,#235768,#10333b);color:#fff;border:1px solid #9dbdc3}

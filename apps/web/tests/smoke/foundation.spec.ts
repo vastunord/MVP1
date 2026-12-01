@@ -92,7 +92,7 @@ test("filters, routing, locale and theme persist", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Studio", level: 1, exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", {name:"Dark", exact:true}).click();
+  await page.getByRole("button", {name:"Toggle light and dark theme", exact:true}).click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -113,7 +113,7 @@ test("conditional editor controls, keyboard and dialog", async ({ page }) => {
     page.getByRole("button", { name: "Show it in winter", exact: true }),
   ).toBeDisabled();
   await page
-    .getByRole("button", { name: /^(Ask|Spør) Prana$/, exact: true })
+    .getByRole("banner").getByRole("button", { name: /^(Ask|Spør) Prana$/, exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -157,7 +157,7 @@ for (const width of [390, 768, 1280, 1440])
       ).toBeVisible();
       await page
         .getByRole("navigation", { name: "Meny" })
-        .getByRole("link", { name: "Åpne Studio", exact: true })
+        .getByRole("link", { name: "Prøv Studio gratis", exact: true })
         .click();
       await expect(page).toHaveURL(/app\/?$/);
     }

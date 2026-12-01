@@ -6,7 +6,7 @@ test("non-modal Prana permits keyboard work in the Studio and remains fixed on s
     localStorage.setItem("vn-cookie-choices", JSON.stringify({ version: 1, decidedAt: new Date().toISOString(), statistics: false, marketing: false }));
   });
   await page.goto("/app/tools/room-reimagination");
-  const launcher = page.getByRole("button", { name: "Åpne Prana-assistenten" });
+  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prana", exact:true }));
   await launcher.click();
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();
@@ -38,7 +38,7 @@ test("cookie and Prana controls reflow in a 195 by 225 CSS-pixel viewport", asyn
   const notice = page.getByRole("complementary", { name: "Your cookie choices" });
   await expect(notice).toBeVisible();
   await notice.getByRole("button", { name: "Reject optional" }).click();
-  const launcher = page.getByRole("button", { name: "Open Prana assistant" });
+  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
   await launcher.click();
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();

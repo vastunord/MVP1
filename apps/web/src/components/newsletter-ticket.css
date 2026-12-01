@@ -48,7 +48,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 10rem;
   color: white;
-  background: var(--navy);
+  background: linear-gradient(115deg,color-mix(in srgb,var(--navy) 92%,var(--sage)),color-mix(in srgb,var(--navy) 94%,transparent) 62%,var(--ink));
+  backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 24%);
   mask-image:
     radial-gradient(circle at left, transparent 4.5px, #000 5px),
     radial-gradient(circle at right, transparent 4.5px, #000 5px);
@@ -185,6 +187,8 @@
 .vn-ticket-stub svg {
   color: var(--orange);
 }
+.vn-ticket-study {width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:.6rem;border:1px solid rgb(255 255 255 / 35%);}
+@media(max-width:41rem){.vn-ticket-study{width:3.6rem;height:2.7rem;}}
 .vn-ticket-stub span {
   font: var(--weight-ui) 1.23rem/1.2 var(--font-brand);
   letter-spacing: -0.025em;

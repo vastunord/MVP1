@@ -26,7 +26,7 @@ export function pinnedPassword(uri) {
 
 export async function runOperator(env, http = fetch, invoke = runPinned, checkRuntime = verifyRuntimeIdentity) {
   const operation = env.VN_NEON_OPERATOR;
-  if (!["apply-reviewed", "enroll-verified", "inspect-reviewed", "fund-noncommercial"].includes(operation)) return;
+  if (!["apply-reviewed", "enroll-verified", "inspect-reviewed", "fund-noncommercial","newsletter-grants"].includes(operation)) return;
   if (env.VERCEL_ENV !== "production" || env.APP_ENV !== "production" ||
       env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0")
     throw Error("Unexpected operator project");
@@ -60,6 +60,10 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
   const password = pinnedPassword((await read("/connection_uri?" + query, "migrator binding")).uri);
   invoke("--status", password);
   await checkRuntime(env.DATABASE_URL);
+  if (operation === "newsletter-grants") {
+    invoke("--newsletter-grants",password);
+    return;
+  }
   if (operation === "inspect-reviewed") {
     if (env.VN_CHECK_DEPLOYED_RENDER_SCHEDULER === "1")
       await checkDeployedRenderScheduler(env.CRON_SECRET, http);
@@ -72,6 +76,8 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
   }
   const modes = operation === "enroll-verified" ? ["--enroll-tester", "--status"] : ["--apply", "--runtime-grants", "--status"];
   for (const mode of modes) invoke(mode, password);
+  if (operation === "apply-reviewed" && env.VN_APPLY_NEWSLETTER_GRANTS === "1")
+    invoke("--newsletter-grants",password);
 }
 
 // Explicit operator invocation of the currently promoted reconciliation handler.

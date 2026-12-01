@@ -1,9 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { marketingResources } from "@/lib/marketing-resources";
 import { workflowThumbnail } from "@/lib/workflow-thumbnail";
@@ -74,63 +75,9 @@ function Cards({
     </div>
   );
 }
-function About({ locale, t }: PageContext) {
-  return (
-    <>
-      <Hero
-        split
-        caption={t("Om Vastu Nord", "About Vastu Nord")}
-        title={t(
-          "Du skal slippe å se alt for deg i hodet.",
-          "You shouldn’t have to imagine it all in your head.",
-        )}
-        body={t(
-          "Det er lettere å snakke om en forandring når du kan se den. Vi utforsker rom, lys og materialer med utgangspunkt i hjemmet ditt.",
-          "A change is easier to discuss when you can see it. We explore space, light and materials with your home as the starting point.",
-        )}
-        photo="editorial/about-hero"
-      >
-        <div className="mp-link-row">
-          <Action href="/app/">
-            {t("Åpne Studio", "Open Studio")}
-          </Action>
-          <Action href="#audiences" secondary>
-            {t("Se eksempler", "See examples")}
-          </Action>
-        </div>
-      </Hero>
-      <Section tone="dark">
-        <div className="mp-feature-row">
-          <Photo name="editorial/about-study" />
-          <div>
-            <p className="mp-kicker">{t("Vår idé", "Our mission")}</p>
-            <h2>
-              {t(
-                "Når du ser en mulighet, endrer det valget.",
-                "Seeing a possibility changes the decision.",
-              )}
-            </h2>
-            <p>
-              {t(
-                "Et bilde gir deg noe konkret å sammenligne, justere og snakke om før du går videre.",
-                "An image gives you something specific to compare, refine and discuss before moving forward.",
-              )}
-            </p>
-            <p>{t("Shenoy Gruppen driver Vastu Nord fra Asker.", "Shenoy Gruppen operates Vastu Nord from Asker, Norway.")} <Link href={publicHref("/contact", locale)}>{t("Kontakt oss", "Contact us")}</Link>.</p>
-          </div>
-        </div>
-      </Section>
-      <MarketingStudies group="audiences" locale={locale} />
-      <Closing
-        photo="about-close"
-        locale={locale}
-        title={t(
-          "Utforsk mulighetene for ditt rom.",
-          "Explore what your space could become.",
-        )}
-      />
-    </>
-  );
+const AboutStoryPage = dynamic<{ locale: Locale }>(() => import("./about-story").then(module => module.AboutStory));
+function About({ locale }: PageContext) {
+  return <AboutStoryPage locale={locale}/>;
 }
 function Features({ locale, t }: PageContext) {
   return (
@@ -150,35 +97,16 @@ function Features({ locale, t }: PageContext) {
       >
         <div className="mp-link-row">
           <Action href="/app/">
-            {t("Åpne Studio", "Open Studio")}
+            {t("Prøv Studio gratis", "Try Studio for free")}
           </Action>
           <Action href="#explore" secondary>
             {t("Se eksempler", "See examples")}
           </Action>
         </div>
       </Hero>
-      <Section>
-        <div className="mp-feature-row">
-          <div>
-            <h2>
-              {t(
-                "Å pusse opp innebærer mange valg.",
-                "Renovating means making decisions.",
-              )}
-            </h2>
-            <p>
-              {t(
-                "En liten materialprøve kan være vanskelig å vurdere i et helt rom. Et visuelt utgangspunkt gjør det enklere å sammenligne alternativene.",
-                "A single material swatch can be hard to picture across a whole room. A visual starting point makes alternatives easier to compare.",
-              )}
-            </p>
-          </div>
-          <Photo name="editorial/feature-materials" />
-        </div>
-      </Section>
       <MarketingStudies group="explore" locale={locale} />
       <Section>
-        <h2>{t("Utenfor inngangsdøren", "Beyond the front door")}</h2>
+        <div className="story-heading"><h2>{t("Utenfor inngangsdøren", "Beyond the front door")}</h2><Action href="/app/tools/outdoor-visualization">{t("Prøv Studio gratis", "Try Studio for free")}</Action></div>
         <div className="mp-cards feature-workflows">
           {[
             ["outdoor-visualization", t("Hus og fasade", "House and façade"), t("Utforsk hvordan kledning, farge og lys virker sammen.", "Explore how cladding, colour and daylight work together.")],
@@ -186,28 +114,9 @@ function Features({ locale, t }: PageContext) {
             ["garden-design", t("Hage og beplantning", "Garden and planting"), t("Utforsk høyder, siktlinjer og grønne rom.", "Explore planting heights, sight lines and sheltered corners.")],
           ].map(([tool, title, detail]) => <article key={tool}>
             <Image src={workflowThumbnail(tool)} alt="" width={360} height={230} unoptimized />
-            <h3>{title}</h3><p>{detail}</p>
-            <Action href={"/app/tools/" + tool}>{t("Åpne Studio", "Open Studio")}</Action>
+            <h3><Link href={"/app/tools/" + tool}>{title}</Link></h3><p>{detail}</p>
+
           </article>)}
-        </div>
-      </Section>
-      <Section tone="sand">
-        <div className="mp-feature-row">
-          <Photo name="editorial/feature-application" />
-          <div>
-            <h2>
-              {t(
-                "Ta med ideen inn i rommet.",
-                "Bring the idea into your room.",
-              )}
-            </h2>
-            <p>
-              {t(
-                "Se fargene sammen, sammenlign materialene og finn ordene for det du vil endre.",
-                "See colours together, compare finishes and find the words for what you want to change.",
-              )}
-            </p>
-          </div>
         </div>
       </Section>
       <MarketingStudies group="steps" locale={locale} />
@@ -244,7 +153,9 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
     setQuery(state.query); setFilter(state.topic); setPage(state.page);
     window.history.replaceState(window.history.state, "", window.location.pathname + knowledgeSearch(state) + window.location.hash);
   }
-  const results = [...articles, ...studyCards].filter(
+  const collection = [...articles, ...studyCards];
+  const topics = categories.map((name, id) => ({name, id, count:collection.filter(item => item.tags.includes(id)).length})).sort((a,b) => b.count - a.count);
+  const results = collection.filter(
     (a) =>
       (filter < 0 || a.tags.includes(filter)) &&
       (!kind || (kind === "guide") === ("body" in a)) &&
@@ -289,10 +200,10 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
           </button>)}
         </div>
         <div className="mp-section-line">
-          <h2>{t("Guider og bildestudier", "Guides and visual studies")} ({results.length})</h2>
+          <h2>{t("Guider og bildestudier", "Guides and visual studies")}</h2>
           <TopicChoices
             label={t("Filtrer på tema", "Filter by topic")}
-            options={[{ id: -1, name: t("Alle temaer", "All topics") }, ...categories.map((name, id) => ({ id, name }))]}
+            options={[{ id: -1, name: t("Alle temaer", "All topics") }, ...topics]}
             value={filter}
             onChange={(id) => update({query, topic: id, page: 0})}
           />
@@ -337,7 +248,7 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
       <Section tone="sand">
         <h2>{t("Utforsk etter tema", "Explore by topic")}</h2>
         <div className="mp-topics">
-          {categories.map((c, i) => (
+          {topics.map(({name:c,id:i}) => (
             <a
               key={c}
               href="#articles"
@@ -359,6 +270,7 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
   );
 }
 function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
+  const illustrations = ["feature-application","guide-budget","home-audience-property","guide-flow","feature-materials"];
   const paths = [
     [
       t("Produkthjelp", "Product support"),
@@ -411,6 +323,7 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
         <div className="mp-topics mp-contact-paths">
           {paths.map(([name, hint], i) => (
             <a href="#contact-form" aria-current={subject === i ? "true" : undefined} onClick={() => setSubject(i)} key={name}>
+              <Photo name={"editorial/"+illustrations[i]} className="vn-contact-path-photo" />
               <strong>{name} ↘</strong>
               <p>{hint}</p>
             </a>
@@ -428,19 +341,11 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
                 "Tell us what you need help with. Leave out sensitive personal information.",
               )}
             </p>
-            <Action href="/app/" secondary>
-              {t("Åpne Studio", "Open Studio")}
-            </Action>
           </div>
           <SupportForm locale={locale} topic={supportTopics[subject]} newsletter={newsletter}/>
         </div>
       </Section>
       <FaqLink locale={locale} />
-      <Closing
-        photo="contact-close"
-        locale={locale}
-        title={t("Bli kjent med Studio.", "Get to know Studio.")}
-      />
     </>
   );
 }
@@ -469,7 +374,7 @@ export function MarketingPages({
     const related = articles.filter(a => a.id !== article.id).sort((a,b) => relevance(b) - relevance(a)).slice(0, 2);
     return (
       <div className="mp-pages">
-        <article>
+        <article className="resource-reader">
           <Hero
             split
             caption={categories[article.tags[0]]}
@@ -491,7 +396,7 @@ export function MarketingPages({
               <h2>{t("Neste steg", "Next step")}</h2>
               <p>{article.nextStep}</p>
               <Action href={"/app/tools/" + article.tool}>
-                {t("Åpne Studio", "Open Studio")}
+                {t("Prøv Studio gratis", "Try Studio for free")}
               </Action>
             </div>
           </Section>
@@ -509,8 +414,8 @@ export function MarketingPages({
       </div>
     );
   }
-  if (page === "resources") return <div className="mp-pages"><Resources locale={locale} t={t} studyCards={studyCards}/></div>;
-  const views: Record<string, (props: PageContext) => ReactNode> = {
+  if (page === "resources") return <div className="mp-pages resource-index"><Resources locale={locale} t={t} studyCards={studyCards}/></div>;
+  const views: Record<string, ComponentType<PageContext>> = {
     about: About,
     features: Features,
     contact: Contact,

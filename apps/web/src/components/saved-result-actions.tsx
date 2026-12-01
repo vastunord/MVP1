@@ -3,7 +3,7 @@ import "./saved-result.css";
 
 export function SavedDownload({ href, english }: { href: string; english: boolean }) {
   return (
-    <a className="saved-download" href={href + "?attachment=1"}>
+    <a className="saved-download" href={href + (href.includes("?") ? "&" : "?") + "attachment=1"}>
       <svg
         aria-hidden="true"
         width="20"

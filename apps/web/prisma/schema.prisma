@@ -108,6 +108,7 @@ model Workspace {
   assets Asset[]
   jobs RenderJob[]
   auditEvents AuditEvent[]
+  guestSession GuestStudioSession?
 }
 
 model Membership {
@@ -133,6 +134,7 @@ model Project {
   assets Asset[]
   jobs RenderJob[]
   @@unique([id, workspaceId])
+  guestSession GuestStudioSession?
   @@unique([workspaceId, creationKey])
   @@index([workspaceId, createdAt])
 }
@@ -245,6 +247,7 @@ model AssetVersion {
 
 model RenderJob {
   retailAttempt RetailSupplierAttempt?
+  guestAttempt GuestStudioAttempt?
   paidReservation PaidRenderReservation?
   id String @id @default(cuid())
   workspaceId String
@@ -408,6 +411,32 @@ model PaidRenderReservation {
   job RenderJob @relation(fields: [jobId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   charge BillingCharge @relation(fields: [chargeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   @@index([chargeId], map: "PaidRenderReservation_charge")
+}
+
+model GuestStudioSession {
+  keyHash String @id
+  workspaceId String @unique
+  projectId String @unique
+  expiresAt DateTime @db.Timestamptz(6)
+  workspace Workspace @relation(fields:[workspaceId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  project Project @relation(fields:[projectId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  attempts GuestStudioAttempt[]
+}
+
+model GuestStudioAttempt {
+  jobId String @id
+  sessionHash String
+  ipHash String
+  emailHash String?
+  receiptHash String? @unique
+  receiptExpiresAt DateTime? @db.Timestamptz(6)
+  supportCopy Boolean?
+  deliveredAt DateTime? @db.Timestamptz(6)
+  job RenderJob @relation(fields:[jobId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  session GuestStudioSession @relation(fields:[sessionHash],references:[keyHash],onDelete:NoAction,onUpdate:NoAction)
+  @@index([sessionHash],map:"GuestStudioAttempt_session")
+  @@index([ipHash],map:"GuestStudioAttempt_ip")
+  @@index([emailHash],map:"GuestStudioAttempt_email")
 }
 
 model RetailSupplierBudget {

@@ -23,6 +23,7 @@ import { DesignerCards, ClutterChoices } from "./designer-interior-controls";
 import { HardscapeSurfaces } from "./hardscape-surfaces";
 import { StudioPrompt } from "./studio-prompt";
 import { StudioRenderAction } from "./studio-render-action";
+import { GuestSource } from "./guest-source";
 import { mayaDraftKey, readMayaDraft, type MayaDraft } from "@/lib/maya-drafts";
 import {
   prajnaProfiles,
@@ -35,6 +36,7 @@ import {
   type RenderSelection,
 } from "@/lib/studio-render";
 import "./studio-tools.css";
+import "./studio-compact.css";
 const subscribeHydration = () => () => {};
 const hydrated = () => true;
 const serverSnapshot = () => false;
@@ -154,6 +156,7 @@ export function Editor({
   submissionEnabled,
   fundingSource,
   loginUrl,
+  guest = false,
   availableUnits,
   submissionGate,
   improveEnabled,
@@ -167,6 +170,7 @@ export function Editor({
   submissionEnabled: boolean;
   fundingSource?: import("@/lib/studio-render").StudioFundingSource;
   loginUrl?: string;
+  guest?: boolean;
   availableUnits?: number;
   submissionGate?: import("@/lib/studio-render").SubmissionGate;
   improveEnabled: boolean;
@@ -184,6 +188,7 @@ export function Editor({
     ),
   );
   const [prompt, setPrompt] = useState("");
+  const [country,setCountry]=useState("");
   const [avoid, setAvoid] = useState("");
   const [engine, setEngine] = useState<RenderEngine>("fast");
   const [selection, setSelection] = useState<RenderSelection>({
@@ -385,7 +390,8 @@ export function Editor({
                   </div>
                 )}
                 <div className={uploadsEnabled ? "" : "source-unavailable"}>
-                  {loginUrl ? <Link className="button" href={loginUrl}>{english ? "Sign in to upload your photo" : "Logg inn for å laste opp bildet ditt"}</Link> : !uploadsEnabled && (
+                  {guest ? <><GuestSource en={english} ready={submissionEnabled} selection={selection} allowReferences={Boolean(tool.reference) && workflow==="style"} select={setSelection} preview={url=>{setPreview(url);setResult(null);}}/>
+                    {loginUrl && <Link href={loginUrl}>{english?"Sign in to use saved images":"Logg inn for å bruke lagrede bilder"}</Link>}</> : loginUrl ? <Link className="button" href={loginUrl}>{english ? "Sign in to upload your photo" : "Logg inn for å laste opp bildet ditt"}</Link> : !uploadsEnabled && (
                     <>
                       <span className="upload-glyph" aria-hidden="true">
                         ↑
@@ -393,7 +399,7 @@ export function Editor({
                       <strong>{t.upload}</strong>
                     </>
                   )}
-                  {!loginUrl && <PrivateUpload
+                  {!loginUrl && !guest && <PrivateUpload
                     locale={locale}
                     enabled={uploadsEnabled}
                     onPreview={(url) => {
@@ -438,6 +444,13 @@ export function Editor({
                   limit={tool.briefLimit ?? 4000}
                 />
                 {((tool.briefLimit && prompt.length > tool.briefLimit) || (tool.avoidLimit && avoid.length > tool.avoidLimit)) && <p role="status">{english ? "Your earlier text is preserved. Shorten it to the current limit before generating." : "Den tidligere teksten er beholdt. Forkort den til gjeldende grense før generering."}</p>}
+                <details className="avoid-detail studio-location"><summary>{english?"Local materials and climate":"Lokale materialer og klima"}</summary>
+                  <label>{english?"Country or region":"Land eller region"}<input value={country} maxLength={70} onChange={e=>setCountry(e.target.value)}/></label>
+                  <button type="button" disabled={!country.trim() || (prompt.length+country.trim().length+110)>(tool.briefLimit??4000)}
+                    onClick={()=>{setPrompt(p=>[p,english?"Use materials and construction details suitable for the climate and local availability in "+country.trim()+".":"Bruk materialer og byggedetaljer tilpasset klima og lokal tilgjengelighet i "+country.trim()+"."].filter(Boolean).join("\n"));setCountry("");}}>
+                    {english?"Add to description":"Legg til i beskrivelsen"}</button>
+                  <small>{english?"Confirm construction feasibility locally.":"Få byggbarheten vurdert lokalt."}</small>
+                </details>
                 {tool.improve && (
                   <details className="avoid-detail">
                     <summary>{english ? "Writing tips" : "Skrivetips"}</summary>
@@ -602,7 +615,8 @@ export function Editor({
             fundingSource={fundingSource}
             availableUnits={availableUnits}
             submissionGate={submissionGate}
-            loginUrl={loginUrl}
+            loginUrl={guest?undefined:loginUrl}
+            guest={guest}
             onUsePhotoOnly={() => {setWorkflow("design"); setResult(null);}}
             values={workflow === "upscale" ? {} : enhance ? Object.fromEntries(Object.entries(values).filter(([id]) => configured.some(c => c.id === id))) : values}
             engine={engine}
@@ -616,7 +630,7 @@ export function Editor({
           preview={
             result
               ? result.source
-                ? "/api/assets/" +
+                ? guest ? "/api/guest/studio?action=asset&id="+encodeURIComponent(result.source) : "/api/assets/" +
                   encodeURIComponent(result.source) +
                   "/download"
                 : ""
@@ -624,11 +638,11 @@ export function Editor({
           }
           output={
             result
-              ? "/api/assets/" + encodeURIComponent(result.output) + "/download"
+              ? guest ? "/api/guest/studio?action=asset&id="+encodeURIComponent(result.output) : "/api/assets/" + encodeURIComponent(result.output) + "/download"
               : undefined
           }
           outputMedia={result?.media}
-          savedResult={result && selection.projectId ? {
+          savedResult={result && !guest && selection.projectId ? {
             jobId: result.jobId, projectId: selection.projectId, sourceId: result.source,
           } : undefined}
           sample={preview ? undefined : sample}

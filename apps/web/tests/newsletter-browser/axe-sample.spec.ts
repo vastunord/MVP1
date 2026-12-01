@@ -36,10 +36,11 @@ test("sampled accessible names and ARIA references while each overlay is open", 
   await page.addScriptTag({ path: axeScript });
   for (const item of [
     { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
-    { launcher: "Open Prana assistant", panel: "Ask Prana" },
+    { launcher: "Ask Prana", panel: "Ask Prana" },
     { launcher: "Change cookie preferences", panel: "Cookie settings" },
   ]) {
-    await page.getByRole("button", { name: item.launcher, exact: true }).click();
+    const launcher = page.getByRole("button", { name: item.launcher, exact: true });
+    await (item.launcher === "Ask Prana" ? launcher.and(page.locator(".vn-prana-dock")) : launcher).click();
     await expect(page.getByRole("dialog", { name: item.panel })).toBeVisible();
     const violations = await page.evaluate(async () => {
       const axe = (window as unknown as { axe: { run: (context: Document, options: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;

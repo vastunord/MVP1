@@ -59,16 +59,11 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
-test("gallery and Studio use the same reviewed photographic pair", async ({ page }) => {
+test("public gallery keeps studies separate from the Studio comparison", async ({ page }) => {
   test.setTimeout(120000);
   await page.goto("/en/gallery");
-  const gallery = page.locator(".gallery-comparisons");
-  await gallery.locator("summary").click();
-  const previous = gallery.getByRole("button", { name: "Previous comparison" });
-  await previous.click();
-  await previous.click();
-  await expect(gallery.locator("strong")).toHaveText("Gallery-wall living room");
-  await expect(gallery.locator(".comparison-paired img")).toHaveCount(2);
+  await expect(page.locator(".gallery-comparisons, .comparison-rotation, .comparison-paired")).toHaveCount(0);
+  await expect(page.locator(".vn-tile-open").first()).toBeVisible();
   await page.goto("/app/tools/room-reimagination");
   await page.getByRole("button", { name: /^(Sammenlign eksempel|Compare example)$/ }).click();
   await page.locator(".comparison-examples summary").click();

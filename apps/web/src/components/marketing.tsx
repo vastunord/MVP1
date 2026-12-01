@@ -11,6 +11,7 @@ import { visualStudy, visualStudyCards } from "@/lib/visual-studies";
 import { readServerConfig } from "@/server/config";
 import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { Gallery } from "./workspace-gallery";
+import { PublishedRenders } from "./published-renders";
 import { journalOrigin } from "@/server/journal";
 import { MarketingFaq } from "./marketing-faq";
 import "./marketing-v5.css";
@@ -47,7 +48,7 @@ export function Marketing({
   return (
     <main id="main" className="mk-site">
       {page === "gallery" ? (
-        <div className="mk-wrap vn-public-gallery"><Gallery locale={locale} publicCollection /></div>
+        <div className="mk-wrap vn-public-gallery"><Gallery locale={locale} publicCollection /><PublishedRenders en={locale==="en"}/></div>
       ) : page === "faq" ? (
         <MarketingFaq locale={locale}/>
       ) : page === "privacy" ? (

@@ -14,7 +14,7 @@ export function HomePhotoHero({locale, uploadsEnabled}: {locale:Locale; uploadsE
     <div className="photo-hero-copy">
       <h1 id="home-title">{en ? "See what’s possible." : "Se hva som er mulig."}</h1>
       <p>{en ? "Turn a room photo into an AI design you can compare with the original." : "Gjør et romfoto om til et KI-forslag du kan sammenligne med originalen."}</p>
-      <div className="photo-hero-actions"><Action href="/app/">{en ? "Open Studio" : "Åpne Studio"}</Action></div>
+      <div className="photo-hero-actions"><Action href="/app/">{en ? "Click here to access the studio. Try it free." : "Klikk her for å åpne Studio. Prøv det gratis."}</Action></div>
     </div>
     <div className="hero-foot">
       <div className="hero-note">

@@ -4,7 +4,9 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createRequire } from "node:module";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, mkdtemp, rm, rmdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { hashPassword } from "better-auth/crypto";
 
 // Runs the built application against a disposable loopback database. No provider
@@ -15,15 +17,24 @@ const { PGlite } = dev("@electric-sql/pglite");
 const { PGLiteSocketServer } = dev("@electric-sql/pglite-socket");
 const origin = "http://127.0.0.1:3187";
 const localOnly = "data:text/javascript," + encodeURIComponent(`
+  import {appendFile} from "node:fs/promises";
   const fetchLocal = globalThis.fetch;
   globalThis.fetch = (input, options) => {
     const url = new URL(input instanceof Request ? input.url : input);
+    if (url.href === "https://api.resend.com/emails" && options?.method === "POST") {
+      const body=JSON.parse(options.body);
+      if (!body.to.every(to=>to.endsWith("@example.invalid"))) throw Error("Unexpected fixture recipient");
+      return appendFile(process.env.VN_FIXTURE_MAIL,JSON.stringify({...body,key:new Headers(options.headers).get("Idempotency-Key")})+"\\n")
+        .then(()=>Response.json({id:"fixture"}));
+    }
     if (url.hostname !== "127.0.0.1") throw Error("External requests are disabled in this fixture");
     return fetchLocal(input, options);
   };`);
 
 test("built support routes authenticate two local users, protect admin operations and record contact and cookie choices", {timeout:120000}, async () => {
   const memory = await PGlite.create(), socket = new PGLiteSocketServer({db:memory, host:"127.0.0.1",port:0,maxConnections:12});
+  const mailboxDir=await mkdtemp(join(tmpdir(),"vn-intake-fixture-"));
+  const mailbox=join(mailboxDir,"mail.jsonl");
   let server;
   try {
     const dir = new URL("../prisma/migrations/", import.meta.url);
@@ -43,7 +54,8 @@ test("built support routes authenticate two local users, protect admin operation
       cwd:new URL("../",import.meta.url),stdio:["ignore","pipe","pipe"],
       env:{...env,NODE_ENV:"production",APP_ENV:"development",VERCEL:"",VERCEL_ENV:"",BETTER_AUTH_URL:origin,
         AUTH_EMAIL_PROVIDER:"resend",AUTH_EMAIL_FROM:"fixture@example.invalid",RESEND_API_KEY:"fixture-disabled",
-        SUPPORT_NOTIFICATION_EMAIL:"",NEWSLETTER_ENABLED:"false",AUTH_ACCESS_MODE:"public",SUPPORT_OPERATOR_USER_IDS:"operator",
+        SUPPORT_NOTIFICATION_EMAIL:"inbox@example.invalid",NEWSLETTER_ENABLED:"true",NEWSLETTER_TOKEN_SECRET:randomBytes(32).toString("hex"),
+        VN_FIXTURE_MAIL:mailbox,AUTH_ACCESS_MODE:"public",SUPPORT_OPERATOR_USER_IDS:"operator",
         BETTER_AUTH_SECRET:randomBytes(32).toString("hex"),DATABASE_URL:`postgresql://postgres@127.0.0.1:${port}/postgres?sslmode=disable`},
     });
     let ready = false;
@@ -67,12 +79,32 @@ test("built support routes authenticate two local users, protect admin operation
     const firstIntake = await send("/api/contact",input);
     assert.equal(firstIntake.status,201,"support intake; fixture socket " + JSON.stringify(socket.getStats()));
     assert.equal((await send("/api/contact",input)).status,201);
+    const messages=async()=>(await readFile(mailbox,"utf8")).trim().split("\n").map(line=>JSON.parse(line));
+    assert.deepEqual((await messages()).map(m=>[m.to[0],m.key]),[["inbox@example.invalid","support-"+input.id]]);
+    assert.equal((await send("/api/newsletter",{email:"subscriber@example.invalid",consent:true,locale:"en"})).status,202);
+    const confirmation=(await messages()).find(m=>m.to[0]==="subscriber@example.invalid");
+    const token=new URL(confirmation.text.split("\n").find(line=>line.startsWith(origin+"/en/newsletter/confirm#"))).hash.slice(1);
+    assert.equal((await send("/api/newsletter/confirm",{token})).status,200);
+    const notice=(await messages()).find(m=>m.subject==="Vastu Nord · Newsletter confirmed");
+    assert.deepEqual(notice.to,["inbox@example.invalid"]);
+    assert.match(notice.key,/^newsletter-confirmed-/);assert.ok(!notice.text.includes(token));
     assert.equal((await send("/api/contact",{...input,message:"Different content for same ID."})).status,409);
     const choice = {id:randomUUID(),version:1,marketing:false,statistics:false,decidedAt:new Date().toISOString()};
     assert.equal((await send("/api/privacy/choices",choice)).status,201);
     assert.equal((await send("/api/privacy/choices",choice)).status,200);
     assert.equal((await send("/api/privacy/choices",{...choice,marketing:true})).status,409);
     const operator = await login("operator"), customer = await login("customer");
+    assert.equal((await send("/api/admin/support/summary",{language:"en"},null)).status,401);
+    assert.equal((await send("/api/admin/support/summary",{language:"en"},customer)).status,403);
+    assert.equal((await send("/api/admin/support/summary",{language:"en"},operator,"POST","https://example.invalid")).status,403);
+    assert.equal((await send("/api/admin/support/summary",{language:"en"},operator)).status,503,"missing AI configuration never generates a summary");
+    for(const [cookie,status] of [[null,401],[customer,403],[operator,200]]) {
+      const answer=await fetch(origin+"/api/admin/support?section=enquiries&format=records",{headers:cookie?{cookie}:{}});
+      assert.equal(answer.status,status); assert.match(answer.headers.get("cache-control"),/no-store/);
+      assert.equal((await answer.text()).includes(input.email),status===200);
+    }
+    const conversations=await fetch(origin+"/api/admin/support?section=prana&format=records",{headers:{cookie:operator}});
+    assert.equal(conversations.status,200);assert.ok(!(await conversations.text()).includes(input.email));
     for(const [cookie,status] of [[null,401],[customer,403],[operator,200]]) {
       const answer=await fetch(origin+"/api/admin/support",{headers:cookie?{cookie}:{}});
       assert.equal(answer.status,status);
@@ -86,7 +118,7 @@ test("built support routes authenticate two local users, protect admin operation
     assert.equal((await send("/api/admin/support",{id:input.id},operator,"PATCH")).status,200);
     assert.equal(Number((await memory.query('SELECT count(*) AS n FROM "AuditEvent" WHERE action=\'support.enquiry.resolved\'')).rows[0].n),1);
     assert.equal((await memory.query('SELECT "resolvedBy","notifiedAt" FROM "SupportRequest"')).rows[0].resolvedBy,"operator");
-    assert.equal((await memory.query('SELECT "notifiedAt" FROM "SupportRequest"')).rows[0].notifiedAt,null);
+    assert.ok((await memory.query('SELECT "notifiedAt" FROM "SupportRequest"')).rows[0].notifiedAt);
     const adminPage = await fetch(origin+"/app/support-admin?closed=1",{headers:{cookie:operator}});
     assert.equal(adminPage.status,200); assert.ok((await adminPage.text()).includes(input.email));
     const ordinary = await fetch(origin+"/app/support-admin?closed=1",{headers:{cookie:customer}});
@@ -100,5 +132,6 @@ test("built support routes authenticate two local users, protect admin operation
   } finally {
     if(server && server.exitCode===null){ const ended=once(server,"exit"); server.kill(); await ended; }
     await socket.stop(); await memory.close();
+    await rm(mailbox,{force:true}); await rmdir(mailboxDir);
   }
 });

@@ -66,7 +66,7 @@ test("pending private upload continues through Prana and cookie interactions wit
   await page.getByRole("button", { name: "Upload image" }).click();
   await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();
   expect(uploadRequests).toBe(1);
-  await page.getByRole("button", { name: "Open Prana assistant" }).click();
+  await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true })).click();
   await expect(page.getByRole("dialog", { name: "Ask Prana" })).toBeVisible();
   await page.clock.fastForward(60_000);
   await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);

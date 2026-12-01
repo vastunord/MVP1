@@ -96,7 +96,7 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
   await page.clock.install();
   await page.goto("/en");
   await page.bringToFront();
-  const prana = page.getByRole("button", { name: "Open Prana assistant" });
+  const prana = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
   const invite = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
   await page.clock.fastForward(32_000);
   await expect(invite).toHaveCount(0);
@@ -147,7 +147,7 @@ test("header and legacy assistant links open the single floating Prana panel", a
   await page.keyboard.press("Escape");
   await page.reload();
   await expect(panel).toHaveCount(0);
-  const headerTrigger = page.getByRole("button", {
+  const headerTrigger = page.getByRole("banner").getByRole("button", {
     name: /^(Ask|Spør) Prana$/,
     exact: true,
   });
@@ -183,9 +183,9 @@ test("existing dialogs, signup, privacy reading and Studio editing never get an 
     await page.clock.fastForward(45_000);
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await expect(
-      page.getByRole("button", {
-        name: /Open Prana assistant|Åpne Prana-assistenten/,
-      }),
+      page.locator(".vn-prana-dock").and(page.getByRole("button", {
+        name: /^(Ask|Spør) Prana$/,
+      })),
     ).toBeVisible();
   }
 });

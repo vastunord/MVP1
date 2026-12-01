@@ -100,6 +100,21 @@ if (process.env.VERCEL_ENV === "production") {
         r.limited_schema &&
         r.limited_role;
       verified = Boolean(restricted && r.tables && r.history);
+      if (verified && serviceChecks.newsletter) {
+        probeStage = "newsletter subscriber and throttle permissions";
+        const {rows:[grants]} = await db.query(`SELECT NOT EXISTS (
+          SELECT FROM (VALUES ('NewsletterSubscriber','SELECT','id,email,locale,consentVersion,requestedAt,lastAttemptAt,confirmedAt,unsubscribedAt'),
+            ('NewsletterSubscriber','INSERT','id,email,locale,consentVersion,source,requestedAt,lastAttemptAt'),
+            ('NewsletterSubscriber','UPDATE','locale,consentVersion,requestedAt,lastAttemptAt,confirmedAt,unsubscribedAt'),
+            ('NewsletterRateBucket','SELECT','key,count,expiresAt'),('NewsletterRateBucket','INSERT','key,count,expiresAt'),
+            ('NewsletterRateBucket','UPDATE','count')) p(tbl,op,cols), unnest(string_to_array(cols,',')) col
+          WHERE NOT has_column_privilege(current_user,format('public.%I',tbl),col,op))
+          AND has_table_privilege(current_user,'public."NewsletterRateBucket"','DELETE')
+          AND NOT has_table_privilege(current_user,'public."NewsletterSubscriber"','DELETE,TRUNCATE')
+          AND NOT has_column_privilege(current_user,'public."NewsletterSubscriber"','email','UPDATE') AS ready`);
+        verified = grants.ready === true;
+        console.log("VN Production double opt-in subscriber permissions",verified);
+      }
       if (verified && serviceChecks.authentication) {
         probeStage = "authentication";
         const { rows: [permission] } = await db.query(`SELECT NOT EXISTS (

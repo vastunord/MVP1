@@ -34,10 +34,11 @@ test("icon-only favourite and close controls expose text names and hide the glyp
   await page.goto("/en");
   for (const item of [
     { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
-    { launcher: "Open Prana assistant", panel: "Ask Prana" },
+    { launcher: "Ask Prana", panel: "Ask Prana" },
     { launcher: "Change cookie preferences", panel: "Cookie settings" },
   ]) {
-    await page.getByRole("button", { name: item.launcher, exact: true }).click();
+    const launcher = page.getByRole("button", { name: item.launcher, exact: true });
+    await (item.launcher === "Ask Prana" ? launcher.and(page.locator(".vn-prana-dock")) : launcher).click();
     const close = page.getByRole("dialog", { name: item.panel }).getByRole("button", { name: "Close", exact: true }).first();
     await expect(close).toHaveAccessibleName("Close");
     await expect(close.locator('span[aria-hidden="true"]')).toHaveText("×");
@@ -76,7 +77,8 @@ test("cookie save and newsletter submit controls meet text contrast on opaque fi
     { launcher: "Newsletter", panel: "Vastu Nord newsletter", action: "Sign up" },
     { launcher: "Change cookie preferences", panel: "Cookie settings", action: "Save choices" },
   ]) {
-    await page.getByRole("button", { name: item.launcher, exact: true }).click();
+    const launcher = page.getByRole("button", { name: item.launcher, exact: true });
+    await (item.launcher === "Ask Prana" ? launcher.and(page.locator(".vn-prana-dock")) : launcher).click();
     const dialog = page.getByRole("dialog", { name: item.panel });
     const action = dialog.getByRole("button", { name: item.action, exact: true });
     const values = await action.evaluate((node) => ({ foreground: getComputedStyle(node).color, background: getComputedStyle(node).backgroundColor }));

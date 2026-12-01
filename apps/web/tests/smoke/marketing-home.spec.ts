@@ -21,7 +21,7 @@ test("home study controls and transformation directions lead into the Studio", a
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: /The hardest part/ }) });
   await expect(
-    possibility.getByRole("link", { name: "Open Studio" }),
+    possibility.getByRole("link", { name: "Try Studio for free" }),
   ).toHaveAttribute("href", "/app");
   for (const label of [
     "Choose a direction",
@@ -40,11 +40,15 @@ test("home study controls and transformation directions lead into the Studio", a
     await image.scrollIntoViewIfNeeded();
     await image.evaluate(node => (node as HTMLImageElement).decode());
   }
-  const questions = page.locator(".v8-faq details");
-  await expect(questions).toHaveCount(26);
-  await questions.first().locator("summary").click();
-  await expect(questions.first()).toHaveAttribute("open", "");
-  await page.locator("#from-photo").getByRole("link", {name:"Open Studio"}).click();
+  const topics = page.locator(".faq-collage button");
+  await expect(topics).toHaveCount(7);
+  await topics.first().click();
+  const dialog = page.locator(".faq-reader");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("combobox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(topics.first()).toBeFocused();
+  await page.locator("#from-photo .story-heading").getByRole("link", {name:"Try Studio for free"}).click();
   await expect(page).toHaveURL(/app\/tools\/room-reimagination$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
@@ -129,7 +133,7 @@ test("the Norwegian photo entry works on a narrow screen with private uploads cl
     hero.getByRole("link", { name: "Last opp ditt bilde" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: /Avvis/ }).first().click();
-  const primary = hero.getByRole("link", { name: "Åpne Studio" });
-  await primary.click();
+  const primary = hero.getByRole("link", { name: "Klikk her for å åpne Studio. Prøv det gratis." });
+  await Promise.all([page.waitForURL(/\/app\/?$/), primary.click()]);
   await expect(page.locator(".tool-card")).toHaveCount(17);
 });

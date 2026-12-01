@@ -18,9 +18,10 @@ import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
 import { applyRenderStatement } from "./render-settlement.ts";
+import { guestScopeCheck, reserveGuestAttempt, type GuestScope } from "./guest-studio.ts";
 
 type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource };
-type Actor = { userId: string; workspaceId: string };
+type Actor = { userId: string; workspaceId: string; guest?: GuestScope };
 function status(row: RenderJob): RenderStatus {
   return {
     id: row.id,
@@ -96,6 +97,10 @@ export async function startJob(
 ) {
   const scope = { workspaceId: actor.workspaceId, projectId: brief.projectId };
   const sponsored = config.fundingSource === "noncommercial";
+  if (actor.guest) {
+    if (!sponsored) throw new RenderError(403,"Guest funding unavailable");
+    await guestScopeCheck(db,actor.guest,actor.workspaceId,brief.projectId);
+  }
   const supplierFunded = sponsored || config.fundingSource === "retail";
   if (config.campaignId.startsWith("noncommercial-") !== sponsored)
     throw new RenderError(403, "Rendering allowance does not match its funding source");
@@ -107,7 +112,7 @@ export async function startJob(
     where: {
       id: { in: assetIds },
       ...scope,
-      ownerId: actor.userId,
+      ownerId: actor.guest ? null : actor.userId,
       origin: "USER",
       state: "VALIDATED",
       mimeType: { in: ["image/webp", "image/jpeg", "image/png"] },
@@ -132,7 +137,7 @@ export async function startJob(
         workspaceId: actor.workspaceId,
         archivedAt: null,
         deletedAt: null,
-        workspace: { personalOwnerId: actor.userId },
+        workspace: { personalOwnerId: actor.guest ? null : actor.userId },
       },
     });
     if (!project) throw new RenderError(404, "Project unavailable");
@@ -147,7 +152,8 @@ export async function startJob(
         },
         orderBy: { createdAt: "asc" },
       }));
-    if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
+    if (actor.guest) await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
+    else if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
     if (prior) {
       if (
         prior.workspaceId !== scope.workspaceId ||
@@ -182,11 +188,12 @@ export async function startJob(
       },
     });
     if (supplierFunded) {
+      if (actor.guest) await reserveGuestAttempt(tx,actor.guest,created.id);
       if (!sponsored) await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
       await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
     }
     await tx.auditEvent.create({ data: {
-      workspaceId: actor.workspaceId, actorId: actor.userId, action: "render.processing.authorized",
+      workspaceId: actor.workspaceId, actorId: actor.guest ? null : actor.userId, action: "render.processing.authorized",
       targetType: "renderJob", targetId: created.id,
       metadata: { policy: "mnml-private-processing-v1", provider: "MNML", source: brief.sourceAssetId, references: brief.referenceIds },
     } });
@@ -216,7 +223,8 @@ export async function startJob(
   });
   const claim = supplierFunded
     ? await db.$transaction(async tx => {
-        if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
+        if (actor.guest) await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
+        else if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
         else await reserveSubscriptionUsage(tx, actor.userId, job.id, brief.fields.engine);
         return claimRetailSupply(tx, config.campaignId, job.id);
       })
@@ -327,7 +335,7 @@ export async function reconcileStudioOutput(
   key: string,
   io = services,
 ) {
-  const candidate = await db.renderJob.findFirst({
+  const personal = await db.renderJob.findFirst({
     where: {
       state: "RUNNING",
       providerJobId: { not: null },
@@ -344,8 +352,19 @@ export async function reconcileStudioOutput(
       workspace: { select: { personalOwnerId: true } },
     },
   });
-  if (!candidate?.workspace.personalOwnerId)
-    return { checked: 0, completed: 0 };
+  const [schema]=await db.$queryRaw<{installed:boolean}[]>`SELECT coalesce(has_table_privilege(current_user,to_regclass('public."GuestStudioAttempt"'),'SELECT'),false)
+    AND coalesce(has_table_privilege(current_user,to_regclass('public."GuestStudioSession"'),'SELECT'),false) AS installed`;
+  const [guest]=schema.installed ? await db.$queryRaw<{id:string;projectId:string;workspaceId:string;updatedAt:Date;sessionHash:string;ipHash:string}[]>`
+    SELECT j.id,j."projectId",j."workspaceId",j."updatedAt",g."sessionHash",g."ipHash" FROM "RenderJob" j
+    JOIN "GuestStudioAttempt" g ON g."jobId"=j.id JOIN "GuestStudioSession" s ON s."keyHash"=g."sessionHash"
+    AND s."projectId"=j."projectId" AND s."workspaceId"=j."workspaceId"
+    JOIN "Project" p ON p.id=j."projectId" AND p."archivedAt" IS NULL AND p."deletedAt" IS NULL
+    JOIN "Workspace" w ON w.id=j."workspaceId" AND w."personalOwnerId" IS NULL
+    WHERE j.state='RUNNING' AND j."requestHash" IS NOT NULL AND j."providerJobId" IS NOT NULL
+    ORDER BY j."updatedAt" ASC LIMIT 1`: [];
+  const nextGuest=guest && (!personal || guest.updatedAt<personal.updatedAt) ? guest:undefined;
+  const candidate=nextGuest??personal;
+  if(!candidate)return {checked:0,completed:0};
   const claimed = await db.renderJob.updateMany({
     where: {
       id: candidate.id,
@@ -355,12 +374,14 @@ export async function reconcileStudioOutput(
     data: { updatedAt: new Date() },
   });
   if (!claimed.count) return { checked: 0, completed: 0 };
-  const result = await syncJob(
+  // The scheduler owns the durable job scope above. Guest browser access may expire before an existing job settles.
+  const result = await syncStoredJob(
     db,
     key,
     {
       workspaceId: candidate.workspaceId,
-      userId: candidate.workspace.personalOwnerId,
+      userId: nextGuest?"":personal!.workspace.personalOwnerId!,
+      ...(nextGuest?{guest:{sessionHash:nextGuest.sessionHash,ipHash:nextGuest.ipHash}}:{}),
     },
     candidate.projectId,
     candidate.id,
@@ -377,6 +398,10 @@ export async function syncJob(
   id: string,
   io = services,
 ) {
+  if (actor.guest) await guestScopeCheck(db,actor.guest,actor.workspaceId,projectId);
+  return syncStoredJob(db,key,actor,projectId,id,io);
+}
+async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:string,id:string,io=services) {
   const row = await db.renderJob.findFirst({
     where: {
       id,
@@ -386,7 +411,7 @@ export async function syncJob(
       project: {
         archivedAt: null,
         deletedAt: null,
-        workspace: { personalOwnerId: actor.userId },
+        workspace: { personalOwnerId: actor.guest ? null : actor.userId },
       },
     },
   });
@@ -445,7 +470,7 @@ export async function syncJob(
           workspaceId: actor.workspaceId,
           archivedAt: null,
           deletedAt: null,
-          workspace: { personalOwnerId: actor.userId },
+          workspace: { personalOwnerId: actor.guest ? null : actor.userId },
         },
       });
       if (!project) throw new RenderError(404, "Project unavailable");
@@ -456,7 +481,7 @@ export async function syncJob(
           id: assetId,
           workspaceId: actor.workspaceId,
           projectId,
-          ownerId: actor.userId,
+          ownerId: actor.guest ? null : actor.userId,
           origin: "USER",
           state: "VALIDATED",
           privateObjectKey: objectKey,

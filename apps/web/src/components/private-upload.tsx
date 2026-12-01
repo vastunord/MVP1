@@ -473,6 +473,11 @@ export function PrivateUpload({
       className="upload-box"
       onDragOver={(event) => event.preventDefault()}
       onDrop={drop}
+      onPaste={event => {
+        if (busy || creating || !project || sourceMode !== "upload") return;
+        const image = Array.from(event.clipboardData.files).find(item => item.type.startsWith("image/"));
+        if (image) { event.preventDefault(); choose(image); }
+      }}
     >
       <h2>{en ? "Private image" : "Privat bilde"}</h2>
       <details className="room-drawer" open={workspaceDrawerOpen ?? (projectListReady && !project)}>
@@ -533,7 +538,7 @@ export function PrivateUpload({
             choose(event.target.files?.[0])
           }
         />
-        <small id="private-upload-types">JPEG, PNG, WebP · {MAX_IMAGE_MIB} MiB</small>
+        <small id="private-upload-types">JPEG, PNG, WebP · {MAX_IMAGE_MIB} MiB · {en ? "You can also paste an image here." : "Du kan også lime inn et bilde her."}</small>
       </label>
       {file && <p className="small">{file.name}</p>}
       <form id={uploadFormId} onSubmit={(event) => { event.preventDefault(); void upload(); }}>

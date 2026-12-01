@@ -183,8 +183,8 @@ body:has(.vn-workspace) {
   scrollbar-width: none;
 }
 .vn-visitor-dialog.vn-prana-dialog::-webkit-scrollbar { display: none; }
-.vn-newsletter-dock { transform: translateY(45%); transition: transform .2s ease; }
-.vn-newsletter-dock:hover, .vn-newsletter-dock:focus-visible { transform: translateY(0); }
+.vn-newsletter-dock { align-self:center; transition: transform .2s ease; }
+.vn-newsletter-dock:hover, .vn-newsletter-dock:focus-visible { transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .vn-newsletter-dock { transition: none; } }
 .vn-preferences-dialog {
   width: min(32rem, calc(100vw - 2rem));

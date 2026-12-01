@@ -5,6 +5,8 @@ export async function sendTransactionalEmail(
   to: string,
   subject: string,
   text: string,
+  deliveryKey?: string,
+  cc?: string,
 ) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.AUTH_EMAIL_FROM;
@@ -15,9 +17,11 @@ export async function sendTransactionalEmail(
     headers: {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
+      ...(deliveryKey ? {"Idempotency-Key":deliveryKey} : {}),
     },
-    body: JSON.stringify({ from, to: [to], subject, text }),
+    body: JSON.stringify({ from, to: [to], ...(cc && cc !== to ? {cc:[cc]} : {}), subject, text }),
     cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error("Transactional email delivery failed");

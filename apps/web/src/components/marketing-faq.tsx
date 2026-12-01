@@ -1,53 +1,65 @@
 "use client";
-
+import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { faqCategories, faqEntries } from "@/lib/marketing-faq";
-import "./marketing-content.css";
+import "./story-faq.css";
 
-const destinations = {
-  "/contact": ["Kontakt oss", "Contact us"],
-  "/privacy": ["Personvern", "Privacy notice"],
-  "/terms": ["Bruksvilkår", "Terms of use"],
-  "/features": ["Studio og arbeidsflyter", "Studio and workflows"],
-  "/login": ["Logg inn", "Sign in"],
+const covers = {
+  "getting-started":"tour-living", results:"home-tone-comparison", privacy:"study-cabin",
+  rights:"home-audience-property", billing:"home-audience-design", free:"feature-triptych-light", build:"feature-application",
 };
-const taskLinks: Record<string, [string, string, string]> = {
-  studio: ["/app/", "Åpne Studio", "Open Studio"],
-  upload: ["/app/tools/room-reimagination#source-image", "Velg et bilde", "Choose a photo"],
-  reopen: ["/app/projects", "Åpne prosjektene dine", "Open your projects"],
-  pending: ["/app/credits", "Se forbruk", "View usage"],
-  support: ["/contact", "Kontakt brukerstøtte", "Contact support"],
-};
-export function MarketingFaq({locale, embedded = false}: {locale: Locale; embedded?: boolean}) {
-  const [query, setQuery] = useState("");
-  const en = locale === "en";
-  const language = en ? "en" : "nb";
-  const term = query.trim().toLocaleLowerCase(locale);
-  const rows = faqEntries.filter(row => row.publishable).map(row => ({
-    ...row,
-    question: row[language].question,
-    answer: row[language].answer,
-  })).filter(row => [row.question, row.answer, faqCategories[row.category][en ? 1 : 0]]
-    .join(" ").toLocaleLowerCase(locale).includes(term));
-  return <article className="v8-faq">
-    {embedded ? <h2>{en ? "Frequently asked questions" : "Vanlige spørsmål"}</h2> : <h1>{en ? "Frequently asked questions" : "Vanlige spørsmål"}</h1>}
-    <label>{en ? "Search questions and answers" : "Søk i spørsmål og svar"}
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)}/>
-    </label>
-    <p role="status">{rows.length} {en ? (rows.length === 1 ? "question" : "questions") : "spørsmål"}</p>
-    {Object.entries(faqCategories).map(([category, names]) => {
-      const questions = rows.filter(row => row.category === category);
-      return questions.length > 0 && <section key={category} aria-labelledby={`faq-${category}`}>
-        <h2 id={`faq-${category}`}>{names[en ? 1 : 0]}</h2>
-        {questions.map(row => <details id={row.id} key={row.id}>
-          <summary>{row.question}</summary>
-          <p>{row.answer}</p>
-          <p>{taskLinks[row.id] ? <a href={taskLinks[row.id][0]}>{taskLinks[row.id][en ? 2 : 1]}</a> : <Link href={publicHref(row.policyPath, locale)}>{destinations[row.policyPath][en ? 1 : 0]}</Link>}</p>
-        </details>)}
-      </section>;
-    })}
-    {!rows.length && <button className="button" onClick={() => setQuery("")}>{en ? "Show all questions" : "Vis alle spørsmål"}</button>}
+const groups = {...faqCategories, free:["Gratis visualisering","Free visualization"], build:["Fra idé til bygg","From concept to construction"]};
+const additional = [
+  {id:"free-studio", category:"free", policyPath:"/features", nb:{question:"Hva er gratis?",answer:"Du kan utforske Studio gratis. Når det finnes ledig finansiert kapasitet, dekker Vastu Nord kostnaden for støttede visualiseringer."},en:{question:"What can I try for free?",answer:"You can explore Studio for free. When funded capacity is available, Vastu Nord covers the cost of supported visualizations."}},
+  {id:"partnership-model", category:"free", policyPath:"/contact", nb:{question:"Hvordan skal tjenesten finansieres?",answer:"Målet er samarbeid med dem som bygger og pusser opp. Et eventuelt honorar eller en provisjon må avklares før du inngår en egen avtale."},en:{question:"How does the service work?",answer:"Our aim is to work with builders and renovation companies. Any fee or commission would be explained before you choose a separate agreement."}},
+  {id:"build-brief", category:"build", policyPath:"/contact", nb:{question:"Hvordan tar jeg ideen videre?",answer:"Velg en visualisering og noter hva du vil beholde. Send oss en prosjektforespørsel med land, romtype og prioriteringer. En lokal fagperson må vurdere mål, konstruksjon og tillatelser."},en:{question:"How do I take an idea to a builder?",answer:"Choose a concept and note what you want to keep. Send a project enquiry with your country, room type and priorities. A local professional needs to verify dimensions, structure and permissions."}},
+];
+const entries=[...faqEntries.filter(entry=>entry.publishable),...additional];
+export function MarketingFaq({locale,embedded=false}:{locale:Locale;embedded?:boolean}) {
+  const en=locale==="en", lang=en?"en":"nb";
+  const [query,setQuery]=useState("");
+  const [selected,setSelected]=useState("");
+  const [sound,setSound]=useState(false);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const audio=useRef<AudioContext|null>(null);
+  const result=entries.filter(row=>(row[lang].question+" "+row[lang].answer+" "+groups[row.category as keyof typeof groups][en?1:0]).toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
+  const article=entries.find(row=>row.id===selected);
+  const siblings=result.filter(row=>row.category===article?.category);
+  const Heading=embedded?"h2":"h1";
+  function choose(id:string){
+    setSelected(id);
+    if(!dialog.current?.open)dialog.current?.showModal();
+    if(sound && typeof AudioContext!=="undefined"){
+      try{
+        const ctx=audio.current??=new AudioContext();
+        void ctx.resume().catch(()=>{});
+        const note=ctx.createOscillator(),gain=ctx.createGain();
+        note.connect(gain);gain.connect(ctx.destination);note.frequency.value=540;
+        gain.gain.setValueAtTime(.025,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.12);
+        note.start();note.stop(ctx.currentTime+.13);
+      } catch { /* Browsers can disable audio independently. */ }
+    }
+  }
+  return <article className="story-faq">
+    <header><Heading>{en?"Frequently asked questions":"Vanlige spørsmål"}</Heading>
+      <input type="search" aria-label={en?"Search questions and answers":"Søk i spørsmål og svar"} placeholder={en?"Find a question…":"Finn et spørsmål …"} value={query} onChange={e=>setQuery(e.target.value)}/>
+      <button className="faq-sound" type="button" aria-pressed={sound} onClick={()=>setSound(!sound)}>{en?"Sound":"Lyd"} {sound?"♪":"○"}</button>
+    </header>
+    <div className="faq-collage">{Object.entries(groups).map(([key,names])=>{
+      const items=result.filter(row=>row.category===key);if(!items.length)return null;
+      return <button key={key} className="faq-tile" type="button" onClick={()=>choose(items[0].id)}>
+        <Image unoptimized fill sizes="(max-width:640px) 45vw, 24vw" src={"/reference/editorial/"+covers[key as keyof typeof covers]+".webp"} alt=""/>
+        <span>{names[en?1:0]} <b aria-hidden="true">↗</b></span></button>;
+    })}</div>
+    {!result.length&&<p role="status">{en?"No matching questions.":"Ingen treff."} <button onClick={()=>setQuery("")}>{en?"Clear search":"Tøm søket"}</button></p>}
+    <dialog ref={dialog} className="faq-reader" aria-labelledby="faq-question" onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
+      {article&&<div><button type="button" className="faq-close" aria-label={en?"Close":"Lukk"} onClick={()=>dialog.current?.close()}>×</button>
+        <Image unoptimized width={700} height={220} src={"/reference/editorial/"+covers[article.category as keyof typeof covers]+".webp"} alt=""/>
+        <section key={article.id}><label>{en?"Choose a question":"Velg spørsmål"}<select value={selected} onChange={e=>choose(e.target.value)}>{siblings.map(item=><option key={item.id} value={item.id}>{item[lang].question}</option>)}</select></label>
+        <h2 id="faq-question">{article[lang].question}</h2><p>{article[lang].answer}</p>
+        <Link href={article.id==="studio"?"/app/":publicHref(article.policyPath,locale)}>{article.id==="studio"?(en?"Try Studio for free":"Prøv Studio gratis"):(en?"Read more":"Les mer")} ↗</Link></section></div>}
+    </dialog>
   </article>;
 }

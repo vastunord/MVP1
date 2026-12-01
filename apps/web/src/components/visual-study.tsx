@@ -16,6 +16,7 @@ export function VisualStudy({
   const translate = (nb: string, eng: string) => (en ? eng : nb);
   return (
     <article className="visual-study">
+      <div className="study-feature">
       <div className="study-intro">
         <div>
           <KnowledgeReturn locale={locale}>
@@ -43,7 +44,7 @@ export function VisualStudy({
             <h2>{translate("Prøv i ditt eget rom", "Try it in your space")}</h2>
             <p>{study.check}</p>
             <Action href={"/app/tools/" + study.tool + "?sample=study-" + study.id}>
-              {translate("Åpne Studio", "Open Studio")}
+              {translate("Prøv Studio gratis", "Try Studio for free")}
             </Action>
           </div>
           <aside
@@ -70,6 +71,7 @@ export function VisualStudy({
           </aside>
         </div>
       </Section>
+      </div>
       <Section tone="sand">
         <h2>{translate("Les videre", "Related reading")}</h2>
         <div className="study-related">

@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
-import { contactPolicy, type SupportTopic } from "@/lib/support";
+import { contactPolicy, pranaSupportDraftKey, readSharedPranaDraft, supportBrowserFamily, type SupportTopic } from "@/lib/support";
 import "./support-form.css";
 
 type Dictation = {
@@ -17,7 +18,27 @@ const voiceSupported = () => Boolean((window as VoiceWindow).SpeechRecognition |
 export function SupportForm({ locale, topic, newsletter }: { locale: Locale; topic: SupportTopic; newsletter: boolean }) {
   const en = locale === "en";
   const t = (nb: string, english: string) => en ? english : nb;
-  const [message, setMessage] = useState("");
+  const starters: Record<SupportTopic,string> = {
+    support:t("Jeg trenger hjelp med ", "I need help with "),
+    sales:t("Jeg ønsker å visualisere ", "I would like to visualize "),
+    partnership:t("Jeg ønsker å samarbeide om ", "I would like to partner on "),
+    feedback:t("Min tilbakemelding gjelder ", "My feedback is about "),
+    watermark:t("Jeg ønsker en vurdering av vannmerket på ", "I would like a watermark review for "),
+  };
+  const [draft, setMessage] = useState<string | null>(null);
+  const message = draft ?? starters[topic];
+  const [fromPrana, setFromPrana] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("source") !== "prana") return;
+    const restore=requestAnimationFrame(()=>{
+      try {
+        const text = readSharedPranaDraft(sessionStorage.getItem(pranaSupportDraftKey));
+        sessionStorage.removeItem(pranaSupportDraftKey);
+        if (text) { setMessage(current=>current ?? text); setFromPrana(true); }
+      } catch { /* Browser storage is optional. The contact form still works. */ }
+    });
+    return ()=>cancelAnimationFrame(restore);
+  }, []);
   const [state, setState] = useState<"ready" | "saving" | "saved" | "error" | "limited">("ready");
   const [note, setNote] = useState("");
   const [improving, setImproving] = useState(false);
@@ -34,7 +55,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
     const instance = new Recognizer();
     voice.current = instance;
     instance.lang = locale;
-    instance.onresult = event => setMessage(old => [old, event.results[0]?.[0]?.transcript].filter(Boolean).join(" ").slice(0, 4000));
+    instance.onresult = event => setMessage(old => [old ?? message, event.results[0]?.[0]?.transcript].filter(Boolean).join(" ").slice(0, 4000));
     instance.onerror = () => setNote(t("Mikrofonen er utilgjengelig. Du kan skrive i feltet.", "Microphone unavailable. You can type in the message field."));
     instance.onend = () => { voice.current = null; setListening(false); };
     try { instance.start(); setListening(true); }
@@ -45,11 +66,11 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
     setImproving(true); setNote("");
     try {
       const result = await fetch("/api/studio/improve", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: original, language: locale }) });
+        body: JSON.stringify({ question: original, language: locale, purpose: "enquiry" }) });
       const data = await result.json();
       if (result.ok && data.kind === "home" && typeof data.answer === "string") {
-        setMessage(current => current === original ? data.answer.slice(0,4000) : current);
-      } else setNote(result.status === 401 ? t("Logg inn for å bruke Prana, eller send teksten slik den er.", "Sign in to use Prana, or send your own wording.") :
+        setMessage(current => (current ?? message) === original ? data.answer.slice(0,4000) : current);
+      } else setNote(result.status === 401 ? t("Økten kunne ikke bekreftes. Teksten er beholdt, og du kan sende den slik den er.", "Your session could not be verified. Your wording is preserved and can still be sent.") :
         t("Prana kunne ikke forbedre teksten. Du kan redigere og sende den selv.", "Prana could not improve this message. You can edit and send your own wording."));
     } catch { setNote(t("Prana er utilgjengelig. Teksten din er beholdt.", "Prana is unavailable. Your wording is preserved.")); }
     finally { setImproving(false); }
@@ -59,7 +80,9 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
     if (submitted.current) return;
     const form = new FormData(event.currentTarget);
     const data = { name: form.get("name"), email: form.get("email"), phone: form.get("phone"), website: form.get("website"),
-      message, topic, locale, policy: contactPolicy, permission: form.has("permission") };
+      message, topic, locale, policy: contactPolicy, permission: form.has("permission"),
+      ...(topic==="support" && form.has("device") ? {includeDevice:true,browser:supportBrowserFamily(navigator.userAgent)} : {}),
+      ...(fromPrana && topic === "support" ? {source:"prana"} : {}) };
     const value = JSON.stringify(data);
     if (value !== submission.current?.value) submission.current = { value, id: crypto.randomUUID() };
     submitted.current = true; setState("saving"); setNote("");
@@ -84,7 +107,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
   if (state === "saved") return <div className="vn-support-form" role="status">
     <h3>{t("Henvendelsen er mottatt", "Your enquiry is in our inbox")}</h3>
     <p>{t("Vi svarer på e-postadressen du oppga.", "We’ll reply to the email address you provided.")}</p>
-    {note && <p>{note}</p>}<Link href="/app/">{t("Åpne Studio", "Open Studio")}</Link>
+    {note && <p>{note}</p>}
   </div>;
   return <form className="vn-support-form" onSubmit={submit}>
     <fieldset disabled={state === "saving"}><legend>{t("Dine kontaktopplysninger", "Your contact details")}</legend>
@@ -93,11 +116,16 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
       <label>{t("Telefon (valgfritt)", "Phone (optional)")}<input type="tel" name="phone" autoComplete="tel" maxLength={32} pattern={String.raw`[+0-9\(\). \-]{5,32}`}/></label>
       <label className="vn-intake-trap" aria-hidden="true">Website<input name="website" autoComplete="off" tabIndex={-1}/></label>
       <label>{t("Melding", "Message")}<textarea name="message" value={message} onChange={e => setMessage(e.target.value)} required minLength={10} maxLength={4000} rows={5}/></label>
+      {fromPrana && <small>{t("Du kan redigere utdraget. Det deles med support når du sender skjemaet.", "You can edit this excerpt. Support receives it when you submit the form.")}</small>}
       <small>{t("Velger du «Forbedre med Prana», sendes bare meldingsteksten til Azure OpenAI. Fjern adresser og private opplysninger først. Diktering kan bruke nettleserens taletjeneste.", "Choosing “Improve with Prana” sends only the message text to Azure OpenAI. Remove addresses and personal details first. Dictation may use your browser’s speech service.")}</small>
       <div className="vn-support-tools"><button type="button" disabled={improving || message.trim().length < 3} onClick={improve}>
+        <Image src="/brand/prana.svg" alt="" width={24} height={24}/>
         {improving ? t("Forbedrer …", "Improving …") : t("Forbedre med Prana", "Improve with Prana")}</button>
-        {hasVoice && <button type="button" onClick={dictate} aria-pressed={listening}>{listening ? t("Stopp diktering", "Stop dictation") : t("Dikter melding", "Dictate message")}</button>}</div>
+        <button type="button" disabled={!hasVoice} onClick={dictate} aria-pressed={listening}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+          {listening ? t("Stopp diktering", "Stop dictation") : hasVoice ? t("Dikter melding","Dictate message") : t("Diktering støttes ikke i denne nettleseren","Dictation unavailable in this browser")}</button></div>
       <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("Vastu Nord kan lagre meldingen og kontakte meg om denne henvendelsen.", "Vastu Nord may save this enquiry and contact me about it.")}</label>
+      {topic==="support" && <label className="vn-support-check"><input type="checkbox" name="device"/>{t("Ta med nettleserens navn og hovedversjon for feilsøking (valgfritt).","Include browser name and major version for troubleshooting (optional).")}</label>}
       <Link href={publicHref("/privacy", locale)}>{t("Personvern", "Privacy and cookies")}</Link>
       {newsletter && <label className="vn-support-check"><input type="checkbox" name="newsletter"/>{t("Send meg en egen e-post for å bekrefte påmelding til nyhetsbrevet.", "Send me a separate email to confirm newsletter signup.")}</label>}
       <button className="mk-action" type="submit">{state === "saving" ? t("Sender …", "Sending …") : t("Send melding", "Send message")}</button>

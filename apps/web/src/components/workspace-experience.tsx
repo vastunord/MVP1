@@ -1,3 +1,4 @@
+import { fieldGuides } from "@/lib/field-guides";
 import type { Locale } from "@/lib/i18n";
 import { ExperienceView } from "./workspace-experience-view";
 import { visualStudyCards } from "@/lib/visual-studies";
@@ -23,5 +24,5 @@ export function WorkspaceExperience({
   locale: Locale;
 }) {
   return <ExperienceView key={section} section={section} locale={locale}
-    studyCards={section === "knowledge" ? visualStudyCards(locale) : undefined} />;
+    studyCards={section === "knowledge" ? [...visualStudyCards(locale), ...fieldGuides(locale)] : undefined} />;
 }

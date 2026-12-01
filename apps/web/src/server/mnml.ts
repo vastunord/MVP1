@@ -254,10 +254,16 @@ export function parseRender(input: Record<string, unknown>) {
     endpoint,
     fields,
   };
+  // Identify the visitor's request independently of changes to our editorial
+  // guidance. A replay from a previous release still identifies the same job.
+  const hash = createHash("sha256").update(JSON.stringify(spec)).digest("hex");
+  if (typeof fields.prompt === "string") {
+    fields.prompt += "\nShow a physically plausible concept. Preserve safe access, realistic dimensions and structural supports. Use materials and details suited to the location in the brief, or Norway when unspecified. Do not imply that permits, engineering or local compliance have been verified.";
+  }
   return {
     ...spec,
     id,
-    hash: createHash("sha256").update(JSON.stringify(spec)).digest("hex"),
+    hash,
     snapshot: {
       version: 1,
       outputPolicy: renderWatermarkPolicy,

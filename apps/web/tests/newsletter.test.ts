@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { previewPool, previewRole } from "../src/server/preview-target.ts";
+import { productionPool, productionRuntimeRole } from "../src/server/production-target.ts";
 import {
   consentRequest,
   hour,
@@ -43,11 +44,14 @@ test("Preview enrollment and withdrawal use the isolated pool and exact deployme
   assert.ok(newsletterSettings({ ...preview, NEWSLETTER_ENABLED: "false" }, true));
 });
 
-test("newsletter activation requires a scoped origin, sender, database and key and an approved commercial Production release", () => {
+test("newsletter activation requires the scoped project, origin, sender, restricted database and key, separately from commerce", () => {
   assert.deepEqual(newsletterSettings(enabled), { origin, secret });
-  const production = {...enabled, APP_ENV:"production", VERCEL_ENV:"production", BETTER_AUTH_URL:"https://vastunord-web.vercel.app", COMMERCIAL_LAUNCH_APPROVED:"true"};
+  const production = {...enabled, APP_ENV:"production", VERCEL_ENV:"production", BETTER_AUTH_URL:"https://vastunord-web.vercel.app",
+    VERCEL_PROJECT_ID:"prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0",AUTH_EMAIL_FROM:"Vastu Nord <no-reply@vastu.no>",
+    SUPPORT_NOTIFICATION_EMAIL:"inbox@example.invalid",DATABASE_URL:`postgresql://${productionRuntimeRole}:fixture@${productionPool}/neondb?sslmode=require`};
   assert.equal(newsletterSettings(production)?.origin, production.BETTER_AUTH_URL);
-  assert.equal(newsletterSettings({...production, COMMERCIAL_LAUNCH_APPROVED:"false"}), null);
+  for(const invalid of [{VERCEL_PROJECT_ID:"wrong"},{AUTH_EMAIL_FROM:"other@example.test"},{SUPPORT_NOTIFICATION_EMAIL:"a@b.c, c@d.e"},
+    {DATABASE_URL:enabled.DATABASE_URL}]) assert.equal(newsletterSettings({...production,...invalid}),null);
   assert.equal(newsletterSettings({...production, BETTER_AUTH_URL:origin}), null);
   assert.ok(newsletterSettings({...production, NEWSLETTER_ENABLED:"false", COMMERCIAL_LAUNCH_APPROVED:"false"}, true));
   assert.equal(newsletterSettings({ ...enabled, VERCEL: "1" }), null);

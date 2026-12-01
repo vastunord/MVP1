@@ -10,6 +10,8 @@ for (const mobile of [false, true]) {
     await page.getByRole("button", { name: mobile ? /Avvis/ : /Reject/ }).first().click();
     const hero = page.locator(".photo-hero");
     const card = hero.locator(".hero-tool-link");
+    const entry = hero.getByRole("link", {name: mobile ? "Klikk her for å åpne Studio. Prøv det gratis." : "Click here to access the studio. Try it free.", exact: true});
+    await expect(entry).toHaveAttribute("href", /^\/app\/?$/);
     await expect(hero.getByRole("slider")).toHaveCount(0);
     await expect(hero.getByRole("button", { name: mobile ? "Start rotasjonen" : "Start rotation" })).toBeVisible();
     const photo = hero.locator(".hero-room img");

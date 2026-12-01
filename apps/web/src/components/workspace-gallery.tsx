@@ -6,7 +6,6 @@ import { tools } from "@vastunord/contracts/tools";
 import { StudioChoices } from "./studio-choices";
 import { PrivateUpload } from "./private-upload";
 import { PrivateRenderGallery } from "./private-render-gallery";
-import { HomeComparisonRotation } from "./home-comparison-rotation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n";
 import { studies, translated } from "@/lib/workspace-catalog";
@@ -144,7 +143,6 @@ export function Gallery({
   const [album, setAlbum] = useState(initialAlbum || "");
   const [kind, setKind] = useState("all");
   const [subject, setSubject] = useState("");
-  const [comparisonsOpen, setComparisonsOpen] = useState(false);
   const favorites = parseFavorites(
     useSyncExternalStore(followFavorites, readFavorites, emptyFavorites),
   );
@@ -198,15 +196,10 @@ export function Gallery({
                 ? "Browse reference files for your Studio studies."
                 : "Se referansefiler til studiene dine i Studio."
               : en
-                ? "Open any of the 50 studies, then choose a workflow for its photo."
-                : "Åpne en av de 50 bildestudiene og velg en arbeidsflyt for bildet."}
+                ? "Open a study, then choose a workflow for its photo."
+                : "Åpne en bildestudie og velg en arbeidsflyt for bildet."}
         </p>
       </header>
-      {publicCollection && <details className="gallery-comparisons"
-        onToggle={event => setComparisonsOpen(event.currentTarget.open)}>
-        <summary>{en ? "Compare original photographs and design concepts" : "Sammenlign originalbilder og designkonsepter"}</summary>
-        {comparisonsOpen && <HomeComparisonRotation locale={locale} automatic={false}/>}
-      </details>}
       {!publicCollection && assets && privateFilesEnabled && (
         <section className="vn-private-files">
           <PrivateUpload
@@ -364,7 +357,7 @@ export function Gallery({
             {en ? "Browse albums" : "Utforsk album"} <span aria-hidden="true">↗</span>
           </Link>
           <Link href="/app/tools/room-reimagination">
-            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
+            {en ? "Try Studio for free" : "Prøv Studio gratis"} <span aria-hidden="true">↗</span>
           </Link>
         </div>
       )}
@@ -417,7 +410,7 @@ export function Gallery({
             className="button"
             href={"/app/tools/" + toolId + "?sample=" + selected.id}
           >
-            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
+            {en ? "Try Studio for free" : "Prøv Studio gratis"} <span aria-hidden="true">↗</span>
           </Link>
         </div>
       </dialog>

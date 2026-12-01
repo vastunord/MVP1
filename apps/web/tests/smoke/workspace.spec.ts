@@ -34,11 +34,11 @@ test("dashboard opens a project study and its album; gallery searches and previe
     page.getByRole("heading", { name: "Ingen filmer i denne samlingen" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Vis samlingen" }).click();
-  await expect(page.locator(".vn-tile")).toHaveCount(50);
+  await expect(page.locator(".vn-tile")).toHaveCount(renderGallery.length);
   const uniqueUrls = await page.locator(".vn-tile img").evaluateAll((images) =>
     new Set(images.map((image) => image.getAttribute("src"))).size,
   );
-  expect(uniqueUrls).toBe(50);
+  expect(uniqueUrls).toBe(renderGallery.length);
 });
 
 test("workspace command search finds tools and supports keyboard dismissal", async ({

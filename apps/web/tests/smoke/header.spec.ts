@@ -12,6 +12,8 @@ test("global controls preserve the current route, query, language and theme", as
   const english = header.getByRole("button", { name: "EN – English" });
   const norwegian = header.getByRole("button", { name: "NO – Norsk bokmål" });
   await expect(header.locator("#language button")).toHaveText(["NO", "EN"]);
+  await expect(header.locator("#language span[aria-hidden=true]")).toHaveText("/");
+  await expect(header.locator("#theme button")).toHaveCount(1);
   await expect(norwegian).toHaveAttribute("aria-pressed", "true");
   await expect(
     header.locator("#theme button").first(),
@@ -27,7 +29,7 @@ test("global controls preserve the current route, query, language and theme", as
   await expect(
     header.getByRole("link", { name: "Knowledge", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await header.getByRole("button", {name:"Light", exact:true}).click();
+  await header.getByRole("button", {name:"Toggle light and dark theme", exact:true}).click();
   await page.reload();
   await expect(header.locator(".vg-logo-teal")).toBeVisible();
   await expect(header.locator(".vg-logo-ivory")).toBeHidden();
@@ -52,8 +54,10 @@ test("global controls preserve the current route, query, language and theme", as
   await norwegian.click();
   await expect(page.locator("html")).toHaveAttribute("lang", "nb-NO");
   await expect(page).toHaveURL(/\/app\/tools\/room-reimagination$/);
-  await header.getByRole("link", { name: "Vastu Nord hjem" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  const home = header.getByRole("link", { name: "Vastu Nord hjem" });
+  await expect(home).toHaveAttribute("href", "/");
+  await Promise.all([page.waitForURL(url => url.pathname === "/", {waitUntil:"commit"}), home.click()]);
+  await expect(page.locator(".photo-hero")).toBeVisible();
 });
 
 for (const width of [390, 768, 1280, 1440]) {

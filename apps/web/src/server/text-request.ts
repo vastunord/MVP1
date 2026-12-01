@@ -55,19 +55,18 @@ export async function answerTextRequest(
     (language !== "en" && language !== "nb-NO")
   )
     return reply({ status: "invalid" }, 400);
+  let stage = "identity";
   try {
     const production = isProduction();
     let userId: string | undefined;
-    if (
-      production &&
-      (mode === "improve" || getSessionCookie(request.headers))
-    ) {
+    if (production && getSessionCookie(request.headers)) {
       const context = await requestContext(request);
       if (context.response) return context.response;
       userId = context.userId;
       await context.db.$disconnect();
     }
     const abuse = obviousMisuse(question);
+    stage = "quota";
     if (production && !abuse) {
       const client =
         request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
@@ -83,6 +82,7 @@ export async function answerTextRequest(
       )
         return reply({ status: "limited", reason: "consultation_allowance" }, 429);
     }
+    stage = "inference";
     const result = abuse
       ? pranaRedirect("abuse", language)
       : await askPrana({
@@ -92,6 +92,7 @@ export async function answerTextRequest(
           history,
           signal: request.signal,
           mode: mode === "improve" ? "improve" : undefined,
+          enquiry: mode === "improve" && body.purpose === "enquiry",
           notes:
             mode === "consult"
               ? guides
@@ -111,6 +112,7 @@ export async function answerTextRequest(
       mode === "improve" && result.kind !== "home" ? 422 : 200,
     );
   } catch (error) {
+    if (!(error instanceof GroqLimitReached)) console.warn("prana_request_unavailable", {stage, reason: error instanceof Error && ["Invalid response","Incomplete response","Consultation unavailable","Invalid provider response"].includes(error.message) ? error.message : "request_failed"});
     return error instanceof GroqLimitReached
       ? reply({ status: "limited", reason: "provider_capacity" }, 429)
       : reply({ status: "unavailable" }, 503);

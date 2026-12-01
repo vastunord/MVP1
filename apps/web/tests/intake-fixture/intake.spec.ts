@@ -1,5 +1,47 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test("guest Studio sends only a selected source, applied country brief and explicit optional support copy", async ({page}) => {
+  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a66kAAAAASUVORK5CYII=","base64");
+  let uploads=0, submissions=0, copies=0;
+  await page.route("**/api/guest/studio**",async route=>{
+    const op=new URL(route.request().url()).searchParams.get("action");
+    if(op==="session")return route.fulfill({json:{}});
+    if(op==="upload"){uploads++;return route.fulfill({json:{assetId:"guest-source",projectId:"guest-private"}});}
+    if(op==="asset")return route.fulfill({contentType:"image/png",body:png});
+    if(op==="deliver"){const body=route.request().postDataJSON();expect(body.supportCopy).toBe(true);expect(body.consent).toBe(true);copies++;return route.fulfill({json:{sent:true}});}
+    if(route.request().method()==="POST"){
+      const brief=route.request().postDataJSON();expect(brief.sourceAssetId).toBe("guest-source");expect(brief.prompt).toContain("Norway");expect(brief.consent).toBe(true);
+      submissions++;return route.fulfill({json:{id:brief.id,state:"SUCCEEDED",sourceAssetId:brief.sourceAssetId,outputAssetId:"guest-result",media:"image"}});
+    }
+    return route.fulfill({json:[]});
+  });
+  await page.goto("/app/tools/room-reimagination?gate=guest");
+  const generate=page.getByRole("button",{name:"Generate room"});
+  await expect(generate).toBeDisabled();
+  const source=page.locator("#source-image");
+  await source.locator('input[type=file]').setInputFiles({name:"studio.png",mimeType:"image/png",buffer:png});
+  await expect.poll(()=>uploads).toBe(1);
+  await page.getByText("Local materials and climate",{exact:true}).click();
+  await page.getByRole("textbox",{name:"Country or region"}).fill("Norway");
+  await page.getByRole("button",{name:"Add to description"}).click();
+  await page.getByRole("checkbox",{name:/Send this photo/}).check();
+  await expect(generate).toBeEnabled();
+  await generate.click();
+  const delivery=page.locator(".guest-delivery");
+  await expect(delivery).toBeVisible();
+  await expect(delivery.getByRole("checkbox")).not.toBeChecked();
+  await delivery.getByRole("textbox").fill("fixture@example.invalid");
+  await delivery.getByRole("checkbox").check();
+  await delivery.getByRole("button",{name:"Send my link"}).click();
+  await expect(delivery.getByRole("status")).toContainText("Link sent");
+  expect(copies).toBe(1);expect(submissions).toBe(1);
+  await page.goto("/app/tools/room-reimagination?gate=guest-unavailable");
+  await expect(generate).toBeDisabled();
+  await expect(page.getByText(/Guest renders are temporarily unavailable/)).toBeVisible();
+  await source.locator('input[type=file]').setInputFiles({name:"device.png",mimeType:"image/png",buffer:png});
+  expect(uploads).toBe(1);expect(submissions).toBe(1);
+});
+
 
 async function showWorkspace(page: Page) {
   const summary = page.locator("summary").filter({hasText: /^(Choose a workspace|Velg arbeidsområde)$/});

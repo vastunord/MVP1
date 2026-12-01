@@ -11,6 +11,7 @@ import {
   withdrawDeletedAsset,
 } from "../src/server/asset-consent.ts";
 import { sharingPolicy } from "../src/lib/publication-consent.ts";
+import { publishedObject, publishedCards } from "../src/server/published-renders.ts";
 
 const require = createRequire(import.meta.url);
 const development = createRequire(
@@ -83,7 +84,7 @@ test("version-specific owner consent, channel separation, editorial withdrawal a
           state: "VALIDATED",
           mimeType,
           byteSize: 42,
-          privateObjectKey: "private/fixture/" + id,
+          privateObjectKey: "private/workspace/" + id + ".jpg",
         },
       });
     await create("photo", "image/jpeg");
@@ -137,14 +138,15 @@ test("version-specific owner consent, channel separation, editorial withdrawal a
     assert.equal(await db.galleryItem.count(), 0);
     await set("owner", "photo", photo.id, "GALLERY", true);
     await set("owner", "clip", clip.id, "YOUTUBE", true);
-    await db.galleryItem.create({
+    const publication = await db.galleryItem.create({
       data: {
         workspaceId: "workspace",
         assetVersionId: photo.id,
         state: "PUBLISHED",
+        captionEn:"An approved room.",captionNb:"Et godkjent rom.",
       },
     });
-    await db.editorialReview.create({
+    const review=await db.editorialReview.create({
       data: {
         workspaceId: "workspace",
         assetVersionId: photo.id,
@@ -153,11 +155,44 @@ test("version-specific owner consent, channel separation, editorial withdrawal a
         state: "APPROVED",
       },
     });
+    await db.editorialReview.update({where:{id:review.id},data:{reviewedAt:new Date()}});
+    await db.galleryItem.update({where:{id:publication.id},data:{publishedAt:new Date()}});
+    assert.deepEqual(await publishedCards(db,true),[],"An approved source photo is never a public generated result");
+    await create("original","image/jpeg");
+    const job=await db.renderJob.create({data:{workspaceId:"workspace",projectId:"project",toolId:"room-reimagination",sourceAssetId:"original",
+      outputAssetId:"photo",state:"SUCCEEDED"}});
+    assert.deepEqual(await publishedCards(db,true),[{id:publication.id,caption:"An approved room."}]);
+    assert.deepEqual(await publishedCards(db,false),[{id:publication.id,caption:"Et godkjent rom."}]);
+    assert.deepEqual(await publishedObject(db,publication.id),{key:"private/workspace/photo.jpg",mime:"image/jpeg",size:42});
+    await db.renderJob.update({where:{id:job.id},data:{state:"FAILED"}});
+    assert.equal(await publishedObject(db,publication.id),null);
+    await db.renderJob.update({where:{id:job.id},data:{state:"SUCCEEDED"}});
+    await db.editorialReview.update({where:{id:review.id},data:{state:"PENDING"}});
+    assert.equal(await publishedObject(db,publication.id),null);
+    await db.editorialReview.update({where:{id:review.id},data:{state:"APPROVED"}});
+    await db.asset.update({where:{id:"photo"},data:{state:"QUARANTINED"}});
+    assert.equal(await publishedObject(db,publication.id),null);
+    await db.asset.update({where:{id:"photo"},data:{state:"VALIDATED"}});
+    // Exercise reads and version writes through precisely the deployed role
+    // grants, while keeping editorial publication outside that role.
+    await memory.exec("CREATE ROLE vastunord_prod_runtime LOGIN; CREATE TABLE _prisma_migrations (id text)");
+    await memory.exec(await readFile(new URL("../scripts/production-runtime-grants.sql",import.meta.url),"utf8"));
+    await db.$executeRawUnsafe("SET ROLE vastunord_prod_runtime");
+    assert.equal((await db.$queryRawUnsafe("SELECT current_user AS role"))[0].role,"vastunord_prod_runtime");
+    assert.deepEqual(await publishedCards(db,true),[{id:publication.id,caption:"An approved room."}]);
+    assert.equal((await publishedObject(db,publication.id))?.key,"private/workspace/photo.jpg");
+    const acl=(await db.$queryRawUnsafe(`SELECT has_table_privilege(current_user,'public."AssetVersion"','SELECT') AND
+      has_table_privilege(current_user,'public."AssetVersion"','INSERT') AS versions,
+      has_table_privilege(current_user,'public."GalleryItem"','INSERT') AS publish`))[0];
+    assert.equal(acl.versions,true);assert.equal(acl.publish,false);
+    await db.$executeRawUnsafe("RESET ROLE");
     await assert.rejects(
       set("colleague", "photo", photo.id, "GALLERY", false),
       (e) => e.status === 404,
     );
     await set("owner", "photo", photo.id, "GALLERY", false);
+    assert.deepEqual(await publishedCards(db,true),[]);
+    assert.equal(await publishedObject(db,publication.id),null,"Revoked gallery URLs cannot be reopened");
     assert.equal((await db.galleryItem.findFirst()).state, "WITHDRAWN");
     assert.equal((await db.editorialReview.findFirst()).state, "PENDING");
     assert.ok(

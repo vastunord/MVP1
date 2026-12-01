@@ -531,7 +531,7 @@ export function VisitorExperience({
         <button
           type="button"
           className="vn-dock-button vn-prana-dock"
-          aria-label={en ? "Open Prana assistant" : "Åpne Prana-assistenten"}
+          aria-label={en ? "Ask Prana" : "Spør Prana"}
           aria-haspopup="dialog"
           aria-expanded={layer === "prana"}
           onClick={() => launch("prana")}

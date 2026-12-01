@@ -36,7 +36,8 @@ import { ProjectsScreen, AccountScreen } from "@/components/project-screens";
 import { readServerConfig } from "@/server/config";
 import { studioPageTitle } from "@/lib/studio-metadata";
 import { studioAuthQuery, studioReturn } from "@/lib/studio-return";
-import { renderFunding } from "@/server/retail-render-budget";
+import { renderFunding, guestBudgetId, noncommercialSupplyReady } from "@/server/retail-render-budget";
+import { activePrajnaProfile } from "@/lib/studio-render";
 import type { SubmissionGate } from "@/lib/studio-render";
 import {
   identityFields,
@@ -292,6 +293,17 @@ export default async function Page({
   const en = locale === "en";
   if (path[0] === "tools" && path.length === 2) {
     if (!tool) notFound();
+    const guestMode=!signedIn && authEnabled && Boolean(activePrajnaProfile(tool.id,"fast","design"));
+    let guestReady=false;
+    if(guestMode && guestBudgetId(process.env)){
+      const db=createDatabase();
+      try {
+        const [guestSchema]=await db.$queryRaw<{ready:boolean}[]>`SELECT coalesce(has_table_privilege(current_user,
+          to_regclass('public."GuestStudioSession"'),'INSERT'),false) AND coalesce(has_column_privilege(current_user,
+          to_regclass('public."GuestStudioAttempt"'),'jobId','INSERT'),false) AS ready`;
+        guestReady=guestSchema?.ready && await noncommercialSupplyReady(db,process.env);
+      } catch { guestReady=false; } finally { await db.$disconnect(); }
+    }
     content = (
       <Editor
         key={tool.id + (sample?.id ?? "")}
@@ -299,12 +311,13 @@ export default async function Page({
         userId={editorUserId}
         locale={locale}
         sample={sample}
-        uploadsEnabled={signedIn && readServerConfig().uploadsEnabled}
-        renderEnabled={signedIn && renderReady}
-        submissionEnabled={renderReady && testerMaySubmit}
-        fundingSource={fundingSource}
+        guest={guestMode}
+        uploadsEnabled={guestMode || signedIn && readServerConfig().uploadsEnabled}
+        renderEnabled={guestMode || signedIn && renderReady}
+        submissionEnabled={guestReady || renderReady && testerMaySubmit}
+        fundingSource={guestReady?"noncommercial":fundingSource}
         availableUnits={availableUnits}
-        submissionGate={submissionGate}
+        submissionGate={guestMode ? (guestReady?undefined:"shared-capacity"):submissionGate}
         loginUrl={!signedIn && authEnabled ? publicHref("/login" + loginIntent, locale) : undefined}
         improveEnabled={Boolean(pranaSettings(process.env))}
       />

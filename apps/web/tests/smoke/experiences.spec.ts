@@ -37,11 +37,11 @@ test("knowledge and Prana offer local reading and accessible empty states", asyn
   await main.locator("summary").click();
   await expect(main.getByText(/Legg prøver av tre/)).toBeVisible();
   await expect(main.getByRole("link", { name: /Prana/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Åpne Prana-assistenten" }).click();
+  await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prana", exact:true })).click();
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();
   expect(await panel.evaluate((node) => node.matches(":modal"))).toBe(false);
-  await panel.getByRole("button", { name: "Utforsk tips" }).click();
+  await panel.getByRole("tab", { name: "Quick Tips", exact:true }).click();
   await panel
     .getByRole("group", { name: "Velg tema", exact: true })
     .getByRole("button", { name: "Planløsning", exact: true }).click();
@@ -53,7 +53,7 @@ test("knowledge and Prana offer local reading and accessible empty states", asyn
   await main.getByLabel("Søk i guidene").focus();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Åpne Prana-assistenten" })).toBeFocused();
+  await expect(page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prana", exact:true }))).toBeFocused();
 });
 
 test("sample budget and wallet work without payments", async ({ page }) => {

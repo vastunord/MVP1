@@ -95,8 +95,8 @@ function AlignedReveal({ pair, locale, priority }: { pair: RevealPair; locale: L
       </div><figcaption>{en ? "After · AI concept" : "Etter · KI-konsept"}</figcaption></figure>
     </div>
     <div className="reveal-playback">
-      {!reduced && <button type="button" disabled={!ready} onClick={() => { if (complete) { elapsed.current=0; setProgress(0); setHover(false); setPaused(false); } else { setPaused(!paused); setHover(false); } }}>
-        {complete ? en ? "Replay" : "Spill igjen" : paused ? en ? "Play" : "Spill av" : "Pause"}
+      {!reduced && <button type="button" aria-label={complete ? en ? "Replay" : "Spill igjen" : paused ? en ? "Play" : "Spill av" : "Pause"} disabled={!ready} onClick={() => { if (complete) { elapsed.current=0; setProgress(0); setHover(false); setPaused(false); } else { setPaused(!paused); setHover(false); } }}>
+        <span aria-hidden="true">{complete ? "↻" : paused ? "▷" : "Ⅱ"}</span>
       </button>}
       <input type="range" aria-label={en ? "Compare original and concept" : "Sammenlign original og konsept"} min={0} max={100} step={1} value={Math.round(100*p)}
         onChange={event => { const next=event.currentTarget.valueAsNumber/100; setManualPosition(next); setPaused(true); elapsed.current=750+next*3200; setProgress(next); }}/>

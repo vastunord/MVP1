@@ -650,7 +650,7 @@ export function PersonalWorkspace({
             ) : (
               <>
                 <Link className="button ac-primary" href="/app/">
-                  {t("Åpne Studio", "Open Studio")}{" "}
+                  {t("Prøv Studio gratis", "Try Studio for free")}{" "}
                   <span aria-hidden="true">↗</span>
                 </Link>
                 <Link href="/app/profile">

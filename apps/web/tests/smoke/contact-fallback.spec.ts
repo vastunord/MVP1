@@ -9,9 +9,12 @@ for (const en of [false,true]) {
     });
     await page.goto((en?"/en":"")+"/contact?topic=watermark#contact-form");
     const form = page.locator("#contact-form");
+    await expect(page.locator("#contact-paths .vn-contact-path-photo")).toHaveCount(5);
+    await expect(form.locator('a[href="/app/"]')).toHaveCount(0);
     await expect(form.locator(".mp-kicker")).toHaveText(en?"Watermark":"Vannmerke");
     await page.getByRole("link",{name:en?/^Partnerships/:/^Samarbeid/}).click();
     await expect(form.locator(".mp-kicker")).toHaveText(en?"Partnerships":"Samarbeid");
+    await expect(form.locator("textarea")).toHaveValue(en?"I would like to partner on ":"Jeg ønsker å samarbeide om ");
     await form.locator("input[name=name]").fill("Studio fixture");
     await form.locator("input[name=email]").fill("fixture@example.invalid");
     await form.locator("textarea").fill("I have a question about the living room.");
@@ -26,7 +29,7 @@ for (const en of [false,true]) {
   });
 }
 
-test("contact improvement sends only the description and retains the draft when sign-in is required", async ({page}) => {
+test("contact improvement sends only the description and retains the draft if a session expires", async ({page}) => {
   const bodies: unknown[] = [];
   await page.route("**/api/studio/improve", async route => {
     bodies.push(route.request().postDataJSON());
@@ -39,11 +42,28 @@ test("contact improvement sends only the description and retains the draft when 
   await form.locator("input[name=email]").fill("private@example.invalid");
   await form.getByRole("textbox",{name:"Message",exact:true}).fill("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prana"}).click();
-  await expect(form.getByRole("status")).toContainText("Sign in");
+  await expect(form.getByRole("status")).toContainText("session could not be verified");
   await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prana"}).click();
   await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("A warm, layered living room.");
-  expect(bodies).toEqual(Array(2).fill({question:"Warm layers for the room",language:"en"}));
+  expect(bodies).toEqual(Array(2).fill({question:"Warm layers for the room",language:"en",purpose:"enquiry"}));
+});
+
+test("sharing a Prana question prefills only the local editable contact draft",async({page})=>{
+  await page.addInitScript(()=>sessionStorage.setItem("vn:prana-support-draft:v1",JSON.stringify({text:"How would I light a reading room?",createdAt:Date.now()})));
+  const posts:unknown[]=[];
+  await page.route("**/api/contact",route=>{posts.push(route.request().postDataJSON());return route.fulfill({status:201,json:{status:"received"}})});
+  await page.goto("/en/contact?topic=support&source=prana#contact-form");
+  await expect(page.locator("#contact-form textarea")).toHaveValue("How would I light a reading room?");
+  expect(await page.evaluate(()=>sessionStorage.getItem("vn:prana-support-draft:v1"))).toBeNull();
+  expect(posts.length).toBe(0);
+  await page.locator("#contact-form textarea").fill("Please help with lighting near my sofa.");
+  await page.locator("#contact-form input[name=name]").fill("Test");
+  await page.locator("#contact-form input[name=email]").fill("test@example.invalid");
+  await page.locator("#contact-form input[name=permission]").check();
+  await page.locator("#contact-form button[type=submit]").click();
+  await expect.poll(()=>posts.length).toBe(1);
+  expect(posts[0]).toMatchObject({source:"prana",message:"Please help with lighting near my sofa."});
 });
 
 test("offline cookie decision stays effective and synchronizes once under its original receipt on reload", async ({page}) => {

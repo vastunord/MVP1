@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { authBaseUrl } from "./auth-readiness.ts";
 import { isPreviewDatabase } from "./preview-target.ts";
+import { isProductionDatabase } from "./production-target.ts";
+import { approvedSender, notificationInbox } from "./mail-identity.ts";
 
 type Environment = Record<string, string | undefined>;
 export type NewsletterLocale = "nb-NO" | "en";
@@ -15,7 +17,8 @@ export function newsletterSettings(env: Environment, unsubscribe = false) {
   const preview = env.APP_ENV === "preview" && env.VERCEL_ENV === "preview" && isPreviewDatabase(env.DATABASE_URL);
   if ((env.APP_ENV !== "development" && !production && !preview) ||
     ((env.VERCEL === "1" || env.VERCEL_ENV) && env.VERCEL_ENV !== env.APP_ENV) ||
-    (production && !unsubscribe && env.COMMERCIAL_LAUNCH_APPROVED !== "true"))
+    (production && (!isProductionDatabase(env.DATABASE_URL) || env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0" ||
+      (!unsubscribe && (!approvedSender(env.AUTH_EMAIL_FROM) || !notificationInbox(env))))))
     return null;
   if (
     !env.DATABASE_URL ||

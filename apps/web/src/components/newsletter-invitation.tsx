@@ -186,6 +186,7 @@ export function NewsletterInvitation({
         )}
       </div>
       <div className="vn-ticket-stub" aria-hidden="true">
+        <Image className="vn-ticket-study" src="/reference/editorial/album-atelier.webp" width={320} height={240} alt="" unoptimized/>
         <svg
           width="38"
           height="38"

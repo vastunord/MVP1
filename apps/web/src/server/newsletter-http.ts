@@ -11,6 +11,7 @@ import {
   type NewsletterAction,
 } from "./newsletter";
 import { sendTransactionalEmail } from "./resend-delivery";
+import { notificationInbox } from "./mail-identity";
 
 export const newsletterReply = (status: string, code: number) =>
   Response.json(
@@ -67,6 +68,25 @@ export async function newsletterPost(
     if (!id) return newsletterReply("invalid-link", 400);
     db = createDatabase();
     const applied = await newsletterStore(db).apply(action, id, now);
+    if (applied && action === "confirm") {
+      const inbox = notificationInbox(process.env);
+      if (inbox) {
+        // A valid confirmation token lasts 24 hours. Replaying it reuses
+        // the same Resend delivery key for the same confirmation.
+        const subscriber = await db.newsletterSubscriber.findFirst({
+          where:{id,confirmedAt:{gt:new Date(+now-86400000)},unsubscribedAt:null},select:{email:true}});
+        if (subscriber) {
+          try {
+            await sendTransactionalEmail(inbox,"Vastu Nord · Newsletter confirmed",
+              subscriber.email + "\n\n" + id,"newsletter-confirmed-"+id);
+          } catch {
+            // Confirmation is durable first. An operator can correlate this
+            // reference to a confirmed signup. No email address or token in logs.
+            console.warn("newsletter.operator-notification.unconfirmed",id);
+          }
+        }
+      }
+    }
     return applied
       ? newsletterReply(
           action === "confirm" ? "confirmed" : "unsubscribed",

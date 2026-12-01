@@ -21,7 +21,8 @@ for (const width of [390, 768, 1280, 1440]) {
     const b = (await concept.boundingBox())!;
     // The rotation stage keeps both photographs beside one another at every width.
     expect(b.width / a.width).toBeCloseTo(2, 1);
-    expect(b.x).toBeGreaterThan(a.x + a.width);
+    // The enlarged comparison is intentionally edge-to-edge, without a gutter.
+    expect(b.x).toBeCloseTo(a.x + a.width, 1);
     expect(b.x + b.width).toBeLessThanOrEqual(width);
     for (const value of [0,25,50,75,100]) {
       await slider.fill(String(value));

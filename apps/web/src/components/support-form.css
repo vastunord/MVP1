@@ -14,3 +14,11 @@
 .vn-support-admin details { padding:.7rem 0; border-block-end:1px solid color-mix(in srgb,currentColor 20%,transparent); }
 .vn-support-admin summary {cursor:pointer;}
 .vn-support-text {white-space:pre-wrap;}
+.mp-contact-paths a {display:flex;flex-direction:column;gap:.45rem;min-width:0;overflow:hidden;}
+.mp-contact-paths .vn-contact-path-photo {width:100%;height:auto;aspect-ratio:5 / 3;object-fit:cover;border-radius:.65rem;margin-bottom:.45rem;}
+.vn-support-tools button {display:inline-flex;align-items:center;gap:.42rem;min-height:44px;}
+.vn-support-tools button:disabled {opacity:.7;cursor:default;}
+.vn-admin-index {display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;}
+.vn-admin-index a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.2em;}
+.vn-admin-reports {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem;}
+.vn-admin-summary {border-top:1px solid var(--border);margin-top:1.25rem;padding-top:.5rem;}

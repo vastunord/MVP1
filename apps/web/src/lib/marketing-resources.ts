@@ -1,3 +1,4 @@
+import { fieldGuides } from "./field-guides.ts";
 import { guides } from "../components/workspace-experience-data.ts";
 import type { Locale } from "./i18n";
 
@@ -12,6 +13,7 @@ export function marketingResources(locale: Locale) {
     t("Materialer", "Materials"),
     t("Belysning", "Lighting"),
     t("Planlegging", "Planning"),
+    t("Innovasjon", "Innovation"),
   ];
   const articles = [
     {
@@ -113,5 +115,5 @@ export function marketingResources(locale: Locale) {
       nextStep: t("Sammenlign rommet morgen og kveld før du velger lyskilder. Bestem hvor du trenger arbeidslys og hvor et mykere lys er nyttig; bruk en kvalifisert elektriker til elektrisk arbeid.", "Compare the room in the morning and evening before choosing lights. Decide where task lighting helps and where softer light is useful; use a qualified electrician for electrical work."),
     },
   ];
-  return { categories, articles };
+  return { categories, articles:[...articles,...fieldGuides(locale)] };
 }

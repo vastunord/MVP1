@@ -200,7 +200,7 @@ function Knowledge({ t, locale, studyCards }: ViewProps & { locale: Locale; stud
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const tags = knowledgeTopics;
-  const topicLabels = marketingResources(locale).categories.map((name, index) => ({id: tags[index], name}));
+  const topicLabels = marketingResources(locale).categories.map((name, index) => ({id: tags[index], name, count:studyCards.filter(card=>card.tags.includes(index)).length + guides.filter(g=>quickTipTopic(g.id)===tags[index]).length})).sort((a,b)=>b.count-a.count);
   useEffect(() => {
     const restore = () => {
       const state = readKnowledgeState(window.location.search);
