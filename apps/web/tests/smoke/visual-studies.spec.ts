@@ -13,9 +13,9 @@ test("mobile reader scans the bilingual study and illustrative palette", async (
     .getByLabel("Search resources")
     .fill("Window glow over still water");
   // The new field guides can reference the same study. Open its own card.
-  const study = main.locator(".mp-read").filter({has:page.getByRole("heading",{name:"Window glow over still water",exact:true})});
-  await expect(study).toHaveCount(1);
-  await study.locator(":scope > a").click();
+  const study = main.locator(`.mp-read > a[href^='/en/resources/${slug}?']`);
+  await expect(study).toHaveText(/Window glow over still water/);
+  await study.click();
   await expect(page).toHaveURL(new RegExp("/en/resources/" + slug + "\\?q="));
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(
     "Window glow over still water",
@@ -54,7 +54,7 @@ test("Studio Knowledge links directly to the same article", async ({
   await search.fill(
     english ? "Window glow over still water" : "Vindusglød over stille vann",
   );
-  const result = main.locator(".xp-study-card");
+  const result = main.locator(`.xp-study-card[href*='/resources/${slug}?']`);
   await expect(result).toHaveCount(1);
   await result.click();
   await expect(page).toHaveURL(new RegExp("/resources/" + slug + "\\?.*from=studio"));
