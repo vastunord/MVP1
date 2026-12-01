@@ -1,0 +1,52 @@
+name: Stage a Vastu Nord Production candidate
+on:
+  push:
+    tags: ['vn-production-stage-*']
+
+permissions:
+  contents: read
+concurrency:
+  group: vn-stage-production
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify the release tag and published application head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = vastunord/MVP1
+          test "$GITHUB_REF_NAME" = "vn-production-stage-$GITHUB_SHA"
+          test "$(gh api repos/vastunord/MVP1/git/ref/heads/feat/v7-brand-photo-entry --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Package the exact tracked application
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/vn-release"
+          git archive HEAD -- apps/web packages package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc |
+            tar -x -C "$RUNNER_TEMP/vn-release"
+          mkdir "$RUNNER_TEMP/vn-release/.vercel"
+          echo '{"orgId":"team_XXq1MkmBmNipFuTqB7Ozv6GV","projectId":"prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0"}' > "$RUNNER_TEMP/vn-release/.vercel/project.json"
+      - name: Install the project's pinned Vercel CLI
+        run: npm install --prefix "$RUNNER_TEMP/vn-cli" --no-audit --no-fund vercel@66.5.0
+      - name: Stage without assigning the public alias
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_XXq1MkmBmNipFuTqB7Ozv6GV
+          VERCEL_PROJECT_ID: prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_TOKEN"
+          cd "$RUNNER_TEMP/vn-release"
+          "$RUNNER_TEMP/vn-cli/node_modules/.bin/vercel" deploy --yes --prod --skip-domain --archive=tgz \
+            --token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID" \
+            --meta "sourceCommit=$GITHUB_SHA" --meta "githubCommitSha=$GITHUB_SHA" \
+            --build-env VN_NEON_OPERATOR=off --build-env VN_PRANA_DIAGNOSTIC=0 --build-env VN_PROBE_RELEASE_PROVIDERS=0 \
+            --env MNML_SUBMISSION_ENABLED=false --build-env MNML_SUBMISSION_ENABLED=false \
+            --env MNML_GUEST_SUBMISSION_ENABLED=false --build-env MNML_GUEST_SUBMISSION_ENABLED=false

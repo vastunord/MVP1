@@ -22,9 +22,9 @@ async function watermarkedResults(
   ids: string[],
 ) {
   return db.$queryRaw<
-    { jobId: string; tool: string; key: string; index: number }[]
+    { jobId: string; tool: string; key: string; sha256: string | null; byteSize: bigint; index: number }[]
   >`
-    SELECT j.id AS "jobId",j."toolId" AS tool,a."privateObjectKey" AS key,(requested.ordinal-1)::int AS index
+    SELECT j.id AS "jobId",j."toolId" AS tool,a."privateObjectKey" AS key,a.sha256,a."byteSize",(requested.ordinal-1)::int AS index
     FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) WITH ORDINALITY AS requested(id,ordinal)
     JOIN "RenderJob" j ON j.id=requested.id
     JOIN "Asset" a ON a.id=j."outputAssetId" AND a."workspaceId"=j."workspaceId" AND a."projectId"=j."projectId"
@@ -151,7 +151,7 @@ export async function readSessionResult(
       throw missing();
     const item = await watermarkedResult(db, scope, ids[index]);
     if (!item) throw missing();
-    return { key: item.key };
+    return { key: item.key, sha256:item.sha256, byteSize:Number(item.byteSize) };
   }
   const items = (await watermarkedResults(db, scope, ids)).map(
     ({ index, tool }) => ({ index, tool }),

@@ -50,3 +50,15 @@ test("a mismatched file is closed and cannot be exported with the wrong format",
   })),/metadata mismatch/);
   assert.equal(cancelled,true);
 });
+
+test("marked export integrity blocks same-size replacement and truncated storage streams", async () => {
+  const { createHash } = await import("node:crypto");
+  const expected = Uint8Array.from([1, 2, 3]);
+  const sha256 = createHash("sha256").update(expected).digest("hex");
+  const read = (bytes: Uint8Array) => privateAttachment(actor,{...asset,sha256,byteSize:3}, async () => ({
+    stream: new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } }),
+    blob: {contentType:asset.mimeType, size:3},
+  }));
+  assert.deepEqual(new Uint8Array(await (await read(expected)).arrayBuffer()),expected);
+  for(const wrong of [[1,2],[1,2,4],[1,2,3,4]]) await assert.rejects(read(Uint8Array.from(wrong)),/Invalid stored export/);
+});

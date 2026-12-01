@@ -457,6 +457,7 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
   const data = branded ? await brandRender(master, info.width!, info.height!,
     currentRenderWatermark(row.submissionSettings),
     requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined) : master;
+  const markedHash = branded ? createHash("sha256").update(data).digest("hex") : null;
   const masterKey = renderMasterKey(actor.workspaceId, assetId);
   const mime = video ? "video/mp4" : "image/webp";
   const objectKey =
@@ -492,6 +493,7 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
           byteSize: data.length,
           width: info.width,
           height: info.height,
+          sha256: markedHash,
           ...(branded ? { versions: { create: [
             { version: 1, privateObjectKey: masterKey, mimeType: mime, byteSize: master.length },
             { version: 2, privateObjectKey: objectKey, mimeType: mime, byteSize: data.length },
@@ -506,7 +508,7 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
           targetId: assetId,
           metadata: {
             jobId: id, version: 2, mimeType: mime, width: info.width, height: info.height,
-            byteSize: data.length, sha256: createHash("sha256").update(data).digest("hex"),
+            byteSize: data.length, sha256: markedHash,
           },
         } });
       }

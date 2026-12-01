@@ -1,3 +1,4 @@
+import { verifiedExportBytes } from "@/server/export-bytes";
 import { get } from "@vercel/blob";
 import { type NextRequest, NextResponse } from "next/server";
 import { createDatabase } from "@/server/db";
@@ -31,7 +32,7 @@ async function handle(request:NextRequest,write:boolean) {
     if (write && op==="receipt") {
       const {token}=await requestBody(request);
       if(!validGuestToken(token)) return json({error:"Unavailable"},404);
-      const [asset]=await db.$queryRaw<{privateObjectKey:string}[]>`SELECT a."privateObjectKey" FROM "GuestStudioAttempt" g
+      const [asset]=await db.$queryRaw<{privateObjectKey:string;sha256:string|null;byteSize:bigint}[]>`SELECT a."privateObjectKey",a.sha256,a."byteSize" FROM "GuestStudioAttempt" g
         JOIN "RenderJob" j ON j.id=g."jobId" AND j.state='SUCCEEDED'
         JOIN "Asset" a ON a.id=j."outputAssetId" AND a."ownerId" IS NULL AND a."workspaceId"=j."workspaceId"
         AND a."projectId"=j."projectId" AND a.state='VALIDATED' AND a."mimeType"='image/webp'
@@ -40,7 +41,7 @@ async function handle(request:NextRequest,write:boolean) {
         JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."deletedAt" IS NULL AND p."archivedAt" IS NULL
         WHERE g."receiptHash"=${tokenHash(token)} AND g."receiptExpiresAt">now()`;
       if (!asset) return json({error:"Expired or unavailable"},404);
-      return await image(asset.privateObjectKey,"image/webp",true);
+      return await image(asset.privateObjectKey,"image/webp",true,asset.sha256,Number(asset.byteSize));
     }
     const token=validGuestToken(supplied)?supplied:guestToken(), sessionHash=tokenHash(token);
     const scope=validGuestToken(supplied)?await guestSession(db,sessionHash):undefined;
@@ -49,7 +50,7 @@ async function handle(request:NextRequest,write:boolean) {
       const id=request.nextUrl.searchParams.get("id") || "";
       const asset=await db.asset.findFirst({where:{id,...scope,ownerId:null,state:"VALIDATED",origin:"USER"}});
       if (!asset) return json({error:"Unavailable"},404);
-      return await image(asset.privateObjectKey,asset.mimeType,request.nextUrl.searchParams.get("attachment")==="1");
+      return await image(asset.privateObjectKey,asset.mimeType,request.nextUrl.searchParams.get("attachment")==="1",asset.sha256,Number(asset.byteSize));
     }
     if (!write && op==="session") return json({projectId:scope?.projectId});
     if (!write) {
@@ -99,10 +100,15 @@ async function handle(request:NextRequest,write:boolean) {
     return json({error:"Guest Studio unavailable"},503);
   } finally {await db?.$disconnect();}
 }
-async function image(key:string,mime:string,download:boolean) {
+async function image(key:string,mime:string,download:boolean,sha256:string|null,byteSize:number) {
   const blob=await get(key,{access:"private",useCache:false});
   if (!blob || blob.statusCode!==200) return json({error:"Unavailable"},404);
-  return new Response(blob.stream,{headers:{...headers,"Content-Type":mime,
+  if (blob.blob.contentType!==mime || blob.blob.size!==byteSize) {
+    await blob.stream.cancel();
+    return json({error:"Unavailable"},404);
+  }
+  const body = sha256 ? await verifiedExportBytes(blob.stream,byteSize,sha256) : blob.stream;
+  return new Response(body,{headers:{...headers,"Content-Type":mime,"Content-Length":String(byteSize),
     ...(download?{"Content-Disposition":'attachment; filename="Vastu-Nord-Studio.webp"'}:{})}});
 }
 export const GET=(request:NextRequest)=>handle(request,false);

@@ -1,6 +1,7 @@
 // The existing demo can build with private services closed. A release enabling
 // them must prove that the actual protected Vercel configuration is usable.
 import pg from "pg";
+import { studioVerificationStatus } from "../src/server/studio-challenge.ts";
 import { releaseServiceChecks } from "../src/server/release-service-checks.ts";
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import { controlledRenderingAllowanceReady } from "../src/lib/studio-test-access.ts";
@@ -51,6 +52,7 @@ if (process.env.VERCEL_ENV === "production") {
       console.log("VN synthetic Prana provider replies", await checkPranaReplies(process.env));
   }
   const url = process.env.DATABASE_URL;
+  console.log("Studio mailbox readiness", studioVerificationStatus(process.env));
   const serviceChecks = releaseServiceChecks(process.env);
   if (Object.keys(serviceChecks).length) console.log("VN Production service bindings", serviceChecks);
   if (Object.values(serviceChecks).includes(false)) throw new Error("An enabled Production service binding failed verification.");

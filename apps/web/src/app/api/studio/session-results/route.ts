@@ -1,3 +1,4 @@
+import { verifiedExportBytes } from "@/server/export-bytes";
 import { get } from "@vercel/blob";
 import { type NextRequest } from "next/server";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
@@ -62,10 +63,16 @@ export async function POST(request: NextRequest) {
       });
       if (!blob || blob.statusCode !== 200)
         return reply({ error: "Unavailable" }, 404);
-      return new Response(blob.stream, {
+      if (blob.blob.contentType !== "image/webp" || blob.blob.size !== result.byteSize) {
+        await blob.stream.cancel();
+        return reply({ error: "Unavailable" },404);
+      }
+      const body = result.sha256 ? await verifiedExportBytes(blob.stream,result.byteSize,result.sha256) : blob.stream;
+      return new Response(body, {
         headers: {
           ...headers,
           "Content-Type": "image/webp",
+          "Content-Length": String(result.byteSize),
           "Content-Disposition":
             'attachment; filename="Vastu-Nord-Studio.webp"',
         },

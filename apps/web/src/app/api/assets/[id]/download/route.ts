@@ -24,7 +24,7 @@ export async function GET(request: Request, context: Context) {
       const asset = await ctx.db.asset.findFirst({
         where: {id, ownerId: actor.userId, workspaceId: actor.workspaceId, origin: "USER", state: "VALIDATED"},
         select: {id:true, ownerId:true, workspaceId:true, origin:true, state:true, mimeType:true,
-          byteSize:true, privateObjectKey:true, createdAt:true, project:{select:{name:true}}},
+          byteSize:true, sha256:true, privateObjectKey:true, createdAt:true, project:{select:{name:true}}},
       });
       return await privateAttachment(actor, asset && {...asset, objectKey:asset.privateObjectKey,
         projectName:asset.project?.name ?? null, byteSize:Number(asset.byteSize)}, async key => {

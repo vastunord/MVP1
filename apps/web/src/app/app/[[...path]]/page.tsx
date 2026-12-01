@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { getSessionCookie } from "better-auth/cookies";
 import { Header } from "@/components/header";
 import { StudioShell, Directory } from "@/components/workspace";
+import { studioVerificationStatus } from "@/server/studio-challenge";
 import { FreeStudio } from "@/components/free-studio";
 import { Editor } from "@/components/editor";
 import { editorialSample } from "@/lib/visual-studies";
@@ -285,7 +286,7 @@ export default async function Page({
         recentProjects={[]}
       />
     );
-  else if (isLibrary) content = <FreeStudio locale={locale} improveEnabled={Boolean(pranaSettings(process.env))} />;
+  else if (isLibrary) content = <FreeStudio locale={locale} sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined} improveEnabled={Boolean(pranaSettings(process.env))} />;
   else if (path[0] === "projects" && path.length <= 2)
     content = (
       <>

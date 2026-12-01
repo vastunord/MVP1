@@ -2,6 +2,8 @@
 
 ## 1 December 2026 · Unified Studio implementation checkpoint
 
+The candidate adds a separate passwordless Studio mailbox session and a Cloudflare Turnstile challenge for sending email codes. Postgres enforces expiry, the five-guess limit, resend bounds and one-time redemption. The email surface requires a valid sender, restricted Production DB, live Turnstile bindings and `VN_STUDIO_EMAIL_ENABLED=true`. New marked exports persist their SHA-256 on the asset. Session downloads, guest downloads and owner attachments check stored bytes against the recorded digest. New generation remains closed. [Current acceptance evidence](compliance/TOOL_AND_SURFACE_COVERAGE.md)
+
 At 22:30 Oslo time, GitHub Actions confirmed that Vercel links the Vastu Nord project to `vastunord/MVP1` with application root `apps/web`. The Production alias `vastunord-web.vercel.app` reported READY at `8e17f14cd32df8f7f141da48db97b58e256a0c1c`. The read-only workflow ran from `99d3c81` and passed on attempt 2. The earlier missing-token issue is resolved. [Vercel verification log](https://github.com/vastunord/MVP1/actions/runs/46747715066/job/143008365058)
 
 GitHub Actions also verified the pinned Frankfurt Neon project, Production branch, endpoint and recovery child using the repository's Actions credential. The optional PR workflow creates schema-only branches with 14-day expiry when `NEON_PR_BRANCHES_ENABLED=true`. Local cleanup fixtures passed. The PR lifecycle awaits live verification. [Neon verification run](https://github.com/vastunord/MVP1/actions/runs/46747562580)

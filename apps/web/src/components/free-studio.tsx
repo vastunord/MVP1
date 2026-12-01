@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { StudioMailbox } from "./studio-mailbox";
 import { StudioDictation } from "./studio-dictation";
 import { StudioPrompt } from "./studio-prompt";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "../lib/image-upload-policy";
@@ -20,7 +21,7 @@ function Preview({ file }: { file: File }) {
   return <img ref={image} alt="" />;
 }
 
-export function FreeStudio({ locale, improveEnabled }: { locale: Locale; improveEnabled: boolean }) {
+export function FreeStudio({ locale, improveEnabled, sitekey }: { locale: Locale; improveEnabled: boolean; sitekey?: string }) {
   const en = locale === "en";
   const [files, setFiles] = useState<Attachment[]>([]);
   const [text, setText] = useState("");
@@ -98,6 +99,7 @@ export function FreeStudio({ locale, improveEnabled }: { locale: Locale; improve
         label={en ? "What would you like to change?" : "Hva ønsker du å endre?"}
         help={en ? "Describe the changes you have in mind." : "Beskriv endringene du ser for deg."}/>
       <StudioDictation en={en} append={words => setText(current => [current, words].filter(Boolean).join(" ").slice(0, 4000))}/>
+      {sitekey && <StudioMailbox en={en} sitekey={sitekey}/>}
       <footer><span>{en ? "Model" : "Modell"} · Prajñā Lite v1.0</span>
         <button disabled>{en ? "Generate" : "Generer"} {files.length} {en ? (files.length === 1 ? "image" : "images") : (files.length === 1 ? "bilde" : "bilder")}</button>
       </footer>

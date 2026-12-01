@@ -1,6 +1,7 @@
+import { verifiedExportBytes } from "./export-bytes.ts";
 import { authorizeAsset, MediaAccessError, type Actor, type AssetRecord } from "./media.ts";
 
-type FileRecord = AssetRecord & { projectName: string | null; createdAt: Date };
+type FileRecord = AssetRecord & { projectName: string | null; createdAt: Date; sha256?: string | null };
 type PrivateObject = {
   stream: ReadableStream<Uint8Array>;
   blob: { contentType: string; size: number };
@@ -49,7 +50,8 @@ export async function privateAttachment(
     .replace(/[^a-z0-9]+/gi, "-").slice(0, 50).replace(/^-+|-+$/g,"") || "Studio";
   const suffix = asset.id.replace(/[^a-z0-9]/gi,"").slice(-8);
   const filename = `VastuNord_${project}_${asset.createdAt.toISOString().slice(0,10)}_${suffix}.${extension}`;
-  return new Response(file.stream, {headers: {
+  const body = asset.sha256 ? await verifiedExportBytes(file.stream, asset.byteSize, asset.sha256) : file.stream;
+  return new Response(body, {headers: {
     "Content-Type": file.blob.contentType, "Content-Length": String(file.blob.size),
     "Content-Disposition": `attachment; filename="${filename}"`,
     "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",

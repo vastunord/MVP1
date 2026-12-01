@@ -14,6 +14,7 @@ import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { parseRender, RenderError } from "../src/server/mnml.ts";
 import { reserveTestRender } from "../src/server/test-render-budget.ts";
 import { existingRenderFunding, guestBudgetId, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
+import { checkStudioMailbox } from "./studio-mailbox-fixture.mjs";
 import { checkGuestStudio } from "./guest-studio-fixture.mjs";
 import { productionPool, productionStore } from "../src/server/production-target.ts";
 import {
@@ -74,6 +75,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     } catch (error) {
       throw new Error(`Isolated fixture connection failed (${error?.code ?? "unknown"})`, { cause: error });
     }
+    await checkStudioMailbox(db);
     assert.equal(
       await studioPersistenceReady(db),
       false,
@@ -411,6 +413,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     const stored = await db.asset.findUniqueOrThrow({
       where: { id: done.outputAssetId },
     });
+    assert.equal(stored.sha256, storedHashes.get(writes[1]));
     assert.equal(stored.ownerId, "a");
     assert.equal(stored.projectId, "pa");
     assert.equal(stored.width, 32);
