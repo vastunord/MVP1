@@ -1,0 +1,25 @@
+name: Verify Neon Production metadata
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/v7-brand-photo-entry]
+    paths:
+      - .github/workflows/neon-access.yml
+      - apps/web/scripts/neon-metadata.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check the pinned project, Production branch, endpoint and recovery point
+        env:
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: node apps/web/scripts/neon-metadata.mjs

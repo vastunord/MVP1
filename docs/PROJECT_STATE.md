@@ -2,6 +2,14 @@
 
 ## 1 December 2026 · Unified Studio implementation checkpoint
 
+Added a GitHub Actions check for the pinned Frankfurt project, Production branch, compute and recovery child. It runs on changes to the check on the application branch, using the repository Actions variable `NEON_PROJECT_ID` and secret `NEON_API_KEY`. After updating settings, use **Re-run all jobs** on the access-check run. The same metadata checks protect the existing Production operator. The separate PR workflow needs `NEON_PR_BRANCHES_ENABLED=true` to provision schema-only branches with 14-day expiry. Neither check supplies deployment credentials. On this resumed Codex instance the environment reports no secret or runtime variable bindings.
+
+Access recheck at `28e78cc` (matched GitHub). Codex received `NeonCodexAdmin`. The Neon API returned HTTP 401 for both the expected Frankfurt project and its Production branch. The owner reports connecting Git in Vercel. The public Studio returned HTTP 200, while the Vercel project API returned HTTP 403 from this session. GitHub showed zero checks and commit statuses at this SHA, and its repository deployments list was empty. Automatic Vercel deployment is disabled for this feature branch. The deployed revision and project link remain independently unverified.
+
+The owner also confirmed connecting GitHub to Neon through an integration. The current GitHub session could not verify a Neon installation for this repository. A fresh read of the pinned Production branch with the Codex credential returned HTTP 401.
+
+The owner supplied the Neon pull-request workflow template. GitHub's complete trees for `main` (`4d71155`) and the application branch (`28e78cc`) contain no Actions workflow files. GitHub reported zero workflow runs. Repository metadata reads for `NEON_PROJECT_ID` and `NEON_API_KEY` returned HTTP 403, so their configuration is unknown. The template's two job outputs reference a step ID that does not exist.
+
 The three private design PNGs and notes match the supplied pack and remain excluded from Git. Starting source and remote branch matched at 2fb2183. The Studio entry now supports five browser-local images, individual source choices, dictation and the shared bilingual composer. Legacy checkout/creation handlers are closed to new purchases/renders. No schema was applied or paid call made. [Coverage, local validation and exact release dependencies](compliance/TOOL_AND_SURFACE_COVERAGE.md).
 
 The follow-up records the marked export hash at completion and verifies it against private storage fixture bytes. Five repeatable Chromium checks cover the responsive composer, including replacement resetting the source choice.

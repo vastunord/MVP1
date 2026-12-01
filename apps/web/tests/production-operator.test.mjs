@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { neonReader, verifyNeonMetadata } from "../scripts/neon-metadata.mjs";
 import { runOperator, pinnedPassword, checkDeployedRenderScheduler } from "../scripts/neon-production-release.mjs";
 
 test("manual reconciliation uses the fixed Production origin, rejects redirects and validates the result", async () => {
@@ -34,6 +35,22 @@ function api(point) {
     return Response.json({uri});
   };
 }
+test("GitHub metadata verification makes only the four pinned GET requests", async () => {
+  const paths = [];
+  const fixture = api(recovery);
+  const read = neonReader("fixture-token", (url, options) => {
+    assert.equal(options.method ?? "GET", "GET");
+    assert.equal(options.redirect, "error");
+    assert.equal(new URL(url).origin, "https://console.neon.tech");
+    paths.push(new URL(url).pathname);
+    return fixture(url, options);
+  });
+  await verifyNeonMetadata(read);
+  const root = "/api/v2/projects/" + project;
+  assert.deepEqual(paths, [root, root + "/branches/" + branch, root + "/branches/" + recovery.id,
+    root + "/endpoints/" + endpoint]);
+});
+
 test("protected runner binds the existing migrator to the verified project and recovery point",async()=>{
   const stages=[];
   await runOperator(env,api(recovery),(mode,password)=>{assert.equal(password,"fixture");stages.push(mode)},async()=>{stages.push("runtime")});

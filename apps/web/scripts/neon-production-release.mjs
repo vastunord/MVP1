@@ -5,13 +5,10 @@ import pg from "pg";
 import { fundingFields, readFundingTerms, FundingConflict } from "./noncommercial-budget.mjs";
 import { isProductionDatabase, productionRuntimeRole } from "../src/server/production-target.ts";
 
-const project = "morning-morning-84319525";
-const branch = "br-wild-unit-bhin6sli";
-const recovery = "br-royal-mode-bh8zoq0h";
-const endpoint = "ep-shiny-block-bhmlplzm";
+import { branch, endpoint, neonReader, verifyNeonMetadata } from "./neon-metadata.mjs";
+
 const role = "vastunord_prod_migrator";
 const host = endpoint + ".c-10.eu-central-1.aws.neon.tech";
-const base = "https://console.neon.tech/api/v2/projects/" + project;
 
 export function pinnedPassword(uri) {
   let parsed;
@@ -35,26 +32,8 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
   if (!binding) throw Error("NeonCodexAdmin unavailable in operator context");
   if (/^postgres(ql)?:/i.test(binding))
     throw Error("NeonCodexAdmin is a database URI; independent recovery metadata unavailable in this binding");
-  async function read(path, label) {
-    const reply = await http(base + path, { headers: { Authorization: "Bearer " + binding },
-      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000) });
-    if (!reply.ok) throw Error("NeonCodexAdmin " + label + " HTTP " + reply.status);
-    return reply.json();
-  }
-  const p = (await read("", "project")).project;
-  if (p?.id !== project || p.region_id !== "aws-eu-central-1") throw Error("Unexpected Neon project/region");
-  console.log("NeonCodexAdmin authenticated the pinned Frankfurt project (read-only).");
-  const b = (await read("/branches/" + branch, "branch")).branch;
-  const r = (await read("/branches/" + recovery, "recovery")).branch;
-  const e = (await read("/endpoints/" + endpoint, "compute")).endpoint;
-  if (b?.id !== branch || b.name !== "production" || b.project_id !== project ||
-      r?.id !== recovery || r.project_id !== project || r.parent_id !== branch ||
-      r.parent_lsn?.toUpperCase() !== "0/1C57580" || r.current_state !== "ready" ||
-      e?.id !== endpoint || e.branch_id !== branch || e.project_id !== project || e.type !== "read_write")
-    throw Error("Unexpected branch, recovery point or compute metadata");
-  console.log("NeonCodexAdmin verified Production project, Frankfurt branch, compute and recovery child.");
-  if (Number.isSafeInteger(p.history_retention_seconds) && p.history_retention_seconds >= 0)
-    console.log("Neon project history retention in seconds:", p.history_retention_seconds);
+  const read = neonReader(binding, http);
+  await verifyNeonMetadata(read);
   const query = new URLSearchParams({ branch_id: branch, endpoint_id: endpoint, database_name: "neondb",
     role_name: role, pooled: "false" });
   const password = pinnedPassword((await read("/connection_uri?" + query, "migrator binding")).uri);
@@ -140,7 +119,7 @@ function runPinned(mode, password, funding = {}) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try { await runOperator(process.env); } catch (error) {
-    const safe = /^(NeonCodexAdmin |Pinned migration runner failed at |Unexpected |Invalid migrator URI)/;
+    const safe = /^(NeonCodexAdmin |Neon API |Pinned migration runner failed at |Unexpected |Invalid migrator URI)/;
     console.error(error instanceof FundingConflict || safe.test(error.message) ? error.message : "Protected Neon request failed before completion");
     process.exitCode = 1;
   }

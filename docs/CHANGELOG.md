@@ -1,5 +1,8 @@
 # Development change log (compact)
 
+- 2026-12-01: Added GitHub-side Neon metadata verification and opt-in, expiring schema-only PR branches.
+- 2026-12-01: Recorded the read-only Neon, Vercel and GitHub connection checks in the current project handoff.
+
 - 2026-12-01: Added the local five-image Studio composer, restored Groq for customer Prana, closed new checkout and legacy HTTP render creation, and recorded outstanding release gates.
 
 ## 29 November 2026 · Missed renewal coverage

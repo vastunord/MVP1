@@ -1,0 +1,80 @@
+name: Neon pull request branches
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions: {}
+concurrency:
+  group: neon-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  branch:
+    if: >-
+      vars.NEON_PR_BRANCHES_ENABLED == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the Vastu Nord project and access settings
+        shell: bash
+        env:
+          PROJECT: ${{ vars.NEON_PROJECT_ID }}
+          KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          [[ "$PROJECT" == morning-morning-84319525 ]] || { echo 'Check NEON_PROJECT_ID'; exit 1; }
+          [[ -n "$KEY" ]] || { echo 'Configure the NEON_API_KEY secret'; exit 1; }
+      - name: Set the preview expiration
+        if: github.event.action != 'closed'
+        run: echo "EXPIRES_AT=$(date -u --date '+14 days' +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_ENV"
+      - name: Create or reuse the schema-only preview branch
+        if: github.event.action != 'closed'
+        uses: neondatabase/create-branch-action@fb620d43d4c565abaf088b848a4e28e5c4ea4d9c # v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: preview/pr-${{ github.event.pull_request.number }}
+          parent_branch: br-wild-unit-bhin6sli
+          branch_type: schema-only
+          suspend_timeout: 300
+          api_key: ${{ secrets.NEON_API_KEY }}
+          expires_at: ${{ env.EXPIRES_AT }}
+      - name: Remove this PR's preview if it still exists
+        if: github.event.action == 'closed'
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: python
+        run: |
+          import json, os, urllib.parse, urllib.request
+          from urllib.error import HTTPError
+          number = os.environ['PR_NUMBER']
+          assert number.isascii() and number.isdecimal()
+          name = 'preview/pr-' + number
+          base = 'https://console.neon.tech/api/v2/projects/morning-morning-84319525/branches'
+          headers = {'Authorization': 'Bearer ' + os.environ['NEON_API_KEY']}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          client = urllib.request.build_opener(NoRedirect())
+          query = {'search': name, 'limit': 100}
+          while True:
+              req = urllib.request.Request(base + '?' + urllib.parse.urlencode(query), headers=headers)
+              with client.open(req, timeout=15) as response:
+                  page = json.load(response)
+              match = next((b for b in page['branches'] if b['name'] == name), None)
+              if match:
+                  if match.get('parent_id') != 'br-wild-unit-bhin6sli' or match.get('protected', False):
+                      raise SystemExit('Unexpected preview branch metadata')
+                  url = base + '/' + urllib.parse.quote(match['id'], safe='')
+                  try:
+                      with client.open(urllib.request.Request(url, headers=headers, method='DELETE'), timeout=15):
+                          pass
+                  except HTTPError as error:
+                      if error.code != 404:
+                          raise
+                  break
+              cursor = page.get('pagination', {}).get('cursor')
+              if not cursor:
+                  break
+              query['cursor'] = cursor
