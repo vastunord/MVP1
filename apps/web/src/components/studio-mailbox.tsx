@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 
 export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) {
   const [step, setStep] = useState<"email" | "code" | "verified">("email");
+  const [allowance,setAllowance] = useState<{remaining:number;held:number}|null>(null);
   const [email, setEmail] = useState("");
   const [binding,setBinding] = useState("");
   const [token,setToken] = useState("");
@@ -14,7 +15,7 @@ export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/studio/mailbox", {cache:"no-store", signal:controller.signal})
-      .then(async response => { if (response.ok && (await response.json()).status === "verified") setStep("verified"); })
+      .then(async response => { if (response.ok) { const data = await response.json(); if (data.status === "verified") {setStep("verified"); setAllowance(data.allowance);} } })
       .catch(() => {});
     return () => controller.abort();
   }, []);
@@ -40,6 +41,10 @@ export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) 
       if (response.ok) {
         setStep(send ? "code" : "verified");
         setCode("");
+        if (!send) {
+          const usage = await fetch("/api/studio/mailbox",{cache:"no-store"});
+          if (usage.ok) setAllowance((await usage.json()).allowance ?? null);
+        }
       } else if (response.status === 429) {
         setMessage(en ? "Please wait before requesting another code." : "Vent litt før du ber om en ny kode.");
       } else if (!send && response.status === 400) {
@@ -60,6 +65,8 @@ export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) 
         <button disabled={busy || Boolean(binding && !token)}>{step === "email" && !binding ? (en ? "Continue to verification" : "Fortsett til bekreftelse") : step === "email" ? (en ? "Send code" : "Send kode") : (en ? "Verify code" : "Bekreft kode")}</button>
       </>}
     {step !== "email" && <button type="button" disabled={busy} onClick={() => { setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
+    {step === "verified" && allowance && <p>{en ? `Today's allowance: ${allowance.remaining} available, ${allowance.held} reserved (Oslo time).` :
+      `Dagens kvote: ${allowance.remaining} tilgjengelige, ${allowance.held} reserverte (Oslo-tid).`}</p>}
     {message && <p role="alert">{message}</p>}
   </form>;
 }

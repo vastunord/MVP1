@@ -23,7 +23,7 @@ export function guestIdentity(kind: "ip" | "email", value: string, secret: strin
     ? new URL("http://["+normalized+"]/").hostname : normalized;
   return createHmac("sha256",secret).update("guest-studio:"+kind+":"+key).digest("hex");
 }
-export type GuestScope = {sessionHash:string;ipHash:string};
+export type GuestScope = {sessionHash:string;ipHash:string;mailboxToken?:string};
 export async function guestSession(db: Reader, hash: string) {
   const [scope] = await db.$queryRaw<{projectId:string;workspaceId:string}[]>`SELECT s."projectId",s."workspaceId"
     FROM "GuestStudioSession" s JOIN "Project" p ON p.id=s."projectId" AND p."workspaceId"=s."workspaceId"
@@ -35,19 +35,40 @@ export async function guestScopeCheck(db:Reader, guest:GuestScope, workspace:str
   const session=await guestSession(db,guest.sessionHash);
   if (!session || session.workspaceId!==workspace || session.projectId!==project) throw new RenderError(404,"Guest session unavailable");
 }
+export async function studioMailbox(db: Pick<PrismaClient, "$queryRaw">, token: unknown) {
+  if (!validGuestToken(token)) return null;
+  const [row] = await db.$queryRaw<{value:string}[]>`SELECT value FROM "Verification"
+    WHERE id=${"vn:studio-mail:session:" + tokenHash(token)} AND "expiresAt">NOW()`;
+  return row?.value ?? null;
+}
+
+export async function guestDailyAllowance(db: Reader,emailHash: string) {
+  const [usage] = await db.$queryRaw<{attempts:number;completed:number;held:number}[]>`
+    SELECT count(*)::int AS attempts, count(*) FILTER (WHERE j.state='SUCCEEDED')::int AS completed,
+      count(*) FILTER (WHERE j.state IN ('QUEUED','RUNNING'))::int AS held
+    FROM "GuestStudioAttempt" g JOIN "RenderJob" j ON j.id=g."jobId" WHERE g."emailHash"=${emailHash}
+      AND j."createdAt">=(((clock_timestamp() AT TIME ZONE 'Europe/Oslo')::date::timestamp
+        AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'UTC')`;
+  return {...usage,remaining:Math.max(0,5-Math.max(usage.attempts,usage.held+usage.completed))};
+}
+
 export async function reserveGuestAttempt(tx: Prisma.TransactionClient, guest:GuestScope, id:string) {
-  // The session and IP limits are lifetime attempt limits. Uncertain, failed and refunded attempts still count.
-  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"guest-ip:"+guest.ipHash},0))`;
+  const emailHash = await studioMailbox(tx,guest.mailboxToken);
+  if (!emailHash) throw new RenderError(403,"Verified mailbox required");
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"guest-session:"+guest.sessionHash},0))`;
-  const [known]=await tx.$queryRaw<{emailHash:string}[]>`SELECT "emailHash" FROM "GuestStudioAttempt"
-    WHERE "sessionHash"=${guest.sessionHash} AND "emailHash" IS NOT NULL LIMIT 1`;
-  if (known) await checkGuestEmailCapacity(tx,known.emailHash);
-  const [limits]=await tx.$queryRaw<{ok:boolean}[]>`SELECT
-    (SELECT count(*) FROM "GuestStudioAttempt" WHERE "ipHash"=${guest.ipHash})<5 AND
-    (SELECT count(*) FROM "GuestStudioAttempt" WHERE "sessionHash"=${guest.sessionHash})<5 AS ok`;
-  if (!limits.ok) throw new RenderError(429,"Guest rendering limit reached");
-  await tx.$executeRaw`INSERT INTO "GuestStudioAttempt" ("jobId","sessionHash","ipHash") VALUES(${id},${guest.sessionHash},${guest.ipHash})`;
-  if (known) await tx.$executeRaw`UPDATE "GuestStudioAttempt" SET "emailHash"=${known.emailHash} WHERE "jobId"=${id}`;
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"guest-email:"+emailHash},0))`;
+  const [other] = await tx.$queryRaw<{found:boolean}[]>`SELECT EXISTS(SELECT FROM "GuestStudioAttempt"
+    WHERE "sessionHash"=${guest.sessionHash} AND "emailHash" IS DISTINCT FROM ${emailHash}) AS found`;
+  if (other.found) throw new RenderError(403,"A separate verified workspace is required");
+  if (!(await guestDailyAllowance(tx,emailHash)).remaining) throw new RenderError(429,"Daily Studio limit reached");
+  await tx.$executeRaw`INSERT INTO "GuestStudioAttempt" ("jobId","sessionHash","ipHash","emailHash")
+    VALUES(${id},${guest.sessionHash},${guest.ipHash},${emailHash})`;
+}
+
+export async function confirmGuestDispatch(tx: Prisma.TransactionClient, guest:GuestScope, id:string) {
+  const emailHash = await studioMailbox(tx,guest.mailboxToken);
+  if (!emailHash || !await tx.guestStudioAttempt.count({where:{jobId:id,sessionHash:guest.sessionHash,emailHash}}))
+    throw new RenderError(403,"Verified mailbox required");
 }
 
 async function checkGuestEmailCapacity(tx:Prisma.TransactionClient,emailHash:string,claimSession:string|null=null) {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { CaptchaUsed, consumeEmailChallenge } from "../src/server/studio-challenge.ts";
 import { randomBytes } from "node:crypto";
-import { confirmStudioCode, issueStudioCode, MailboxLimited, studioMailbox } from "../src/server/studio-mailbox.ts";
-import { guestIdentity, guestToken, tokenHash } from "../src/server/guest-studio.ts";
+import { confirmStudioCode, issueStudioCode, MailboxLimited } from "../src/server/studio-mailbox.ts";
+import { studioMailbox, guestIdentity, guestToken, tokenHash } from "../src/server/guest-studio.ts";
 
 export async function checkStudioMailbox(db) {
   const secret = randomBytes(32).toString("hex");

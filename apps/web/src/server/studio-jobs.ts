@@ -14,11 +14,12 @@ import {
 import { isStudioMp4 } from "./studio-video.ts";
 import { brandRender } from "./render-watermark.ts";
 import { currentRenderWatermark, hasRenderWatermark, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
+import { checkStudioExposure } from "./studio-daily-cost.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
 import { applyRenderStatement } from "./render-settlement.ts";
-import { guestScopeCheck, reserveGuestAttempt, type GuestScope } from "./guest-studio.ts";
+import { confirmGuestDispatch, guestScopeCheck, reserveGuestAttempt, type GuestScope } from "./guest-studio.ts";
 
 type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource };
 type Actor = { userId: string; workspaceId: string; guest?: GuestScope; memberSession?:string };
@@ -192,6 +193,7 @@ export async function startJob(
       if (!sponsored) await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
       await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
     }
+    await checkStudioExposure(tx);
     await tx.auditEvent.create({ data: {
       workspaceId: actor.workspaceId, actorId: actor.guest ? null : actor.userId, action: "render.processing.authorized",
       targetType: "renderJob", targetId: created.id,
@@ -222,14 +224,19 @@ export async function startJob(
     },
     data: { state: "UNCERTAIN" },
   });
-  const claim = supplierFunded
-    ? await db.$transaction(async tx => {
-        if (actor.guest) await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
+  const claim = await db.$transaction(async tx => {
+      await checkStudioExposure(tx,job.id);
+      if (supplierFunded) {
+        if (actor.guest) {
+          await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
+          await confirmGuestDispatch(tx,actor.guest,job.id);
+        }
         else if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
         else await reserveSubscriptionUsage(tx, actor.userId, job.id, brief.fields.engine);
         return claimRetailSupply(tx, config.campaignId, job.id);
-      })
-    : await claimForDispatch(db);
+      }
+      return claimForDispatch(tx);
+  });
   if (claim.count !== 1)
     throw new RenderError(409, "Submission requires reconciliation before retrying");
   let accepted;

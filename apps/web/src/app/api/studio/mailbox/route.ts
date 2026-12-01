@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createDatabase } from "@/server/db";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { CaptchaUsed, captchaCookie, consumeEmailChallenge, emailChallenge, studioVerificationStatus, turnstileSettings, verifyEmailChallenge } from "@/server/studio-challenge";
-import { guestIdentity, validDeliveryEmail } from "@/server/guest-studio";
+import { guestDailyAllowance, studioMailbox, guestIdentity, validDeliveryEmail } from "@/server/guest-studio";
 import { requestBody } from "@/server/request-auth";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
 import { challengeCookie, confirmStudioCode, issueStudioCode, MailboxLimited, mailboxCookie,
-  mailboxSessionSeconds, studioMailbox } from "@/server/studio-mailbox";
+  mailboxSessionSeconds } from "@/server/studio-mailbox";
 
 const cookie = { httpOnly:true, secure:true, sameSite:"strict" as const, path:"/" };
 const reply = (status: string, code = 200) => NextResponse.json({status}, {status:code,
@@ -18,7 +18,10 @@ export async function GET(request: NextRequest) {
   if (!available()) return reply("unavailable",503);
   const db = createDatabase();
   try {
-    return reply(await studioMailbox(db, request.cookies.get(mailboxCookie)?.value) ? "verified" : "unverified");
+    const emailHash = await studioMailbox(db, request.cookies.get(mailboxCookie)?.value);
+    if (!emailHash) return reply("unverified");
+    return NextResponse.json({status:"verified",allowance:await guestDailyAllowance(db,emailHash)},
+      {headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}});
   } catch { return reply("unavailable",503); }
   finally { await db.$disconnect(); }
 }

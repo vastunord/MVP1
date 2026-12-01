@@ -26,6 +26,8 @@ for (const [lang, theme, width] of [
     await input.setInputFiles(Array(5).fill(file));
     await expect(studio.getByRole("status").filter({ hasText: lang === "en" ? "five images" : "fem bilder" })).toBeVisible();
     await expect(studio.locator("li")).toHaveCount(1);
+    await studio.locator("select").selectOption("licensed");
+    await studio.getByLabel(lang === "en" ? "Permission or licence from" : "Tillatelse eller lisens fra").fill("Example licence");
     await input.setInputFiles(Array(4).fill(file));
     await expect(studio.locator("li")).toHaveCount(5);
     const chooser = page.waitForEvent("filechooser");
@@ -33,6 +35,7 @@ for (const [lang, theme, width] of [
     await (await chooser).setFiles(resolve("public/media/hero/stone-bath-before.webp"));
     await expect(studio.locator("li").first()).toContainText("stone-bath-before.webp");
     await expect(studio.locator("select").first()).toHaveValue("");
+    await expect(studio.locator("li").first().getByRole("textbox")).toHaveCount(0);
     await expect(studio.locator("footer button")).toBeDisabled();
     await studio.getByRole("button", {name: lang === "en" ? "Remove" : "Fjern", exact:true}).first().click();
     await expect(studio.locator("li")).toHaveCount(4);

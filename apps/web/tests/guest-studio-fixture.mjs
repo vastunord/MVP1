@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserveDelivery } from "../src/server/guest-studio.ts";
+import { confirmStudioCode, issueStudioCode } from "../src/server/studio-mailbox.ts";
 import { startJob,syncJob,reconcileStudioOutput } from "../src/server/studio-jobs.ts";
 import { parseRender } from "../src/server/mnml.ts";
 import {readSessionResult,reserveSessionResults,watermarkedResult} from "../src/server/session-results.ts";
@@ -17,7 +18,12 @@ export async function checkGuestStudio(db,input,io){
   await db.$executeRaw`INSERT INTO "RetailSupplierBudget"(id,active,"startsAt","endsAt","maxAttempts","maxMicrousd","maxUnitMicrousd")
     VALUES(${budget},true,now()-interval '1 day',now()+interval '1 day',12,1188000,99000)`;
   const funding={key:"fixture",campaignId:budget,quoteMicrousd:99000,fundingSource:"noncommercial"};
-  async function session(ipHash){
+  async function mailbox(address) {
+    const challenge = await db.$transaction(tx=>issueStudioCode(tx,address,network,secret));
+    return db.$transaction(tx=>confirmStudioCode(tx,challenge.token,challenge.code,secret));
+  }
+  const firstMailbox = await mailbox("test@example.invalid");
+  async function session(ipHash,mailboxToken=firstMailbox){
     const token=guestToken();assert(validGuestToken(token));
     const w=await db.workspace.create({data:{name:"Guest"}});
     const p=await db.project.create({data:{workspaceId:w.id,name:"Guest"}});
@@ -25,7 +31,7 @@ export async function checkGuestStudio(db,input,io){
     await db.$executeRaw`INSERT INTO "GuestStudioSession" ("keyHash","workspaceId","projectId","expiresAt")
       VALUES(${sessionHash},${w.id},${p.id},now()+interval '1 hour')`;
     const source=await db.asset.create({data:{workspaceId:w.id,projectId:p.id,ownerId:null,state:"VALIDATED",mimeType:"image/png",byteSize:64,privateObjectKey:"guest-test-"+p.id}});
-    return {actor:{userId:"",workspaceId:w.id,guest:{sessionHash,ipHash}},projectId:p.id,sourceAssetId:source.id};
+    return {actor:{userId:"",workspaceId:w.id,guest:{sessionHash,ipHash,mailboxToken}},projectId:p.id,sourceAssetId:source.id};
   }
   const a=await session(network),b=await session(network);
   assert.deepEqual(await guestSession(db,a.actor.guest.sessionHash),{workspaceId:a.actor.workspaceId,projectId:a.projectId});
@@ -37,6 +43,7 @@ export async function checkGuestStudio(db,input,io){
   await assert.rejects(create(b,make(a,0)),/session unavailable/);
   const wrong=parseRender({...input,id:randomUUID(),sourceAssetId:"asseta",projectId:a.projectId,prompt:"Foreign private asset"});
   await assert.rejects(create(a,wrong),/Image unavailable/);
+  await assert.rejects(create({...a,actor:{...a.actor,guest:{...a.actor.guest,mailboxToken:guestToken()}}},make(a,0)),/Verified mailbox required/);
   const history=[];
   for(let i=0;i<5;i++){
     const brief=make(a,i);history.push(brief);
@@ -48,7 +55,7 @@ export async function checkGuestStudio(db,input,io){
     assert.equal(asset.ownerId,null);assert.equal(asset.workspaceId,a.actor.workspaceId);
     if(i===0){
       await assert.rejects(syncJob(db,"fixture",b.actor,a.projectId,brief.id,fake),/session unavailable/);
-      continue; // This earlier render must also count when the guest first supplies an address.
+      continue; // Verified identity is recorded at admission, even before delivery.
     }
     const delivered=await db.$transaction(tx=>reserveDelivery(tx,a.actor.guest.sessionHash,brief.id,email,secret));
     if(i===1){
@@ -99,10 +106,12 @@ export async function checkGuestStudio(db,input,io){
   await assert.rejects(readSessionResult(db,grant.token),/No eligible/);
   console.log("Session gallery freeze, viewer isolation, signed and guest delivery, expiry and consent-audited construction retrieval passed.");
   await assert.rejects(create(b,make(b,7)),/limit reached/);
-  const differentNetwork=await session(guestIdentity("ip","198.51.100.20",secret));
+  const moved = await session(guestIdentity("ip","198.51.100.20",secret));
+  await assert.rejects(create(moved,make(moved,1)),/limit reached/);
+  const differentNetwork=await session(network,await mailbox("other@example.invalid"));
   const newBrief=make(differentNetwork,1);
   await create(differentNetwork,newBrief);await syncJob(db,"fixture",differentNetwork.actor,differentNetwork.projectId,newBrief.id,fake);
-  await assert.rejects(db.$transaction(tx=>reserveDelivery(tx,differentNetwork.actor.guest.sessionHash,newBrief.id,email,secret)),/email limit reached/);
+  await assert.rejects(db.$transaction(tx=>reserveDelivery(tx,differentNetwork.actor.guest.sessionHash,newBrief.id,email,secret)),/address is already set/);
   const first=history[0].id;
   await db.$executeRaw`UPDATE "GuestStudioAttempt" SET "receiptExpiresAt"=now()-interval '1 second' WHERE "jobId"=${first}`;
   await assert.rejects(db.$transaction(tx=>reserveDelivery(tx,a.actor.guest.sessionHash,first,email,secret)),/unavailable/);

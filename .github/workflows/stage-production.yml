@@ -1,16 +1,17 @@
-name: Stage a Vastu Nord Production candidate
+name: Vastu Nord Production release
 on:
   push:
-    tags: ['vn-production-stage-*']
+    tags: ['vn-production-stage-*', 'vn-production-promote-*']
 
 permissions:
   contents: read
 concurrency:
-  group: vn-stage-production
+  group: vn-production-release
   cancel-in-progress: false
 
 jobs:
   stage:
+    if: startsWith(github.ref_name, 'vn-production-stage-')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -44,9 +45,96 @@ jobs:
           set -euo pipefail
           test -n "$VERCEL_TOKEN"
           cd "$RUNNER_TEMP/vn-release"
-          "$RUNNER_TEMP/vn-cli/node_modules/.bin/vercel" deploy --yes --prod --skip-domain --archive=tgz \
+          # These services were enabled through per-deployment settings in the live release.
+          flags=()
+          for feature in AUTH_ENABLED GOOGLE_OAUTH_ENABLED MEDIA_UPLOADS_ENABLED MNML_RENDERING_ENABLED PRANA_ENABLED; do
+            flags+=(--env "$feature=true" --build-env "$feature=true")
+          done
+          "$RUNNER_TEMP/vn-cli/node_modules/.bin/vercel" deploy "${flags[@]}" --yes --prod --skip-domain --archive=tgz \
             --token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID" \
             --meta "sourceCommit=$GITHUB_SHA" --meta "githubCommitSha=$GITHUB_SHA" \
             --build-env VN_NEON_OPERATOR=off --build-env VN_PRANA_DIAGNOSTIC=0 --build-env VN_PROBE_RELEASE_PROVIDERS=0 \
             --env MNML_SUBMISSION_ENABLED=false --build-env MNML_SUBMISSION_ENABLED=false \
             --env MNML_GUEST_SUBMISSION_ENABLED=false --build-env MNML_GUEST_SUBMISSION_ENABLED=false
+
+      - name: Confirm staged source and record rollback identity
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: python
+        run: |
+          import json, os, urllib.request
+          project='prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0'
+          team='team_XXq1MkmBmNipFuTqB7Ozv6GV'
+          sha=os.environ['GITHUB_SHA']
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):
+                  return None
+          client=urllib.request.build_opener(NoRedirect())
+          def read(path, query=''):
+              req=urllib.request.Request('https://api.vercel.com/'+path+'?teamId='+team+query,
+                                         headers={'Authorization':'Bearer '+os.environ['VERCEL_TOKEN']})
+              with client.open(req,timeout=20) as r:
+                  return json.load(r)
+          listed=read('v6/deployments','&projectId='+project+'&target=production&limit=20')['deployments']
+          match=next((d for d in listed if (d.get('meta') or {}).get('sourceCommit')==sha and d.get('state')=='READY'),None)
+          if not match:
+              raise SystemExit('No ready candidate for the tagged source')
+          live=read('v13/deployments/vastunord-web.vercel.app')
+          if live.get('projectId')!=project:
+              raise SystemExit('Unexpected alias project')
+          print('Candidate',match['uid'],sha,'canonical',live['id'])
+
+  promote:
+    if: startsWith(github.ref_name, 'vn-production-promote-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Promote the named ready artifact and verify the canonical alias
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, os, re, subprocess, time, urllib.request
+          from urllib.error import HTTPError
+          tag = re.fullmatch(r'vn-production-promote-(dpl_[a-zA-Z0-9]+)-(dpl_[a-zA-Z0-9]+)', os.environ['GITHUB_REF_NAME'])
+          if not tag or os.environ['GITHUB_REPOSITORY'] != 'vastunord/MVP1':
+              raise SystemExit('Unexpected release tag or repository')
+          candidate, previous = tag.groups()
+          sha = os.environ['GITHUB_SHA']
+          head = subprocess.check_output(['gh','api','repos/vastunord/MVP1/git/ref/heads/feat/v7-brand-photo-entry','--jq','.object.sha'],text=True).strip()
+          if head != sha:
+              raise SystemExit('The release tag must match the published application branch')
+          project = 'prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0'
+          team = 'team_XXq1MkmBmNipFuTqB7Ozv6GV'
+          alias = 'vastunord-web.vercel.app'
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          client = urllib.request.build_opener(NoRedirect())
+          def call(path, method='GET'):
+              req = urllib.request.Request('https://api.vercel.com/'+path+'?teamId='+team, method=method,
+                                           headers={'Authorization':'Bearer '+os.environ['VERCEL_TOKEN']})
+              try:
+                  with client.open(req,timeout=20) as res:
+                      body = res.read()
+                      return json.loads(body) if body else {}
+              except HTTPError as exc:
+                  raise SystemExit('Vercel returned HTTP '+str(exc.code))
+          def current():
+              return call('v13/deployments/'+alias)
+          d = call('v13/deployments/'+candidate)
+          if (d.get('projectId'),d.get('id'),d.get('target'),d.get('readyState'),d.get('meta',{}).get('sourceCommit')) != (project,candidate,'production','READY',sha):
+              raise SystemExit('Candidate identity, source or readiness mismatch')
+          live = current()
+          if live.get('projectId') != project or live.get('id') not in (previous,candidate):
+              raise SystemExit('Production changed since verification')
+          if live['id'] != candidate:
+              call('v10/projects/'+project+'/promote/'+candidate,'POST')
+          for attempt in range(20):
+              if current().get('id') == candidate:
+                  print('Verified',alias,candidate,sha)
+                  break
+              time.sleep(5)
+          else:
+              raise SystemExit('Alias promotion has not been verified')

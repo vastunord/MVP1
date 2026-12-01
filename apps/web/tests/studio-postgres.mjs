@@ -12,6 +12,7 @@ import sharp from "sharp";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { parseRender, RenderError } from "../src/server/mnml.ts";
+import { checkStudioExposure } from "../src/server/studio-daily-cost.ts";
 import { reserveTestRender } from "../src/server/test-render-budget.ts";
 import { existingRenderFunding, guestBudgetId, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
 import { checkStudioMailbox } from "./studio-mailbox-fixture.mjs";
@@ -93,6 +94,9 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal(await studioPersistenceReady(db), false, "snapshot migration is required");
     await memory.exec(await readFile(new URL("../prisma/migrations/20261127_maya_submission_settings/migration.sql", import.meta.url), "utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261128_controlled_render_campaign/migration.sql", import.meta.url), "utf8"));
+    for (const file of ["20261129_live_billing_usage", "20261129_retail_supplier_budget"]) {
+      await memory.exec(await readFile(new URL("../prisma/migrations/"+file+"/migration.sql",import.meta.url),"utf8"));
+    }
     await memory.exec(await readFile(new URL("../prisma/migrations/20261129_workspace_preferences/migration.sql", import.meta.url), "utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261130_owned_image_favorites/migration.sql", import.meta.url), "utf8"));
     assert.equal(
@@ -134,6 +138,24 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     }
     await db.testRenderCampaign.create({ data: { id: "campaign", model: "v4.5-fast", active: true, startsAt: new Date(Date.now() - 10000), expiresAt: new Date(Date.now() + 60000), maxAttempts: 6, maxMicrousd: 594000, perAttemptMicrousd: 99000 } });
     await db.testRenderTester.create({ data: { campaignId: "campaign", userId: "a", maxAttempts: 6, maxMicrousd: 594000 } });
+    // 101 older unresolved holds and today's final 1,000 microdollars total exactly USD 10.
+    // Roll back all synthetic liabilities before exercising the existing funded journeys.
+    await assert.rejects(db.$transaction(async tx => {
+      await tx.$executeRaw`INSERT INTO "TestRenderAttempt"
+        (id,"campaignId","userId","requestHash","reservedMicrousd",state,"createdAt")
+        SELECT 'old-'||n,'campaign','a','fixture',99000,'UNCERTAIN',now()-interval '48 hours' FROM generate_series(1,101) n`;
+      await tx.$executeRaw`INSERT INTO "RetailSupplierBudget"(id,"startsAt","endsAt","maxAttempts","maxMicrousd","maxUnitMicrousd")
+        VALUES('cost-test',now(),now()+interval '1 day',1,1000,1000)`;
+      await tx.renderJob.create({data:{id:"cost-job",workspaceId:"wa",projectId:"pa",toolId:"fixture"}});
+      await tx.retailSupplierAttempt.create({data:{jobId:"cost-job",budgetId:"cost-test",reservedMicrousd:1000}});
+      await checkStudioExposure(tx,"cost-job");
+      await assert.rejects(checkStudioExposure(tx,"old-1"),/Oslo-day/);
+      await tx.testRenderAttempt.create({data:{id:"extra",campaignId:"campaign",userId:"b",requestHash:"extra",reservedMicrousd:1}});
+      await assert.rejects(checkStudioExposure(tx),/capacity/);
+      await tx.renderJob.update({where:{id:"cost-job"},data:{chargedUsd:"0.001001"}});
+      await assert.rejects(checkStudioExposure(tx),/exceeded/);
+      throw Error("rollback shared cost fixture");
+    }),/rollback shared cost fixture/);
     const reservation = { campaignId: "campaign", userId: "a", id: "test-attempt-0", requestHash: "brief-a", endpoint: "renders", model: "v4.5-fast", count: 1, quoteMicrousd: 99000 };
     await assert.rejects(db.$transaction((tx) => reserveTestRender(tx, { ...reservation, quoteMicrousd: 99001 })), /approved/);
     await assert.rejects(db.$transaction((tx) => reserveTestRender(tx, { ...reservation, model: "v4.6-ultra" })), /approved/);
@@ -769,9 +791,6 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal((await list()).total,0);
     await assert.rejects(update(["library-26"],false),{status:404});
     console.log("Owned library search, pagination, generated provenance, favorite rollback, archive and account isolation passed.");
-    for (const file of ["20261129_live_billing_usage", "20261129_retail_supplier_budget"]) {
-      await memory.exec(await readFile(new URL("../prisma/migrations/"+file+"/migration.sql",import.meta.url),"utf8"));
-    }
     await checkSponsoredRendering(db, actor, other, input, io);
     await memory.exec(await readFile(new URL("../prisma/migrations/20261130_support_and_privacy/migration.sql",import.meta.url),"utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261201_guest_studio/migration.sql",import.meta.url),"utf8"));

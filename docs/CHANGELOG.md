@@ -1,5 +1,6 @@
 # Development change log (compact)
 
+- 2026-12-01: Enforced shared Oslo-day supplier exposure across the existing rendering ledgers and tied guest reservations to verified mailboxes.
 - 2026-12-01: Added protected passwordless Studio email verification and digest checks for new private export downloads.
 - 2026-12-01: Verified the Vercel Git link and live Production revision `8e17f14` through GitHub Actions.
 - 2026-12-01: Added GitHub-side Neon metadata verification and opt-in, expiring schema-only PR branches.

@@ -1,5 +1,5 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { guestIdentity, guestToken, tokenHash, validGuestToken } from "./guest-studio.ts";
 
 type Tx = Prisma.TransactionClient;
@@ -68,11 +68,4 @@ export async function confirmStudioCode(tx: Tx, token: unknown, code: unknown, s
   await tx.$executeRaw`INSERT INTO "Verification" (id,identifier,value,"expiresAt","createdAt","updatedAt")
     VALUES (${sessionId},${sessionId},${record.emailHash},NOW()+make_interval(secs => ${mailboxSessionSeconds}::int),NOW(),NOW())`;
   return session;
-}
-
-export async function studioMailbox(db: Pick<PrismaClient, "$queryRaw">, token: unknown) {
-  if (!validGuestToken(token)) return null;
-  const [row] = await db.$queryRaw<{value:string}[]>`SELECT value FROM "Verification"
-    WHERE id=${verified + tokenHash(token)} AND "expiresAt">NOW()`;
-  return row?.value ?? null;
 }
