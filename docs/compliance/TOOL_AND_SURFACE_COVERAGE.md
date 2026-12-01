@@ -11,7 +11,9 @@
 
 This is partial coverage. The remaining C01–C42 inventory, case handling, public editorial rights, consent and withdrawal, legal text, admin policies, alerting, retention and recovery evidence remain open. No acceptance of Production behaviour or supplier terms has been recorded.
 
-The canonical Studio URL returned HTTP 200. The protected Vercel project lookup returned HTTP 403 in this workspace; the deployed SHA could not be confirmed. The previous handoff identifies 8e17f14. The workspace has no configured Vercel deployment or Neon operator/runtime binding. Provide Vastu Nord-scoped access through protected settings for the corresponding release work. An approved account agreement, a rights-cleared live fixture and an authorised mailbox/CAPTCHA participant are required for the live journey. Supplier readiness and availability of those inputs were not established here.
+GitHub Actions verified the Vercel Git link, application root and Production alias at `8e17f14cd32df8f7f141da48db97b58e256a0c1c`. The Neon workflow verified its pinned Production metadata. Deployment and migration permissions remain untested. [Vercel run](https://github.com/vastunord/MVP1/actions/runs/46747715066/attempts/2) · [Neon run](https://github.com/vastunord/MVP1/actions/runs/46747562580)
+
+An approved account agreement, a rights-cleared live fixture and an authorised mailbox/CAPTCHA participant are required for the live journey. Supplier readiness and availability of those inputs were not established here.
 
 ## Source inventory for the remaining acceptance work
 
