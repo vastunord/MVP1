@@ -119,6 +119,14 @@ test("built support routes authenticate two local users, protect admin operation
     assert.equal(filteredTransaction.status,200);const charge=await filteredTransaction.json();
     assert.equal(charge.rows[0].status,"PARTIAL_REFUND");assert.match(charge.rows[0].detail,/NOK 125\.00/);
     assert.equal(JSON.stringify(charge).includes("fixture-private-"),false,"safe internal references only");
+    // These columns hold UTC without timezone. Oslo's clock change on October 25,
+    // 2026 makes this local report date 25 hours, from 22:00Z to 23:00Z.
+    for(const [index,utc] of ["2026-10-24 21:59:59","2026-10-24 22:00:00","2026-10-25 22:59:59","2026-10-25 23:00:00"].entries()){
+      await memory.query('INSERT INTO "NewsletterSubscriber"(id,email,locale,"consentVersion",source,"requestedAt") VALUES ($1,$2,\'en\',\'fixture\',\'fixture\',$3)',[randomUUID(),"dst"+index+"@example.invalid",utc]);
+    }
+    const dst=await send("/api/admin/support/report",{tab:"newsletter",search:"dst",from:"2026-10-25",to:"2026-10-25",ascending:true},operator);
+    assert.equal(dst.status,200);
+    assert.deepEqual((await dst.json()).rows.map(r=>r.name),["dst1@example.invalid","dst2@example.invalid"]);
     const noMatch=await send("/api/admin/support/report",{tab:"enquiries",from:"2001-01-01",to:"2001-01-01"},operator);
     const filtered=await noMatch.json();assert.equal(filtered.total,1);assert.equal(filtered.filtered,0);assert.deepEqual(filtered.rows,[]);
     const csv=await send("/api/admin/support/report",{tab:"enquiries",format:"csv",search:"renovation"},operator);

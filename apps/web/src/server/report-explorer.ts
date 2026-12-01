@@ -27,8 +27,8 @@ export async function readReport(tx:Prisma.TransactionClient,f:ReportFilter,expo
     WITH records AS (${views[f.tab]}), filtered AS (
       SELECT * FROM records WHERE (${f.state}='' OR status=${f.state})
         AND (${f.search}='' OR strpos(lower(concat_ws(' ',id,name,email,detail)),lower(${f.search}))>0)
-        AND (nullif(${f.from},'') IS NULL OR at>=(nullif(${f.from},'')::date AT TIME ZONE 'Europe/Oslo'))
-        AND (nullif(${f.to},'') IS NULL OR at<((nullif(${f.to},'')::date+1) AT TIME ZONE 'Europe/Oslo'))
+        AND (nullif(${f.from},'') IS NULL OR at>=(nullif(${f.from},'')::timestamp AT TIME ZONE 'Europe/Oslo'))
+        AND (nullif(${f.to},'') IS NULL OR at<((nullif(${f.to},'')::date+1)::timestamp AT TIME ZONE 'Europe/Oslo'))
     ), slice AS (SELECT * FROM filtered ORDER BY at ${direction},id ${direction}
       LIMIT ${limit}::int OFFSET ${exporting?0:(f.page-1)*limit}::int)
     SELECT (SELECT count(*)::int FROM records) AS total,(SELECT count(*)::int FROM filtered) AS filtered,
