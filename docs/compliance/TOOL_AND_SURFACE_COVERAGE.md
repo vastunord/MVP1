@@ -8,6 +8,8 @@ The subsequent private intake and gallery candidate covers the following paths i
 - Gallery exchange sets an HttpOnly viewer cookie. Each download rechecks its collection, version, scope and item. Rotation invalidates the issued grant and derived viewer access. Download and preview use the marked delivery file.
 - For new marked results, an immutable private-ready timestamp governs 30-day access. Physical deletion honors a hold and retries storage failures. The scheduled handler targets the pinned Production database and store. Automatic execution and the real mailbox-to-viewer journey require separate live evidence.
 
+The protected `/admin/contacts` Studio panel uses the same SQL calculation as the admission guard. A disposable database fixture verified 9,999,000 microdollars of earlier uncertain reservations plus 1,000 microdollars reserved today at the exact USD 10 ceiling, a further microdollar rejected, and a price overrun. The report contains aggregate amounts and boolean configuration indicators. Operator sign-in and live interaction remain unverified.
+
 ### Earlier evidence by acceptance scope
 
 | Acceptance scope | Current evidence | Remaining work |

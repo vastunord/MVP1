@@ -8,6 +8,9 @@ import {adminContext,operationsSummary,reportCounts,writeSupportAudit} from "@/s
 import {readReport} from "@/server/report-explorer";
 import {ReportExplorer} from "@/components/report-explorer";
 import {SupportSummary} from "@/components/support-summary";
+import {readStudioExposure, studioDailyCapMicrousd} from "@/server/studio-daily-cost";
+import {studioVerificationStatus} from "@/server/studio-challenge";
+import {productionStore} from "@/server/production-target";
 import {ReportConstruction} from "@/components/report-construction";
 import "@/components/reports.css";
 
@@ -29,6 +32,13 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
       return Promise.all([readReport(tx,filter),operationsSummary(tx),reportCounts(tx,"activity"),
         tx.consentGrant.findMany({where:{state:"GRANTED"},orderBy:{grantedAt:"desc"},take:10,select:{id:true,channel:true,policyVersion:true}})]);
     });
+    const capacity = await ctx.db.$transaction(tx => readStudioExposure(tx)).catch(() => null);
+    const verification = studioVerificationStatus(process.env);
+    const mailbox = Object.values(verification).every(Boolean);
+    const intake = mailbox && process.env.VN_STUDIO_PRIVATE_INTAKE === "true" && process.env.BLOB_STORE_ID === productionStore;
+    const yesNo = (value:boolean) => value ? (en ? "Yes" : "Ja") : (en ? "No" : "Nei");
+    const dollars = (micro: bigint | number) => new Intl.NumberFormat(en ? "en-GB" : "nb-NO",
+      {style:"currency",currency:"USD",maximumFractionDigits:6}).format(Number(micro) / 1000000);
     const metricLabels:Record<string,string>=en?
       {newEnquiries:"Open enquiries",notificationUnconfirmed:"Unconfirmed notifications",failedRenders:"Failed renders",openPermissions:"Active sharing permissions",pendingPayments:"Pending payments",failedPayments:"Failed payments",uncertainAttempts:"Uncertain test attempts",unresolvedRetail:"Uncertain supplier attempts",newAccounts30d:"New accounts · 30 days",renderJobs30d:"Studio jobs · 30 days",guestJobs30d:"Guest jobs · 30 days",guestEmailDeliveries30d:"Guest deliveries · 30 days"}:
       {newEnquiries:"Åpne henvendelser",notificationUnconfirmed:"Ubekreftede varsler",failedRenders:"Mislykkede visualiseringer",openPermissions:"Aktive delingstillatelser",pendingPayments:"Ventende betalinger",failedPayments:"Mislykkede betalinger",uncertainAttempts:"Uavklarte testforsøk",unresolvedRetail:"Uavklarte leverandørforsøk",newAccounts30d:"Nye kontoer · 30 dager",renderJobs30d:"Studiojobber · 30 dager",guestJobs30d:"Gjestejobber · 30 dager",guestEmailDeliveries30d:"Gjesteresultater sendt · 30 dager"};
@@ -37,6 +47,24 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
         <span>{en?"People, enquiries and Studio activity in one workspace.":"Personer, henvendelser og Studioaktivitet samlet på ett sted."}</span></div>
         <Link href={en?"?lang=nb":"?lang=en"} hrefLang={en?"nb":"en"}>{en?"Norsk":"English"}</Link></header>
       <section className="vn-report-summary"><h2>{en?"Operations summary":"Driftssammendrag"}</h2><SupportSummary en={en}/></section>
+      <details className="vn-report-ops"><summary>{en ? "Free Studio controls and daily budget" : "Kontroller og dagsbudsjett for gratis Studio"}</summary>
+        <p>{en ? "New render requests are paused. The daily allowance is five images and five chargeable attempts per verified email, measured in Oslo time." : "Nye genereringer er stanset. Dagsgrensen er fem bilder og fem belastbare forsøk per bekreftet e-postadresse, etter Oslo-tid."}</p>
+        <dl>
+          <div><dt>{en ? "Company daily cap" : "Selskapets dagsgrense"}</dt><dd>{dollars(studioDailyCapMicrousd)}</dd></div>
+          <div><dt>{en ? "Mailbox verification available" : "E-postbekreftelse tilgjengelig"}</dt><dd>{yesNo(mailbox)}</dd></div>
+          <div><dt>{en ? "Turnstile configured" : "Turnstile konfigurert"}</dt><dd>{yesNo(verification.captcha)}</dd></div>
+          <div><dt>{en ? "Private intake available" : "Privat opplasting tilgjengelig"}</dt><dd>{yesNo(intake)}</dd></div>
+          {capacity && <>
+            <div><dt>{en ? "Settled exposure for this Oslo day" : "Avregnet beløp for dette Oslo-døgnet"}</dt><dd>{dollars(capacity.settled)}</dd></div>
+            <div><dt>{en ? "Open reservations and uncertain costs" : "Åpne reservasjoner og uavklarte kostnader"}</dt><dd>{dollars(capacity.held)}</dd></div>
+            <div><dt>{en ? "Of which carried from earlier days" : "Herav overført fra tidligere døgn"}</dt><dd>{dollars(capacity.earlier)}</dd></div>
+            <div><dt>{en ? "Remaining daily budget" : "Gjenværende dagsbudsjett"}</dt><dd>{dollars(capacity.overrun ? 0 : Math.max(0,studioDailyCapMicrousd-Number(capacity.exposure)))}</dd></div>
+            <div><dt>{en ? "Supplier charge exceeded a reservation" : "Leverandørkostnad har overskredet en reservasjon"}</dt><dd>{yesNo(capacity.overrun)}</dd></div>
+          </>}
+        </dl>
+        {!capacity && <p>{en ? "Budget figures are unavailable." : "Budsjettallene er utilgjengelige."}</p>}
+        <p>{en ? "New private results expire after 30 days. Unused source uploads expire after 24 hours. Storage holds can defer physical deletion." : "Nye private resultater utløper etter 30 dager. Ubrukte opplastinger utløper etter 24 timer. Slettebegrensninger kan utsette fysisk sletting."}</p>
+      </details>
       <ReportExplorer key={locale+filter.tab+filter.state} en={en} initialFilter={filter} initialResult={report}/>
       <details className="vn-report-ops"><summary>{en?"Operations and permissions":"Drift og tillatelser"}</summary>
         <dl>{Object.entries({...ops,...activity}).map(([key,n])=><div key={key}><dt>{metricLabels[key]||key.replace(/^tool\./,"").replaceAll("-"," ")}</dt><dd>{n}</dd></div>)}</dl>
