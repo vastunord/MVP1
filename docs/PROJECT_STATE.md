@@ -2,6 +2,9 @@
 
 ## 1 December 2026 · Unified Studio implementation checkpoint
 
+
+The [Vercel access check](https://github.com/vastunord/MVP1/actions/runs/46747715066) on `99d3c81` stopped before its first API request because the job received an empty `VERCEL_TOKEN`. Make a Vastu Nord team token with project/deployment read access available to this repository as that GitHub Actions secret, then re-run the failed job. The public Studio returned HTTP 200. Its deployed revision is still unknown. Local build, typecheck, lint, 173 application tests, four operator tests and workflow lint passed. Preview cleanup also passed isolated fixtures. The PR lifecycle has not run live.
+
 GitHub Actions run [46747562580](https://github.com/vastunord/MVP1/actions/runs/46747562580) succeeded on commit `92bfd60`. The GitHub integration authenticated to Neon and verified all four expected resources. This resolves GitHub-side Neon identity verification. A separate read-only Vercel workflow checks the team, linked repository, app root and deployed revision using the GitHub Actions secret `VERCEL_TOKEN`.
 
 Added a GitHub Actions check for the pinned Frankfurt project, Production branch, compute and recovery child. It runs on changes to the check on the application branch, using the repository Actions variable `NEON_PROJECT_ID` and secret `NEON_API_KEY`. After updating settings, use **Re-run all jobs** on the access-check run. The same metadata checks protect the existing Production operator. The separate PR workflow needs `NEON_PR_BRANCHES_ENABLED=true` to provision schema-only branches with 14-day expiry. Neither check supplies deployment credentials. On this resumed Codex instance the environment reports no secret or runtime variable bindings.
