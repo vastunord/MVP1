@@ -1,5 +1,12 @@
 # Vastu Nord — current project handoff (living document)
 
+## Codex Cloud handoff · 1 December 2026
+
+Use branch `feat/v7-brand-photo-entry` and application directory `apps/web`. From the repository root run `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm typecheck`, `pnpm lint` and `pnpm test`. The unified Studio and compliance release is incomplete. The versioned watermark is a local implementation checkpoint and public generation remains gated. Production remains at `8e17f14`. Keep credentials in protected environment bindings.
+
+Continue with `prompts/20261201/VASTUNORD_UNIFIED_PRODUCTION_PROMPT.md` and its acceptance checklist. Its design reference folder and images were unavailable in the local checkout.
+
+
 ## 29 November 2026 · Local scheduler recovery verification
 
 Confirmed one durable pending renewal after a missed schedule, ambiguous submission and failed first lookup. A later lookup reused its original reference. Private-render recovery also handled one local job and found no work on replay. Production remains at `197dbae`; live automatic scheduling, onboarding, private rendering and payments retain their prior status. [Verification and owner inputs](v8-release/REMAINING_ACTIONS.md)
