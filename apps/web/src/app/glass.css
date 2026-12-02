@@ -35,7 +35,6 @@ html body :is(.mk-action,.vg-create,.vn-dock-button,.filters button,.room-drawer
 html body :is(.vn-search-button,.studio-choice,.room-drawer,.filters button,.vn-study-text) {border-color:var(--glass-edge);}
 html body :is(.studio-choice:has(input:checked),.filters button[aria-pressed=true],.vn-pills button[aria-pressed=true]) {outline:2px solid var(--focus);outline-offset:-2px;}
 html body :is(.studio-choice:has(input:focus-visible),button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible){outline:3px solid var(--focus);outline-offset:3px;}
-html body .photo-hero {background:linear-gradient(115deg,var(--navy) 30%,color-mix(in srgb,var(--navy) 80%,var(--sage))); border-radius:0 0 clamp(14px,2vw,32px) clamp(14px,2vw,32px);}
 html body .studio-library .tool-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));}
 html body .tool-picture {aspect-ratio:8/5;border-radius:12px;}
 html body .tool-picture img {object-fit:contain;}
@@ -60,7 +59,6 @@ html body .profile-operation {display:flex;align-items:center;gap:.5rem;font-siz
   .reveal-panes {grid-template-columns:minmax(0,1fr);gap:.8rem;}
   .reveal-original {width:48%;}
   .reveal-concept {width:100%;}
-  html body .photo-hero {grid-template-columns:minmax(0,1fr);}
   html body :is(.inspector,.auth-panel) :is(input:not([type=radio]),textarea,select) {font-size:1rem;}
 }
 @media(prefers-reduced-motion:reduce) {.reveal-original {transform:none;filter:none;opacity:1;}.reveal-original .reveal-photo {filter:none;}}
@@ -100,7 +98,6 @@ html body :is(.vg-header,.vn-workspace-bar,.library-toolbar) {
 .home-process ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:clamp(1rem,4vw,3rem);padding:0;list-style:none;margin:2rem 0;}
 .home-process li {padding-top:1.1rem;border-top:2px solid var(--sage);}
 .home-process strong {font-size:1.15rem;}
-.photo-hero-copy > p {max-width:36ch;margin:1rem auto;color:white;text-wrap:balance;font-size:clamp(1rem,1.6vw,1.35rem);text-shadow:0 1px 5px #000;}
 .prana-starters {display:grid;gap:.45rem;}
 .resource-kinds {display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.5rem;}
 .resource-kinds button {min-height:44px;padding:.5rem 1rem;border:1px solid var(--glass-edge);border-radius:2rem;color:var(--text);background:var(--glass-panel);font:inherit;}

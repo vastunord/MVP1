@@ -1,5 +1,7 @@
 # Development change log (compact)
 
+- 2026-12-02: Applied Considered Light framing to the existing homepage photograph with a pausable light sweep, cursor refraction and localized ASCII dithering.
+
 - 2026-12-01: Promoted `394edb8` on the canonical Studio origin, verified public and protected routes, and exercised shared budget reservations across six independent PostgreSQL sessions.
 - 2026-12-01: Added a protected free Studio panel showing Oslo-day budget exposure, carryover, reservations and Production verification settings.
 - 2026-12-01: Promoted the gated Studio composer and verified its canonical HTTPS route. Added restricted private upload declarations, revocable gallery viewing sessions and 30-day result expiry with retryable cleanup.

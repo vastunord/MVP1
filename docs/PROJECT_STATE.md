@@ -1,5 +1,12 @@
 # Vastu Nord — current project handoff (living document)
 
+## 2 December 2026 · Considered Light homepage
+
+The homepage uses the Option 2 forest-teal surround and framed aperture with the existing signature living-room picture at both breakpoints. An original, locally served WebGL pass refracts the same decoded picture near a moving pointer and adds a fine grid of typographic marks. A separate, slow CSS light sweep supplies idle motion. Rendering, Studio funding settings and provider integrations are outside this visual change. The earlier release handoff below records their current state.
+
+Desktop Chromium exercised real shader output, pause/resume and offscreen suspension. The mobile and reduced-motion checks recorded zero GPU contexts requested by the effect. An unavailable WebGL context retained the photo, links and glass treatment. Local build, typecheck, lint and 175 tests passed. [Before](evidence/considered-light/before-1440.webp) · [After](evidence/considered-light/after-1440.webp) · [Mobile](evidence/considered-light/after-390.webp)
+
+
 ## Current handoff · 1 December 2026 · 23:03 Oslo
 
 **Production serves `394edb8acfc045eb4cd1ee76d5a2ce16abf0adc3`** from `feat/v7-brand-photo-entry`, application `apps/web`. Vercel confirmed deployment `dpl_BVQMrRsZ4ve41wkU7zqnyin2RCxk` on the canonical origin. The public Studio responded with the same deployment ID. A new customer can compose with five local images. Mailbox verification, private intake and new rendering are closed. [Studio](https://vastunord-web.vercel.app/app) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46755656161)
