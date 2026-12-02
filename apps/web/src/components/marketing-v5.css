@@ -91,7 +91,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #061a22e3, transparent 58%, #00151c20);
+  background: linear-gradient(0deg, #232820e3, transparent 58%, #24271e20);
   pointer-events: none;
 }
 .mk-direction .mk-label {
@@ -308,7 +308,7 @@
   width: 43px;
   height: 30px;
   border-radius: 3px;
-  background: linear-gradient(120deg, #f7f1e7, #c2a98a 55%, #62817a);
+  background: linear-gradient(120deg, #f7f1e7, #c2a98a 55%, var(--olive-muted));
 }
 .mk-tone-daylight { filter: brightness(1.12) saturate(.92); }
 .mk-tone-evening { filter: brightness(.78) sepia(.32) saturate(1.15); }

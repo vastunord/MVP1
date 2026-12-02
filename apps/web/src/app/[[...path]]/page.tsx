@@ -131,6 +131,7 @@ export default async function Page({ params, searchParams }: Props) {
             contactTopic={segments.join("/") === "contact" ? (await searchParams).topic : undefined}
           page={segments.join("/")}
           authReady={authState.ready}
+          signedIn={signedIn}
         />
       )}
       <Footer locale={locale} compact={segments.length === 0} />

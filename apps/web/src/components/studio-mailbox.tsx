@@ -1,9 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StudioHumanCheck } from "./studio-human-check";
 import type { FormEvent } from "react";
+import Link from "next/link";
+import { publicHref } from "@/lib/i18n";
+import { dailyFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
 
-export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) {
+export function StudioMailbox({ en, sitekey, member }: { en: boolean; sitekey?: string; member?: boolean }) {
+  const upgrade = useRef<HTMLDialogElement>(null);
+  const editingAddress = useRef(false);
   const [step, setStep] = useState<"email" | "code" | "verified">("email");
   const [allowance,setAllowance] = useState<{remaining:number;held:number}|null>(null);
   const [email, setEmail] = useState("");
@@ -14,10 +19,28 @@ export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) 
   const [message, setMessage] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/studio/mailbox", {cache:"no-store", signal:controller.signal})
-      .then(async response => { if (response.ok) { const data = await response.json(); if (data.status === "verified") {setStep("verified"); setAllowance(data.allowance);} } })
-      .catch(() => {});
-    return () => controller.abort();
+    async function refresh() {
+      try {
+        const response = await fetch("/api/studio/mailbox", {cache:"no-store", signal:controller.signal});
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.status === "verified") {
+          if (!editingAddress.current) setStep("verified");
+          setAllowance(data.allowance);
+        } else if (data.status === "paid") {
+          setStep("verified");
+          setAllowance(null);
+        }
+      } catch {}
+    }
+    void refresh();
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", refresh);
+      window.clearInterval(timer);
+    };
   }, []);
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,6 +65,7 @@ export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) 
         setStep(send ? "code" : "verified");
         setCode("");
         if (!send) {
+          editingAddress.current = false;
           const usage = await fetch("/api/studio/mailbox",{cache:"no-store"});
           if (usage.ok) setAllowance((await usage.json()).allowance ?? null);
         }
@@ -53,7 +77,8 @@ export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) 
     } catch { setBinding(""); setToken(""); setMessage(en ? "Email verification is unavailable. Your draft is still here." : "E-postbekreftelse er utilgjengelig. Utkastet ditt er bevart."); }
     finally { setBusy(false); }
   }
-  return <form className="studio-mailbox" onSubmit={submit}>
+  return <>
+  {!member && sitekey && <form className="studio-mailbox" onSubmit={submit}>
     {step === "verified" ? <p role="status">{en ? "Email verified for this browser." : "E-posten er bekreftet for denne nettleseren."}</p> :
       <>
         <p>{en ? "Your email is used for private gallery delivery, recovery and your daily allowance." :
@@ -64,9 +89,20 @@ export function StudioMailbox({ en, sitekey }: { en: boolean; sitekey:string }) 
         {binding && !token && <button type="button" onClick={() => {setBinding(""); setToken("");}}>{en ? "Restart verification" : "Start bekreftelsen på nytt"}</button>}
         <button disabled={busy || Boolean(binding && !token)}>{step === "email" && !binding ? (en ? "Continue to verification" : "Fortsett til bekreftelse") : step === "email" ? (en ? "Send code" : "Send kode") : (en ? "Verify code" : "Bekreft kode")}</button>
       </>}
-    {step !== "email" && <button type="button" disabled={busy} onClick={() => { setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
-    {step === "verified" && allowance && <p>{en ? `Today's allowance: ${allowance.remaining} available, ${allowance.held} reserved (Oslo time).` :
-      `Dagens kvote: ${allowance.remaining} tilgjengelige, ${allowance.held} reserverte (Oslo-tid).`}</p>}
+    {step !== "email" && <button type="button" disabled={busy} onClick={() => { editingAddress.current = true; setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
     {message && <p role="alert">{message}</p>}
-  </form>;
+  </form>}
+  {step === "verified" && allowance && <div className="studio-allowance">
+    <p role="status">{remainingRendersLabel(allowance.remaining, en)}</p>
+    {allowance.remaining === 0 && <>
+      <button type="button" onClick={() => upgrade.current?.showModal()}>{en ? "Upgrade options" : "Oppgraderingsalternativer"}</button>
+      <dialog ref={upgrade} className="studio-upgrade" aria-labelledby="studio-upgrade-title">
+        <h2 id="studio-upgrade-title">{en ? "Daily render limit reached" : "Dagens genereringsgrense er nådd"}</h2>
+        <p>{en ? `Your ${dailyFreeRenderLimit} free renders renew at midnight in Oslo. Contact us to ask about paid access.` : `Dine ${dailyFreeRenderLimit} gratis genereringer fornyes ved midnatt i Oslo. Kontakt oss om betalt tilgang.`}</p>
+        <Link href={publicHref("/pricing", en ? "en" : "nb-NO")}>{en ? "Ask about paid access" : "Spør om betalt tilgang"}</Link>
+        <form method="dialog"><button>{en ? "Close" : "Lukk"}</button></form>
+      </dialog>
+    </>}
+  </div>}
+  </>;
 }

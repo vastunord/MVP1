@@ -25,7 +25,7 @@ function Preview({ file }: { file: File }) {
   return <img ref={image} alt="" />;
 }
 
-export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; home?: boolean }) {
+export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; home?: boolean }) {
   const en = locale === "en";
   const [files, setFiles] = useState<Attachment[]>([]);
   const canPaste = useSyncExternalStore(subscribeClipboard,clipboardAvailable,() => false);
@@ -177,7 +177,7 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, hom
         help={en ? "Describe the changes you have in mind." : "Beskriv endringene du ser for deg."}/>
       <StudioDictation en={en} append={words => setText(current => [current, words].filter(Boolean).join(" ").slice(0, 4000))}/>
       </>}
-      {sitekey && <StudioMailbox en={en} sitekey={sitekey}/>}
+      {(sitekey || member) && <StudioMailbox en={en} sitekey={sitekey} member={member}/>}
       {sitekey && intakeEnabled && owned.length>0 && <fieldset disabled={reading}>
         <legend>{en?"Private design exploration":"Privat designutforsking"}</legend>
         <label><input type="checkbox" checked={declaration===selection} onChange={e=>setDeclaration(e.target.checked?selection:"")}/>

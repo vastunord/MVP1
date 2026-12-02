@@ -9,7 +9,11 @@ test("the homepage goes straight to the creation workspace and links to the FAQ"
   await expect(main.getByRole("textbox")).toBeInViewport();
   await expect(main.getByRole("button", { name: "Explore", exact: true })).toBeInViewport();
   await expect(main.locator(".possibility-story, .home-process, .faq-tile, .hero-light-toggle")).toHaveCount(0);
-  await expect(page.getByRole("banner").locator('#theme, a[href="/app/settings"]')).toHaveCount(0);
+  const header = page.getByRole("banner");
+  await expect(header.locator('a[href="/app/settings"], a[href="/app/my-studio"]')).toHaveCount(0);
+  const theme = header.getByRole("button", {name: "Toggle light and dark theme"});
+  await theme.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", /light|dark/);
   await page.getByRole("contentinfo").getByRole("link", { name: /frequently asked questions/i }).click();
   await expect(page).toHaveURL(/\/en\/faq$/);
   await expect(page.locator(".faq-tile")).toHaveCount(7);

@@ -23,7 +23,10 @@ function saveLocale(locale: Locale) {
 }
 
 function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
+  const root = document.documentElement;
+  root.dataset.themeChanging = "";
+  root.dataset.theme = theme;
+  window.setTimeout(() => { delete root.dataset.themeChanging; }, 360);
   document.cookie = `vn-theme=${theme};path=/;max-age=31536000;samesite=lax`;
 }
 
@@ -159,9 +162,7 @@ export function Header({
     .map(item => ({href:item.href, label:translated(item.title, locale)}));
   const primaryLinks = composer ? marketingLinks.filter(item => [t.contact, en ? "Gallery" : "Galleri"].includes(item.label)) : workspace ? studioLinks : marketingLinks;
   const account = signedIn
-    ? home
-      ? { href: "/app/my-studio", label: en ? "My Studio" : "Mitt Studio" }
-      : { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
+    ? { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
     : { href: publicHref("/login", locale), label: t.login };
   const compactLinks = primaryLinks.filter(item => item.href !== account.href);
   function link(item: HeaderLink) {
@@ -208,11 +209,11 @@ export function Header({
             className="vg-brand"
             aria-label={en ? "Vastu Nord home" : "Vastu Nord hjem"}
           >
-            {(["teal", "ivory"] as const).map((tone) => (
+            {(["olive", "ivory"] as const).map((tone) => (
               <Image
                 key={tone}
                 unoptimized
-                className={"vg-logo-" + tone}
+                className={"vg-logo-" + (tone === "olive" ? "teal" : tone)}
                 src={"/brand/vastunord-primary-" + tone + ".svg"}
                 alt=""
                 width={217}
@@ -226,7 +227,7 @@ export function Header({
           >
             {primaryLinks.map(link)}
           </nav>
-          <Preferences key={locale+theme} locale={locale} theme={theme} signedIn={signedIn} showTheme={!home} />
+          <Preferences key={locale+theme} locale={locale} theme={theme} signedIn={signedIn} showTheme />
           {!home && <button
             type="button"
             className="vg-prana"
@@ -246,7 +247,7 @@ export function Header({
             />
             <span>{en ? "Ask Prana" : "Spør Prana"}</span>
           </button>}
-          {!composer && <div className="vg-account">{link(account)}</div>}
+          {!composer && (!home || !signedIn) && <div className="vg-account">{link(account)}</div>}
           <button
             className="vg-menu-toggle"
             type="button"

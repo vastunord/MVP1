@@ -9,7 +9,7 @@ for (const [width, en] of [[390,false],[768,true],[1440,true]] as const) {
       localStorage.setItem("vn-cookie-choices",JSON.stringify({version:1,decidedAt:new Date().toISOString(),statistics:false,marketing:false}));
       localStorage.setItem("vn-newsletter-display",JSON.stringify({version:1,state:"minimized"}));
     });
-    await page.goto(prefix+"/");
+    await page.goto(prefix+"/faq");
     const faq = page.locator(".story-faq");
     await expect(faq.locator(".faq-tile")).toHaveCount(7);
     await expect(faq.locator(".faq-loose-prints img")).toHaveCount(6);

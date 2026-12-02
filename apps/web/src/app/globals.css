@@ -43,12 +43,16 @@
 /* Brand colors: PDF page 19 RGB fill operands, not screenshot sampling.
    Spacing, radii, breakpoints and type sizes below are provisional UI choices. */
 :root {
-  --ink: rgb(5.1% 5.5% 5.5%);
-  --paper: rgb(96.9% 94.9% 92.5%);
-  --navy: rgb(0.4% 23.5% 33.3%);
-  --sage: rgb(73.7% 80% 78.8%);
-  --sand: rgb(91.8% 81.6% 71.4%);
-  --orange: rgb(98.4% 37.6% 16.9%);
+  --ink: #24271e;
+  --paper: #f7f3e9;
+  --olive-deep: #3a4330;
+  --olive-muted: #667054;
+  --olive-sage: #b9c2a4;
+  --olive-charcoal: #232820;
+  --navy: var(--olive-deep);
+  --sage: var(--olive-sage);
+  --sand: #ead4b5;
+  --orange: #ad653f;
   --on-brand: #fff;
   --brand-action: var(--navy);
   --brand-action-text: var(--on-brand);
@@ -69,23 +73,23 @@
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --bg: var(--ink);
+  --bg: var(--olive-charcoal);
   --surface: var(--navy);
   --text: var(--on-brand);
   --muted: var(--on-brand);
   --border: var(--sage);
-  --focus: var(--orange);
+  --focus: var(--sand);
   --soft: var(--navy);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
-    --bg: var(--ink);
+    --bg: var(--olive-charcoal);
     --surface: var(--navy);
     --text: var(--on-brand);
     --muted: var(--on-brand);
     --border: var(--sage);
-    --focus: var(--orange);
+    --focus: var(--sand);
     --soft: var(--navy);
     color-scheme: dark;
   }

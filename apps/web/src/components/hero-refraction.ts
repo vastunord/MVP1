@@ -65,7 +65,7 @@ void main() {
   gl_FragColor = vec4(color, min(1., envelope * 1.22));
 }`;
 
-export function createRefraction(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+export function createRefraction(canvas: HTMLCanvasElement, image: HTMLImageElement, ambient = false) {
   const gl = canvas.getContext("webgl", {
     alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false,
     powerPreference: "low-power", failIfMajorPerformanceCaveat: true,
@@ -115,7 +115,7 @@ export function createRefraction(canvas: HTMLCanvasElement, image: HTMLImageElem
         gl.viewport(0, 0, canvas.width, canvas.height);
         const cover = Math.max(width / image.naturalWidth, height / image.naturalHeight);
         const u = width / (image.naturalWidth * cover), v = height / (image.naturalHeight * cover);
-        const [x, y] = getComputedStyle(image).objectPosition.split(" ").map(value => parseFloat(value) / 100);
+        const [x, y] = ambient ? [.5, .5] : getComputedStyle(image).objectPosition.split(" ").map(value => parseFloat(value) / 100);
         gl.uniform2f(size, width, height);
         gl.uniform2f(crop, u, v);
         gl.uniform2f(origin, (1 - u) * x, (1 - v) * y);

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 import { createDatabase } from "@/server/db";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { CaptchaUsed, captchaCookie, consumeEmailChallenge, emailChallenge, studioVerificationStatus, turnstileSettings, verifyEmailChallenge } from "@/server/studio-challenge";
 import { guestDailyAllowance, studioMailbox, guestIdentity, validDeliveryEmail } from "@/server/guest-studio";
-import { requestBody } from "@/server/request-auth";
+import { requestBody, requestContext } from "@/server/request-auth";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
 import { challengeCookie, confirmStudioCode, issueStudioCode, MailboxLimited, mailboxCookie,
   mailboxSessionSeconds } from "@/server/studio-mailbox";
@@ -15,15 +16,34 @@ function available() {
   return Object.values(studioVerificationStatus(process.env)).every(Boolean);
 }
 export async function GET(request: NextRequest) {
+  if (getSessionCookie(request.headers)) {
+    const context = await requestContext(request);
+    if (!("response" in context)) {
+      try {
+        const member = await context.db.user.findUnique({where:{id:context.userId},select:{email:true,emailVerified:true}});
+        if (!member?.emailVerified) return reply("unverified");
+        const [paid] = await context.db.$queryRaw<{active:boolean}[]>`SELECT EXISTS (
+          SELECT FROM "BillingCharge" c JOIN "BillingAgreement" a ON a.id=c."agreementId"
+          WHERE a."userId"=${context.userId} AND c.state='PAID' AND c."capturedAmount"=c.amount
+          AND c."refundedAmount"=0 AND c."periodStart"<=now() AND c."periodEnd">now()) AS active`;
+        if (paid.active) return reply("paid");
+        return verified(await guestDailyAllowance(context.db, guestIdentity("email",member.email,process.env.BETTER_AUTH_SECRET ?? "")));
+      } catch { return reply("unavailable",503); }
+      finally { await context.db.$disconnect(); }
+    }
+  }
   if (!available()) return reply("unavailable",503);
   const db = createDatabase();
   try {
     const emailHash = await studioMailbox(db, request.cookies.get(mailboxCookie)?.value);
     if (!emailHash) return reply("unverified");
-    return NextResponse.json({status:"verified",allowance:await guestDailyAllowance(db,emailHash)},
-      {headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}});
+    return verified(await guestDailyAllowance(db,emailHash));
   } catch { return reply("unavailable",503); }
   finally { await db.$disconnect(); }
+}
+function verified(allowance: Awaited<ReturnType<typeof guestDailyAllowance>>) {
+  return NextResponse.json({status:"verified",allowance},
+    {headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}});
 }
 export async function POST(request: NextRequest) {
   if (!available()) return reply("unavailable",503);

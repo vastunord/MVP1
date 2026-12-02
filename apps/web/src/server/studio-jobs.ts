@@ -13,16 +13,16 @@ import {
 } from "./mnml.ts";
 import { isStudioMp4 } from "./studio-video.ts";
 import { brandRender } from "./render-watermark.ts";
-import { currentRenderWatermark, hasRenderWatermark, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
+import { currentRenderWatermark, hasRenderWatermark, paidRenderPolicy, renderWatermarkPolicy, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
 import { privateReadyId } from "./private-result-expiry.ts";
 import { checkStudioExposure } from "./studio-daily-cost.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
 import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
 import { applyRenderStatement } from "./render-settlement.ts";
-import { confirmGuestDispatch, guestScopeCheck, reserveGuestAttempt, type GuestScope } from "./guest-studio.ts";
+import { confirmGuestDispatch, guestScopeCheck, reserveGuestAttempt, reserveMemberFreeRender, type GuestScope } from "./guest-studio.ts";
 
-type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource };
+type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource; allowanceSecret?: string };
 type Actor = { userId: string; workspaceId: string; guest?: GuestScope; memberSession?:string };
 function status(row: RenderJob): RenderStatus {
   return {
@@ -155,7 +155,7 @@ export async function startJob(
         orderBy: { createdAt: "asc" },
       }));
     if (actor.guest) await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
-    else if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
+    const sponsoredAccount = sponsored && !actor.guest ? await requireVerifiedRenderAccount(tx, actor.userId) : null;
     if (prior) {
       if (
         prior.workspaceId !== scope.workspaceId ||
@@ -186,11 +186,15 @@ export async function startJob(
         outputAssetId: randomUUID(),
         outputMedia: video ? "video" : "image",
         requestHash: brief.hash,
-        submissionSettings: brief.snapshot as Prisma.InputJsonValue,
+        submissionSettings: {
+          ...brief.snapshot,
+          ...(config.fundingSource === "retail" ? { outputPolicy: paidRenderPolicy } : {}),
+        } as Prisma.InputJsonValue,
       },
     });
     if (supplierFunded) {
       if (actor.guest) await reserveGuestAttempt(tx,actor.guest,created.id);
+      if (sponsoredAccount) await reserveMemberFreeRender(tx,actor,created.id,sponsoredAccount.email,config.allowanceSecret ?? process.env.BETTER_AUTH_SECRET ?? "");
       if (!sponsored) await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
       await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
     }
@@ -279,9 +283,10 @@ export async function startJob(
 }
 
 async function requireVerifiedRenderAccount(tx: Prisma.TransactionClient, userId: string) {
-  const [account] = await tx.$queryRaw<{id:string}[]>`SELECT id FROM "User"
+  const [account] = await tx.$queryRaw<{email:string}[]>`SELECT email FROM "User"
     WHERE id=${userId} AND "emailVerified" AND "deletionRequestedAt" IS NULL FOR SHARE`;
   if (!account) throw new RenderError(403, "A verified account is required for this rendering allowance");
+  return account;
 }
 
 export async function projectJobs(
@@ -464,7 +469,9 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
   const branded = !video && hasRenderWatermark(row.submissionSettings);
   const data = branded ? await brandRender(master, info.width!, info.height!,
     currentRenderWatermark(row.submissionSettings),
-    requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined) : master;
+    requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined,
+    Boolean(row.submissionSettings && typeof row.submissionSettings === "object" && "outputPolicy" in row.submissionSettings
+      && row.submissionSettings.outputPolicy === renderWatermarkPolicy)) : master;
   const markedHash = branded ? createHash("sha256").update(data).digest("hex") : null;
   const masterKey = renderMasterKey(actor.workspaceId, assetId);
   const mime = video ? "video/mp4" : "image/webp";
@@ -508,11 +515,14 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
           ] } } : {}),
         },
       });
+      const usePrivateRetention = !video && (requiresRenderDisclosure(row.submissionSettings) ||
+        (row.submissionSettings && typeof row.submissionSettings === "object" &&
+          "outputPolicy" in row.submissionSettings && row.submissionSettings.outputPolicy === paidRenderPolicy));
+      if (usePrivateRetention) {
+        await tx.auditEvent.create({data:{id:privateReadyId(assetId),workspaceId:actor.workspaceId,
+          action:"studio.result.private-ready",targetType:"asset",targetId:assetId,metadata:{policy:"30-days-v1"}}});
+      }
       if (branded) {
-        if (requiresRenderDisclosure(row.submissionSettings)) {
-          await tx.auditEvent.create({data:{id:privateReadyId(assetId),workspaceId:actor.workspaceId,
-            action:"studio.result.private-ready",targetType:"asset",targetId:assetId,metadata:{policy:"30-days-v1"}}});
-        }
         await tx.auditEvent.create({ data: {
           workspaceId: actor.workspaceId,
           action: "render.export.created",

@@ -323,7 +323,8 @@ function VisitorDialog({
     >
       <div className="vn-panel-heading">
         {layer === "prana" && <Link href={publicHref("/",locale)} aria-label={locale==="en" ? "Vastu Nord home" : "Vastu Nord hjem"} onClick={dismiss}>
-          <Image src="/brand/vastunord-primary-teal.svg" alt="" width={130} height={18} unoptimized/></Link>}
+          <Image className="prana-logo-light" src="/brand/vastunord-primary-olive.svg" alt="" width={130} height={18} unoptimized/>
+          <Image className="prana-logo-dark" src="/brand/vastunord-primary-ivory.svg" alt="" width={130} height={18} unoptimized/></Link>}
         <h2 id="vn-panel-title">
           {title}
         </h2>

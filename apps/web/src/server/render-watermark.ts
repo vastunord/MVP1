@@ -12,6 +12,7 @@ export async function brandRender(
   height: number,
   alternate = true,
   disclosure?: { assetId: string; transformed: boolean },
+  glass = false,
 ) {
   const logo = await readFile(
     path.join(brandPath, "vastunord-primary-ivory.svg"),
@@ -28,7 +29,7 @@ export async function brandRender(
   const second = alternate
     ? (
         await readFile(
-          path.join(brandPath, "vastunord-primary-teal.svg"),
+          path.join(brandPath, glass ? "vastunord-primary-olive.svg" : "vastunord-primary-teal.svg"),
           "utf8",
         )
       ).replace(
@@ -36,10 +37,15 @@ export async function brandRender(
         `<svg x="5" y="${rowHeight + 4}" width="${markWidth}" height="${markHeight}" `,
       )
     : "";
-  const overlay =
-    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-    <defs><pattern id="repeat" width="${tile}" height="${rowHeight * (alternate ? 2 : 1)}" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">
-      <g opacity=".78">${wordmark}${second}</g></pattern></defs>
+  const glassTile = (y: number) => `<rect x="1" y="${y}" width="${markWidth + 8}" height="${markHeight + 8}"
+    rx="4" fill="url(#sheen)" stroke="#f7f3e9" stroke-opacity=".2"/>`;
+  const overlay = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+    <defs><linearGradient id="sheen" x2="0" y2="1">
+      <stop stop-color="#f7f3e9" stop-opacity=".23"/><stop offset="1" stop-color="#3a4330" stop-opacity=".22"/>
+    </linearGradient>
+    <pattern id="repeat" width="${tile}" height="${rowHeight * (alternate ? 2 : 1)}" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)">
+      ${glass ? glassTile(0) + (alternate ? glassTile(rowHeight) : "") : ""}
+      <g opacity="${glass ? ".46" : ".78"}">${wordmark}${second}</g></pattern></defs>
     <rect width="100%" height="100%" fill="url(#repeat)"/></svg>`);
   const layers: { input: Buffer }[] = [{ input: overlay }];
   if (disclosure) {
@@ -51,7 +57,7 @@ export async function brandRender(
     const margin = Math.max(4, Math.floor(font / 2));
     const lineWidth = Math.max(1, width - margin * 2);
     layers.push({input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-      <rect y="${height-stripHeight}" width="${width}" height="${stripHeight}" fill="#092f31" fill-opacity=".92"/>
+      <rect y="${height-stripHeight}" width="${width}" height="${stripHeight}" fill="${glass ? "#3a4330" : "#092f31"}" fill-opacity=".92"/>
       <text x="${margin}" y="${height-stripHeight+font+margin}" fill="#fff" font-family="sans-serif" font-size="${font}" textLength="${Math.min(lineWidth, Math.ceil(font * (label.length + 13) * .65))}" lengthAdjust="spacingAndGlyphs">Vastu Nord · ${label}</text>
       <text x="${margin}" y="${height-stripHeight+font*2+margin}" fill="#fff" font-family="sans-serif" font-size="${font}" textLength="${Math.min(lineWidth, Math.ceil(font * norwegian.length * .65))}" lengthAdjust="spacingAndGlyphs">${norwegian}</text>
       <text x="${margin}" y="${height-margin}" fill="#fff" font-family="sans-serif" font-size="${font}">Ref ${ref}</text>

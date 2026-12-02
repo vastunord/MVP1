@@ -13,8 +13,10 @@ export async function resultExpiry(db: Pick<PrismaClient,"auditEvent">, assetId:
 // defers physical removal only. Private reads have their own immediate expiry check.
 export async function expirePrivateResult(db: PrismaClient, remove:(key:string)=>Promise<void>) {
   return db.$transaction(async tx => {
-    const [row] = await tx.$queryRaw<{id:string;workspace:string;key:string}[]>`
-      SELECT a.id,a."workspaceId" AS workspace,a."privateObjectKey" AS key
+    const [row] = await tx.$queryRaw<{id:string;workspace:string;key:string;hasMaster:boolean}[]>`
+      SELECT a.id,a."workspaceId" AS workspace,a."privateObjectKey" AS key,
+        EXISTS (SELECT FROM "AssetVersion" v WHERE v."assetId"=a.id
+          AND v."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'-master.webp') AS "hasMaster"
       FROM "AuditEvent" e JOIN "Asset" a ON a.id=e."targetId" AND a."workspaceId"=e."workspaceId"
       WHERE e.id='studio-private-ready:'||a.id AND e.action='studio.result.private-ready'
         AND e."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days'
@@ -23,7 +25,7 @@ export async function expirePrivateResult(db: PrismaClient, remove:(key:string)=
         AND NOT EXISTS (SELECT FROM "AuditEvent" done WHERE done.id='studio-private-purged:'||a.id)
       ORDER BY e."occurredAt",a.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED`;
     if (!row) return false;
-    await remove(renderMasterKey(row.workspace,row.id));
+    if (row.hasMaster) await remove(renderMasterKey(row.workspace,row.id));
     await remove(row.key);
     await tx.asset.update({where:{id:row.id},data:{state:"DELETED"}});
     await tx.auditEvent.create({data:{id:"studio-private-purged:"+row.id,workspaceId:row.workspace,

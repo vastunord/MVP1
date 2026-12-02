@@ -1,4 +1,12 @@
 # Vastu Nord — current project handoff (living document)
+## 2 December 2026 · Olive refinement and render entitlements
+
+The homepage restores the persistent theme toggle and removes its signed-in My Studio link. Prajñā High replaces Hard. Deep olive, muted olive, sage, sand, ivory and charcoal supply the shared controls, reading surfaces and Prana identity. The existing refraction engine serves the homepage and a lighter shared ambient layer for Studio, Contact and editorial routes. Contact keeps its existing form, topic selector and locale-preserving Pricing entry. Page navigation adds a calm 340 ms arrival and respects reduced motion.
+
+Verified free entitlements share five daily attempts across guest and signed-in use of the same mailbox, measured in Oslo time. Verified visitors can see their balance and open a paid-access enquiry when exhausted. The transaction reserves the free slot alongside provider capacity. New free exports use the versioned translucent diagonal watermark and a bilingual AI notice. A separately verified paid reservation selects a clean export. The private render prefix is attached to text-bearing still requests at provider dispatch, outside the public job snapshot. Source-only enhancements use their existing image-only provider contract.
+
+Production dispatch and checkout currently remain closed. Isolated PostgreSQL verified shared guest/member allowance, reset, private output completion and replay. The build, typecheck, lint, 175 unit tests and 24 focused browser tests passed. [Before and after evidence](evidence/olive-refinement/README.md)
+
 ## 2 December 2026 · Full-screen creation workspace
 
 Production serves `4a2f2d3696c306f930b739de6d7dcc6a69d17c94` from `feat/v7-brand-photo-entry`, deployment `dpl_4Ut6fjhLJ2nPcbq4JMb6jxnhcn94`. Public Chromium verified that deployment, the model and settings dialogs, attachments and downloaded briefs at 320, 390, 768 and 1440 CSS pixels. A live Prana rewrite returned HTTP 200 and Undo restored the original text. The previous deployment was `dpl_6tft67AdSJswQdZacKNWzwfJakFv`. [Stage](https://github.com/vastunord/MVP1/actions/runs/46876821048) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46877046714)

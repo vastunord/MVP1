@@ -6,7 +6,7 @@ import { HeroLight } from "./hero-light";
 import type { Locale } from "@/lib/i18n";
 import "./home-photo-hero.css";
 
-export function HomePhotoHero({locale}: {locale:Locale}) {
+export function HomePhotoHero({locale, signedIn}: {locale:Locale; signedIn?:boolean}) {
   const en = locale === "en";
   return <section className="photo-hero" aria-labelledby="home-title">
     <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/fonts/zalando/expanded-latin.woff2"/>
@@ -23,7 +23,7 @@ export function HomePhotoHero({locale}: {locale:Locale}) {
           <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}<br/>{en ? "before it exists." : "før det finnes."}</h1>
           <p>{en ? "Add a room photo or floor plan. Describe what you’d like to change." : "Legg til et rombilde eller en plantegning. Beskriv hva du vil endre."}</p>
         </div>
-        <FreeStudio home locale={locale} improveEnabled={Boolean(pranaSettings(process.env))}
+        <FreeStudio home locale={locale} member={signedIn} improveEnabled={Boolean(pranaSettings(process.env))}
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}
           sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined}/>
       </div>

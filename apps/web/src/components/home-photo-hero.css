@@ -130,7 +130,7 @@ body:has(.photo-hero) { --font-brand: "Zalando Sans Expanded", "Inter Variable",
   padding:.55rem .75rem;
   border:1px solid #f4eee558;
   border-radius:.65rem;
-  background:#1e2825;
+  background:#333d2d;
   color:var(--paper);
   box-shadow:0 6px 22px #11171282;
   font:500 .72rem/1.4 var(--font-brand);
@@ -144,21 +144,21 @@ body:has(.photo-hero) { --font-brand: "Zalando Sans Expanded", "Inter Variable",
 .home-composer :is(button,input,textarea):focus-visible,.composer-dialog label:has(input:focus-visible) {outline:2px solid var(--sand);outline-offset:1px;}
 .composer-dialog {
   position:fixed;inset:auto;margin:0;width:min(20rem,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;
-  padding:1.05rem;border-radius:1.15rem;border:1px solid #bcccca60;color:var(--paper);color-scheme:dark;
-  background:linear-gradient(138deg,#263c3cf5,#15292cf7);backdrop-filter:blur(28px);box-shadow:0 16px 50px #00151d66;
+  padding:1.05rem;border-radius:1.15rem;border:1px solid #b9c2a460;color:var(--paper);color-scheme:dark;
+  background:linear-gradient(138deg,#414a38f5,#272f24f7);backdrop-filter:blur(28px);box-shadow:0 16px 50px #24271e66;
   font:450 .83rem/1.5 var(--font-brand);transform-origin:bottom left;
   opacity:0;transform:translateY(3px) scale(.985);transition:opacity 230ms ease, transform 230ms ease, filter 230ms ease, display 230ms allow-discrete, overlay 230ms allow-discrete;filter:blur(2px);
 }
 .composer-dialog[open] {opacity:1;transform:none;filter:blur(0);}
 @starting-style { .composer-dialog[open] {opacity:0;transform:translateY(3px) scale(.985);filter:blur(2px);} }
 .composer-dialog::backdrop { background:transparent; }
-.composer-dialog header {display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-bottom:1px solid #bccccc40;padding-bottom:.35rem;}
+.composer-dialog header {display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-bottom:1px solid #b9c2a440;padding-bottom:.35rem;}
 .mk-site .composer-dialog h2 {color:var(--paper);font:550 1rem/1.3 var(--font-brand);margin:0;}
 .composer-dialog .dialog-close {border:0;background:transparent;color:var(--paper);font-size:1.3rem;min-width:44px;}
 .composer-dialog fieldset {min-width:0;border:0;padding:0;margin:1rem 0 0;}
 .composer-dialog legend {color:var(--sage);font-weight:550;margin-bottom:.45rem;}
 .composer-dialog fieldset div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.32rem;}
-.composer-dialog fieldset label {display:flex;align-items:center;justify-content:center;position:relative;gap:.35rem;min-height:44px;cursor:pointer;border:1px solid #bccccc3d;border-radius:.65rem;background:#ffffff09;color:var(--paper);}
+.composer-dialog fieldset label {display:flex;align-items:center;justify-content:center;position:relative;gap:.35rem;min-height:44px;cursor:pointer;border:1px solid #b9c2a43d;border-radius:.65rem;background:#ffffff09;color:var(--paper);}
 .composer-dialog fieldset label:has(:checked) {border-color:var(--sand);background:#ead0b622;}
 .composer-dialog fieldset input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;}
 .composer-ratios label {flex-direction:column;padding:.45rem;}

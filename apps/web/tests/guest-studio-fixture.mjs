@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserveDelivery } from "../src/server/guest-studio.ts";
+import { guestDailyAllowance, guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserveDelivery,reserveMemberFreeRender } from "../src/server/guest-studio.ts";
 import { confirmStudioCode, issueStudioCode } from "../src/server/studio-mailbox.ts";
 import { startJob,syncJob,reconcileStudioOutput } from "../src/server/studio-jobs.ts";
 import { parseRender } from "../src/server/mnml.ts";
@@ -141,5 +141,14 @@ export async function checkGuestStudio(db,input,io){
   await assert.rejects(syncJob(db,"fixture",differentNetwork.actor,differentNetwork.projectId,later.id,fake),/session unavailable/);
   assert.deepEqual(await reconcileStudioOutput(db,"fixture",fake),{checked:1,completed:1});
   assert.equal((await db.renderJob.findUnique({where:{id:later.id}})).state,"SUCCEEDED");
+  const sharedAllowance = await guestDailyAllowance(db,email);
+  assert.equal(sharedAllowance.remaining,0);
+  const memberJob = await db.renderJob.findUniqueOrThrow({where:{id:input.id}});
+  await assert.rejects(db.$transaction(tx=>reserveMemberFreeRender(tx,members,memberJob.id,"test@example.invalid",secret)),/limit reached/);
+  await db.$executeRaw`UPDATE "RenderJob" SET "createdAt"="createdAt"-interval '2 days' WHERE id=${first}`;
+  assert.equal((await guestDailyAllowance(db,email)).remaining,1);
+  await db.$transaction(tx=>reserveMemberFreeRender(tx,members,memberJob.id,"TEST@example.invalid",secret));
+  assert.equal((await guestDailyAllowance(db,email)).remaining,0);
+  await assert.rejects(create(b,make(b,"shared member limit")),/limit reached/);
   console.log("Guest quota, owned source, one-shot dispatch, private completion, scoped receipt, email cap and expirations passed.");
 }

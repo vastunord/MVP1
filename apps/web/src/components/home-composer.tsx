@@ -14,7 +14,7 @@ const models = [
   { tier: "Auto", en: "Automatically selects the best model", nb: "Velger automatisk den best egnede modellen", icon: "M15.5 16C11 20 5 21 4 17.5S7 8 11 6M19 10c1 3-2 8-6 10M16 3l1.3 3.7L21 8l-3.7 1.3L16 13l-1.3-3.7L11 8l3.7-1.3L16 3Z" },
   { tier: "Lite", en: "Fast concept exploration", nb: "Rask utforsking av konsepter", icon: "M4 20 16 8M7 17c-2-5 1-10 6-12 2-.8 4-1 7-1-.3 4-1.6 8-4.4 10.7-2.3 2.1-5 2.7-8.6 2.3ZM11 13h5" },
   { tier: "Medium", en: "Balanced quality", nb: "Balansert kvalitet", icon: "m3 9 9-5 9 5-9 5-9-5Zm1 6 8 5 8-5" },
-  { tier: "Hard", en: "Higher design intelligence", nb: "Mer avansert designforståelse", icon: "m4 7 8-4 8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4m-8 4v10M8 5l8 4v10M4 12l8 4 8-4" },
+  { tier: "High", en: "Higher design intelligence", nb: "Mer avansert designforståelse", icon: "m4 7 8-4 8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4m-8 4v10M8 5l8 4v10M4 12l8 4 8-4" },
   { tier: "Ultra", en: "Maximum realism", nb: "Maksimal realisme", icon: "m12 3 9 7-9 11-9-11 9-7ZM3 10h18M12 3l-4 7 4 11 4-11-4-7Z" },
 ] as const;
 

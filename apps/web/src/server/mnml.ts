@@ -1,6 +1,7 @@
 import { isPreviewDatabase, previewStore } from "./preview-target.ts";
 import { isProductionDatabase, productionStore } from "./production-target.ts";
 import { createHash } from "node:crypto";
+import { renderPromptPrefix } from "./render-prompt-prefix.ts";
 import { renderWatermarkPolicy } from "../lib/render-output-policy.ts";
 import { findTool, visibleControls } from "@vastunord/contracts/tools";
 import {
@@ -257,9 +258,6 @@ export function parseRender(input: Record<string, unknown>) {
   // Identify the visitor's request independently of changes to our editorial
   // guidance. A replay from a previous release still identifies the same job.
   const hash = createHash("sha256").update(JSON.stringify(spec)).digest("hex");
-  if (typeof fields.prompt === "string") {
-    fields.prompt += "\nShow a physically plausible concept. Preserve safe access, realistic dimensions and structural supports. Use materials and details suited to the location in the brief, or Norway when unspecified. Do not imply that permits, engineering or local compliance have been verified.";
-  }
   return {
     ...spec,
     id,
@@ -344,6 +342,9 @@ export function submitRender(
       headers: { "Idempotency-Key": brief.id },
       body: JSON.stringify({
         ...brief.fields,
+        ...(typeof brief.fields.prompt === "string" && brief.endpoint !== "videos"
+          ? { prompt: renderPromptPrefix + "\n\n" + brief.fields.prompt }
+          : {}),
         ...(image ? { image } : {}),
         ...(references.length
           ? {

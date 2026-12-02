@@ -7,6 +7,7 @@ import {
   previewStore,
 } from "../src/server/preview-target.ts";
 import { tools } from "@vastunord/contracts/tools";
+import { renderPromptPrefix } from "../src/server/render-prompt-prefix.ts";
 import {
   parseRender,
   assertFundedStill,
@@ -60,6 +61,10 @@ for (const [toolId, operation] of Object.entries(contracts)) {
       assert.equal(new Headers(init?.headers).get("Idempotency-Key"),brief.id);
       const body = JSON.parse(String(init?.body));
       assert.equal(body.image,image);
+      if (funded || operation === "edits") {
+        assert.equal(body.prompt, renderPromptPrefix + "\n\n" + brief.fields.prompt);
+        assert.ok(!JSON.stringify(brief.snapshot).includes(renderPromptPrefix));
+      } else assert.ok(!("prompt" in body));
       if(funded) {
         assert.equal(body.mode,operation);
         assert.equal(body.engine,"v4.5-fast");

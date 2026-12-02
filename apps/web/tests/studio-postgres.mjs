@@ -797,9 +797,9 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal((await list()).total,0);
     await assert.rejects(update(["library-26"],false),{status:404});
     console.log("Owned library search, pagination, generated provenance, favorite rollback, archive and account isolation passed.");
-    await checkSponsoredRendering(db, actor, other, input, io);
     await memory.exec(await readFile(new URL("../prisma/migrations/20261130_support_and_privacy/migration.sql",import.meta.url),"utf8"));
     await memory.exec(await readFile(new URL("../prisma/migrations/20261201_guest_studio/migration.sql",import.meta.url),"utf8"));
+    await checkSponsoredRendering(db, actor, other, input, io);
     await checkGuestStudio(db,input,io);
     await checkStudioSources(db);
     const expiry = await resultExpiry(db,done.outputAssetId);
@@ -833,7 +833,7 @@ async function checkSponsoredRendering(db, actor, other, input, io) {
     MEDIA_UPLOADS_ENABLED:"true",VERCEL:"1",MNML_RENDERING_ENABLED:"true",MNML_SUBMISSION_ENABLED:"true",
     MNML_NONCOMMERCIAL_BUDGET_ID:id,MNMLAPI:"fixture",BLOB_STORE_ID:productionStore,
     DATABASE_URL:"postgresql://vastunord_prod_runtime:fixture@"+productionPool+"/neondb?sslmode=require"};
-  const config = {fundingSource:"noncommercial",campaignId:id,quoteMicrousd:99000,key:"fixture"};
+  const config = {fundingSource:"noncommercial",campaignId:id,quoteMicrousd:99000,key:"fixture",allowanceSecret:"isolated-allowance-fixture-secret-only"};
   const brief = parseRender({...input,id:randomUUID(),prompt:"Sponsored study"});
   let submissions = 0;
   const provider = {...io,async submit(){submissions++;return {id:"76541",status:"queued",charged_usd:0.099};}};

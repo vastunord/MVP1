@@ -3,7 +3,7 @@
   --material-rule: color-mix(in srgb, var(--navy) 20%, var(--surface));
   --material-reading: color-mix(in srgb, var(--surface) 96%, var(--sage));
   --material-inset: inset 0 1px 1px var(--glass-highlight), inset 0 -1px 0 color-mix(in srgb, var(--navy) 12%, transparent);
-  --material-sheen: linear-gradient(152deg, color-mix(in srgb, white 16%, transparent), transparent 32%);
+  --material-sheen: linear-gradient(152deg, color-mix(in srgb, var(--paper) 12%, transparent), transparent 32%);
   --space-panel: clamp(1rem, 2vw, 1.85rem);
   --type-caption: .8125rem;
   --motion-tap: 150ms;

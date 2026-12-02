@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import sharp from "sharp";
 import { brandRender } from "../src/server/render-watermark.ts";
-import { hasRenderWatermark, currentRenderWatermark, firstRenderWatermarkPolicy, previousRenderWatermarkPolicy, renderWatermarkPolicy, requiresRenderDisclosure } from "../src/lib/render-output-policy.ts";
+import { hasRenderWatermark, currentRenderWatermark, firstRenderWatermarkPolicy, previousRenderWatermarkPolicy, renderWatermarkPolicy, requiresRenderDisclosure, paidRenderPolicy, disclosureV3 } from "../src/lib/render-output-policy.ts";
 
 test("only a server-versioned output receives the new treatment", () => {
+  assert.equal(hasRenderWatermark({outputPolicy:paidRenderPolicy}),false);
+  assert.equal(requiresRenderDisclosure({outputPolicy:disclosureV3}),true);
   assert.equal(hasRenderWatermark(null), false);
   assert.equal(hasRenderWatermark({ version: 1 }), false);
   assert.equal(hasRenderWatermark({ requested: { outputPolicy: renderWatermarkPolicy } }), false);

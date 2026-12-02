@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { RenderError } from "./mnml.ts";
+import { dailyFreeRenderLimit } from "../lib/render-entitlement.ts";
 
 type Reader = Pick<PrismaClient, "$queryRaw">;
 export const guestCookie = "__Host-vn-guest";
@@ -44,12 +45,19 @@ export async function studioMailbox(db: Pick<PrismaClient, "$queryRaw">, token: 
 
 export async function guestDailyAllowance(db: Reader,emailHash: string) {
   const [usage] = await db.$queryRaw<{attempts:number;completed:number;held:number}[]>`
+    WITH day AS (
+      SELECT ((statement_timestamp() AT TIME ZONE 'Europe/Oslo')::date::timestamp
+        AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'UTC' AS start
+    ), attempts AS (
+      SELECT "jobId" AS id FROM "GuestStudioAttempt" WHERE "emailHash"=${emailHash}
+      UNION
+      SELECT "targetId" FROM "AuditEvent", day WHERE action='render.free.reserved'
+        AND "occurredAt">=day.start AND metadata->>'mailboxHash'=${emailHash}
+    )
     SELECT count(*)::int AS attempts, count(*) FILTER (WHERE j.state='SUCCEEDED')::int AS completed,
       count(*) FILTER (WHERE j.state IN ('QUEUED','RUNNING'))::int AS held
-    FROM "GuestStudioAttempt" g JOIN "RenderJob" j ON j.id=g."jobId" WHERE g."emailHash"=${emailHash}
-      AND j."createdAt">=(((clock_timestamp() AT TIME ZONE 'Europe/Oslo')::date::timestamp
-        AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'UTC')`;
-  return {...usage,remaining:Math.max(0,5-Math.max(usage.attempts,usage.held+usage.completed))};
+    FROM attempts JOIN "RenderJob" j ON j.id=attempts.id CROSS JOIN day WHERE j."createdAt">=day.start`;
+  return {...usage,remaining:Math.max(0,dailyFreeRenderLimit-usage.attempts)};
 }
 
 export async function reserveGuestAttempt(tx: Prisma.TransactionClient, guest:GuestScope, id:string) {
@@ -60,10 +68,22 @@ export async function reserveGuestAttempt(tx: Prisma.TransactionClient, guest:Gu
   const [other] = await tx.$queryRaw<{found:boolean}[]>`SELECT EXISTS(SELECT FROM "GuestStudioAttempt"
     WHERE "sessionHash"=${guest.sessionHash} AND "emailHash" IS DISTINCT FROM ${emailHash}) AS found`;
   if (other.found) throw new RenderError(403,"A separate verified workspace is required");
-  if (!(await guestDailyAllowance(tx,emailHash)).remaining) throw new RenderError(429,"Daily Studio limit reached");
+  await checkFreeRenderAllowance(tx,emailHash);
   await tx.$executeRaw`INSERT INTO "GuestStudioAttempt" ("jobId","sessionHash","ipHash")
     VALUES(${id},${guest.sessionHash},${guest.ipHash})`;
   await tx.$executeRaw`UPDATE "GuestStudioAttempt" SET "emailHash"=${emailHash} WHERE "jobId"=${id}`;
+}
+
+async function checkFreeRenderAllowance(tx: Prisma.TransactionClient, emailHash: string) {
+  if (!(await guestDailyAllowance(tx,emailHash)).remaining) throw new RenderError(429,"Daily Studio limit reached");
+}
+
+export async function reserveMemberFreeRender(tx: Prisma.TransactionClient, actor: { userId:string; workspaceId:string }, id: string, email: string, secret: string) {
+  const emailHash = guestIdentity("email",email,secret);
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"guest-email:"+emailHash},0))`;
+  await checkFreeRenderAllowance(tx,emailHash);
+  await tx.auditEvent.create({data:{workspaceId:actor.workspaceId,actorId:actor.userId,
+    action:"render.free.reserved",targetType:"renderJob",targetId:id,metadata:{mailboxHash:emailHash}}});
 }
 
 export async function confirmGuestDispatch(tx: Prisma.TransactionClient, guest:GuestScope, id:string) {
@@ -72,13 +92,15 @@ export async function confirmGuestDispatch(tx: Prisma.TransactionClient, guest:G
     throw new RenderError(403,"Verified mailbox required");
 }
 
-async function checkGuestEmailCapacity(tx:Prisma.TransactionClient,emailHash:string,claimSession:string|null=null) {
+async function checkGuestEmailCapacity(tx:Prisma.TransactionClient,emailHash:string,claimSession:string) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"guest-email:"+emailHash},0))`;
-  const [capacity]=await tx.$queryRaw<{ok:boolean}[]>`SELECT
-    (SELECT count(*) FROM "GuestStudioAttempt" WHERE "emailHash"=${emailHash}) +
-    CASE WHEN ${claimSession}::text IS NULL THEN 1
-      ELSE (SELECT count(*) FROM "GuestStudioAttempt" WHERE "sessionHash"=${claimSession} AND "emailHash" IS NULL) END <=5 AS ok`;
-  if (!capacity.ok) throw new RenderError(429,"Guest email limit reached");
+  const allowance = await guestDailyAllowance(tx,emailHash);
+  const [unclaimed] = await tx.$queryRaw<{count:number}[]>`
+    SELECT count(*)::int AS count FROM "GuestStudioAttempt" g JOIN "RenderJob" j ON j.id=g."jobId"
+    WHERE g."sessionHash"=${claimSession} AND g."emailHash" IS NULL
+    AND j."createdAt">=(((statement_timestamp() AT TIME ZONE 'Europe/Oslo')::date::timestamp
+      AT TIME ZONE 'Europe/Oslo') AT TIME ZONE 'UTC')`;
+  if (unclaimed.count > allowance.remaining) throw new RenderError(429,"Guest email limit reached");
 }
 
 export async function reserveDelivery(tx:Prisma.TransactionClient,sessionHash:string,id:string,emailHash:string,secret:string,supportCopy=false) {

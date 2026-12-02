@@ -37,11 +37,13 @@ export function Marketing({
   page = "",
   contactTopic,
   authReady = false,
+  signedIn = false,
 }: {
   locale: Locale;
   page?: string;
   contactTopic?: string | string[];
   authReady?: boolean;
+  signedIn?: boolean;
 }) {
   const study = page.startsWith("resources/") ? visualStudy(page.slice(10), locale) : undefined;
   return (
@@ -63,7 +65,7 @@ export function Marketing({
           {page === "resources" && journalOrigin(process.env) && <div className="mk-wrap"><Link className="mk-action" href={publicHref("/resources/journal",locale)}>{locale==="en"?"Read the editorial journal":"Les tidsskriftet"} <span aria-hidden="true">↗</span></Link></div>}
         </>
       ) : (
-        <HomePhotoHero locale={locale} />
+        <HomePhotoHero locale={locale} signedIn={signedIn} />
       )}
     </main>
   );

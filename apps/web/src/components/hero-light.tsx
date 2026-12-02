@@ -3,13 +3,13 @@
 import { useEffect, useRef } from "react";
 import { createRefraction } from "./hero-refraction";
 
-export function HeroLight() {
+export function HeroLight({ viewport = false }: { viewport?: boolean }) {
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const light = layer.current;
     const stage = light?.parentElement;
     const canvas = light?.querySelector("canvas");
-    const image = stage?.querySelector<HTMLImageElement>("picture img");
+    const image = viewport ? new window.Image() : stage?.querySelector<HTMLImageElement>("picture img");
     if (!light || !stage || !canvas || !(image instanceof HTMLImageElement)) return;
     const motion = matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)");
     const transparency = matchMedia("(prefers-reduced-transparency: reduce)");
@@ -53,10 +53,11 @@ export function HeroLight() {
       frame = requestAnimationFrame(draw);
     }
     function move(event: PointerEvent) {
-      if (unavailable || light!.dataset.moving !== "true" || !pointer.matches || event.pointerType === "touch" ||
-          !image!.complete || !image!.naturalWidth) return;
+      if (unavailable || light!.dataset.moving !== "true" || !pointer.matches || event.pointerType === "touch") return;
+      if (viewport && !image!.hasAttribute("src")) image!.src = "/media/signature/living-room-900.webp";
+      if (!image!.complete || !image!.naturalWidth) return;
       if (!renderer) {
-        renderer = createRefraction(canvas!, image!);
+        renderer = createRefraction(canvas!, image!, viewport);
         if (!renderer) { unavailable = true; return; }
         resize();
       }
@@ -81,7 +82,8 @@ export function HeroLight() {
     pointer.addEventListener("change", sync);
     transparency.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
-    stage.addEventListener("pointermove", move, { passive: true });
+    const pointerTarget = viewport ? document : stage;
+    pointerTarget.addEventListener("pointermove", move as EventListener, { passive: true });
     return () => {
       stop();
       renderer?.dispose();
@@ -94,9 +96,9 @@ export function HeroLight() {
       pointer.removeEventListener("change", sync);
       transparency.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
-      stage.removeEventListener("pointermove", move);
+      pointerTarget.removeEventListener("pointermove", move as EventListener);
     };
-  }, []);
+  }, [viewport]);
 
   return <div ref={layer} className="hero-light" aria-hidden="true"><canvas /></div>;
 }

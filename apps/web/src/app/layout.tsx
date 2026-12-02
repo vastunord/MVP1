@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
+import { PageArrival } from "@/components/page-arrival";
+import { AmbientBackground } from "@/components/ambient-background";
 import { VisitorExperience } from "@/components/visitor-overlays";
 import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { pranaSettings } from "@/server/prana";
 import "./globals.css";
 import "./glass.css";
+import "./olive-refinement.css";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -34,6 +37,8 @@ export default async function RootLayout({
           pranaEnabled={Boolean(pranaSettings(process.env))}
           filmId={/^[A-Za-z0-9_-]{11}$/.test(process.env.PRANA_FILM_VIDEO_ID || "") ? process.env.PRANA_FILM_VIDEO_ID : undefined}
         >
+          <AmbientBackground />
+          <PageArrival />
           {children}
         </VisitorExperience>
       </body>

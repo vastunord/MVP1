@@ -1,0 +1,151 @@
+.ambient-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 84% 15%, color-mix(in srgb, var(--sage) 33%, transparent), transparent 55%),
+    radial-gradient(ellipse at 0% 79%, color-mix(in srgb, var(--sand) 23%, transparent), transparent 61%);
+}
+body:has(.ambient-background) :is(main,.vn-workspace) {
+  position: relative;
+}
+body:has(.ambient-background) :is(.mk-site,.vn-workspace) {
+  background: transparent;
+}
+.ambient-background > .hero-light {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  mix-blend-mode: luminosity;
+}
+.ambient-background[data-scene="contact"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/media/signature/living-room-900.webp") center / cover;
+  opacity: .24;
+  filter: grayscale(1);
+  mix-blend-mode: luminosity;
+}
+.ambient-background .hero-light canvas {
+  opacity: 0;
+  filter: saturate(.6) contrast(.64);
+  mix-blend-mode: soft-light;
+}
+.ambient-background .hero-light::before {
+  opacity: .24;
+  background: linear-gradient(115deg, transparent 31%, color-mix(in srgb,var(--sand) 27%,transparent), transparent 73%);
+}
+.contact-envelope {
+  position: relative;
+  background: color-mix(in srgb, var(--navy) 13%, transparent);
+}
+.contact-sheet {
+  border: 1px solid var(--glass-edge);
+  background: color-mix(in srgb,var(--surface) 90%,transparent);
+  backdrop-filter: blur(28px);
+  box-shadow: var(--glass-depth);
+}
+.contact-sheet::before,.contact-sheet::after {
+  display: none;
+}
+html body .home-masthead .vg-bar :is(#theme button, #language button) {
+  color: var(--paper);
+}
+html body .home-masthead .vg-bar {
+  gap: clamp(.25rem, .75vw, .85rem);
+}
+.home-masthead .vg-segment button {min-width: 2rem;}
+.home-masthead #theme button {transition: color 220ms ease, transform 320ms cubic-bezier(.23,1,.32,1);}
+[data-theme="dark"] #theme button svg {transform: rotate(180deg);}
+#theme button svg {transition: transform 320ms cubic-bezier(.23,1,.32,1);}
+html[data-theme-changing] body,
+html[data-theme-changing] :is(main, .vg-header, .vn-visitor-dialog, .contact-sheet, .vn-workspace) {
+  transition: background-color 330ms cubic-bezier(.23,1,.32,1), color 330ms ease, border-color 330ms ease;
+}
+@media (max-width: 390px) {
+  html body .home-masthead .vg-brand img {width: clamp(5.5rem, 27vw, 7rem);}
+  html body .home-masthead .vg-bar {gap: .19rem;}
+  .home-masthead .vg-segment button {min-width: 1.8rem;padding-inline:.2rem;}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {navigation:auto;}
+  ::view-transition-old(root) {animation: vn-crossfade-out 280ms cubic-bezier(.23,1,.32,1) both;}
+  ::view-transition-new(root) {animation: vn-crossfade-in 360ms cubic-bezier(.23,1,.32,1) both;}
+  @keyframes vn-crossfade-out {to {opacity:0;filter:blur(2px);}}
+  @keyframes vn-crossfade-in {from {opacity:0;filter:blur(3px);transform:scale(.995);}}
+}
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .ambient-background .hero-light::before {animation:none;}
+  .contact-sheet {backdrop-filter:none;background:var(--surface);}
+  #theme button svg {transition:none;}
+}
+.ambient-background .hero-light canvas {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.ambient-background .hero-light {
+  overflow:hidden;
+}
+.ambient-background .hero-light::before {
+  content:"";
+  position:absolute;
+  inset:-12%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ambient-background .hero-light[data-moving="true"]::before {
+    animation: olive-light-sweep 24s ease-in-out infinite alternate;
+  }
+  @keyframes olive-light-sweep { from {transform:translateX(-4%);} to {transform:translateX(4%);} }
+}
+.free-studio .studio-allowance {
+  position:relative;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.5rem 1rem;
+  margin:.6rem 0;
+}
+.home-composer .studio-allowance {justify-content:center;color:var(--paper);text-shadow:0 1px 8px #151911;}
+.studio-allowance p {margin:0;font-size:.85rem;}
+.studio-allowance button,.studio-upgrade a {text-decoration:underline;text-underline-offset:.2em;}
+.studio-upgrade {
+  position:fixed;
+  inset:0;
+  margin:auto;
+  max-width:min(28rem, calc(100vw - 2rem));
+  padding:1.4rem;
+  border:1px solid var(--glass-edge);
+  border-radius:var(--glass-radius);
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:var(--glass-depth);
+  text-shadow:none;
+}
+.studio-upgrade::backdrop {background:#24271e80;}
+.prana-logo-dark,
+[data-theme="dark"] .prana-logo-light {display:none;}
+[data-theme="dark"] .prana-logo-dark {display:block;}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .prana-logo-light {display:none;}
+  [data-theme="system"] .prana-logo-dark {display:block;}
+}
+.home-brief-tools {
+  --home-glass: linear-gradient(114deg,#444b36e6,#3a4330e6 55%,#30392be6);
+  background: var(--home-glass);
+}
+[data-theme="dark"] .home-brief-tools {
+  --home-glass: linear-gradient(114deg,#262b22e8,#30382be6 59%,#222920ef);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .home-brief-tools {
+    --home-glass: linear-gradient(114deg,#262b22e8,#30382be6 59%,#222920ef);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  html body .home-brief-tools {background:var(--olive-deep);}
+}

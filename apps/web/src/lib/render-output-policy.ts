@@ -1,14 +1,16 @@
 // Saved at submission. Existing jobs without the policy keep their original delivery.
 export const firstRenderWatermarkPolicy = "vastunord-diagonal-v1";
 export const previousRenderWatermarkPolicy = "vastunord-diagonal-v2";
-export const renderWatermarkPolicy = "vastunord-disclosure-v3";
+export const disclosureV3 = "vastunord-disclosure-v3";
+export const renderWatermarkPolicy = "vastunord-olive-glass-v4";
+export const paidRenderPolicy = "vastunord-paid-clean-v1";
 
 export function hasRenderWatermark(settings: unknown) {
   return (
     typeof settings === "object" &&
     settings !== null &&
     "outputPolicy" in settings &&
-    [firstRenderWatermarkPolicy, previousRenderWatermarkPolicy, renderWatermarkPolicy].some(
+    [firstRenderWatermarkPolicy, previousRenderWatermarkPolicy, disclosureV3, renderWatermarkPolicy].some(
       (policy) => settings.outputPolicy === policy,
     )
   );
@@ -19,13 +21,13 @@ export function currentRenderWatermark(settings: unknown) {
     typeof settings === "object" &&
     settings !== null &&
     "outputPolicy" in settings &&
-    (settings.outputPolicy === previousRenderWatermarkPolicy || settings.outputPolicy === renderWatermarkPolicy)
+    (settings.outputPolicy === previousRenderWatermarkPolicy || requiresRenderDisclosure(settings))
   );
 }
 
 export function requiresRenderDisclosure(settings: unknown) {
   return typeof settings === "object" && settings !== null &&
-    "outputPolicy" in settings && settings.outputPolicy === renderWatermarkPolicy;
+    "outputPolicy" in settings && (settings.outputPolicy === disclosureV3 || settings.outputPolicy === renderWatermarkPolicy);
 }
 
 export const renderMasterKey = (workspaceId: string, assetId: string) =>
