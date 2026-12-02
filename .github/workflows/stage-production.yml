@@ -25,7 +25,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = vastunord/MVP1
           case "$GITHUB_REF_NAME" in
-            "vn-production-stage-$GITHUB_SHA"|"vn-production-budget-$GITHUB_SHA"|"vn-production-activate-controlled-$GITHUB_SHA"|"vn-production-activate-public-$GITHUB_SHA") ;;
+            "vn-production-stage-$GITHUB_SHA"|"vn-production-budget-$GITHUB_SHA"|"vn-production-stage-controlled-$GITHUB_SHA"|"vn-production-stage-public-$GITHUB_SHA"|"vn-production-activate-controlled-$GITHUB_SHA"|"vn-production-activate-public-$GITHUB_SHA") ;;
             *) exit 1 ;;
           esac
           test "$(gh api repos/vastunord/MVP1/git/ref/heads/feat/v7-brand-photo-entry --jq .object.sha)" = "$GITHUB_SHA"
@@ -92,14 +92,14 @@ jobs:
                 --build-env MNML_NONCOMMERCIAL_EXPIRES_AT=2027-01-02T00:00:00Z)
               if [ -n "$NEON_API_KEY" ]; then operator+=(--build-env "NeonCodexAdmin=$NEON_API_KEY"); fi
               ;;
-            vn-production-activate-controlled-*)
+            vn-production-activate-controlled-*|vn-production-stage-controlled-*)
               mode=controlled; active=true
               flags+=(--env "VN_STUDIO_TEST_EMAIL=$test_inbox" --build-env "VN_STUDIO_TEST_EMAIL=$test_inbox")
               scope=mnml-api-terms-20261023-private-synthetic-evaluation
               flags+=(--env "VN_STUDIO_MNML_PROCESSING_SCOPE=$scope" --build-env "VN_STUDIO_MNML_PROCESSING_SCOPE=$scope")
               flags+=(--env "MNML_NONCOMMERCIAL_BUDGET_ID=$controlled_budget" --build-env "MNML_NONCOMMERCIAL_BUDGET_ID=$controlled_budget")
               ;;
-            vn-production-activate-public-*) mode=public; active=true ;;
+            vn-production-activate-public-*|vn-production-stage-public-*) mode=public; active=true ;;
           esac
           if [ "$active" = true ]; then
             flags+=(--env VN_STUDIO_EMAIL_ENABLED=true --build-env VN_STUDIO_EMAIL_ENABLED=true)
@@ -124,7 +124,7 @@ jobs:
           team='team_XXq1MkmBmNipFuTqB7Ozv6GV'
           sha=os.environ['GITHUB_SHA']
           tag=os.environ['GITHUB_REF_NAME']
-          mode='operator' if tag.startswith('vn-production-budget-') else 'controlled' if tag.startswith('vn-production-activate-controlled-') else 'public' if tag.startswith('vn-production-activate-public-') else 'closed'
+          mode='operator' if tag.startswith('vn-production-budget-') else 'controlled' if tag.startswith(('vn-production-activate-controlled-','vn-production-stage-controlled-')) else 'public' if tag.startswith(('vn-production-activate-public-','vn-production-stage-public-')) else 'closed'
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args):
                   return None

@@ -1,5 +1,5 @@
 import "server-only";
-import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
+import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
 import { productionStore } from "./production-target";
 import type { QuotaStore } from "./prana-quota";
 
@@ -11,18 +11,16 @@ export function visitorQuotaStore(): QuotaStore {
     throw Error("Private quota store unavailable");
   return {
     async read() {
-      const metadata = await head(pathname, { storeId: productionStore }).catch(error => {
-        if (error instanceof BlobNotFoundError) return null;
-        throw error;
-      });
       const result = await get(pathname, { access: "private", storeId: productionStore, useCache: false });
       if (result === null) return null;
-      if (result.statusCode !== 200 || result.blob.size > 65_536) throw Error("Quota read failed");
-      const window = await new Response(result.stream).json();
-      if (!metadata) throw Error("Quota version unavailable");
-      const after = await head(pathname, { storeId: productionStore });
-      if (metadata.etag !== after.etag) throw Error("Quota changed while reading");
-      return { window, etag: after.etag };
+      if (result.statusCode !== 200) throw Error("Quota read failed");
+      if (!result.blob.etag || result.blob.size > 65_536) {
+        await result.stream.cancel();
+        throw Error("Quota read failed");
+      }
+      // The ETag comes from the same response as the bytes. Concurrent writes
+      // therefore retry through the existing conditional-save path.
+      return { window: await new Response(result.stream).json(), etag:result.blob.etag };
     },
     async save(value, etag) {
       try {
