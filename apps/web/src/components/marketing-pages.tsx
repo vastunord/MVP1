@@ -276,7 +276,7 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
             <header>
             <p className="mp-kicker">{paths[subject][0]}</p>
               <h1 id="contact-title">{t("Fra idé til virkelighet", "From imagination to reality")}</h1>
-              <p>{t("Vi gjør ideene dine synlige. Vi setter pris på muligheten til å hjelpe deg videre fra digital visualisering til et ferdig prosjekt.", "We help you turn ideas into digital designs. We’d welcome the opportunity to help you build what you imagine.")}</p>
+              <p>{t("Vi gjør ideer til digitale design og hjelper deg gjerne med å bygge ditt.", "We turn ideas into digital designs and would love to help you build yours.")}</p>
               <a className="contact-topic-jump" href="#contact-paths">{t("Bytt tema", "Change topic")} <span aria-hidden="true">↘</span></a>
             </header>
             <SupportForm locale={locale} topic={supportTopics[subject]} newsletter={newsletter}/>
