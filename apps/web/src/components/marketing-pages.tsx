@@ -97,9 +97,7 @@ function Features({ locale, t }: PageContext) {
         photo="editorial/feature-hero"
       >
         <div className="mp-link-row">
-          <Action href="/app/">
-            {t("Åpne Studio", "Open Studio")}
-          </Action>
+
           <Action href="#explore" secondary>
             {t("Se eksempler", "See examples")}
           </Action>
@@ -107,7 +105,7 @@ function Features({ locale, t }: PageContext) {
       </Hero>
       <MarketingStudies group="explore" locale={locale} />
       <Section>
-        <div className="story-heading"><h2>{t("Utenfor inngangsdøren", "Beyond the front door")}</h2><Action href="/app/tools/outdoor-visualization">{t("Åpne Studio", "Open Studio")}</Action></div>
+        <div className="story-heading"><h2>{t("Utenfor inngangsdøren", "Beyond the front door")}</h2></div>
         <div className="mp-cards feature-workflows">
           {[
             ["outdoor-visualization", t("Hus og fasade", "House and façade"), t("Utforsk hvordan kledning, farge og lys virker sammen.", "Explore how cladding, colour and daylight work together.")],
@@ -385,9 +383,7 @@ export function MarketingPages({
               <p>{article.limitation}</p>
               <h2>{t("Neste steg", "Next step")}</h2>
               <p>{article.nextStep}</p>
-              <Action href={"/app/tools/" + article.tool}>
-                {t("Åpne Studio", "Open Studio")}
-              </Action>
+
             </div>
           </Section>
         </article>

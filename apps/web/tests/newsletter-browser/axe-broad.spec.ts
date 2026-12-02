@@ -19,11 +19,10 @@ for (const theme of ["light", "dark"]) {
       await page.goto(route);
       if (home) {
         await expect(page.locator("html")).toHaveAttribute("lang", route === "/" ? "nb-NO" : "en");
-        const cta = page.locator(".photo-hero-actions .mk-action").first();
-        await expect(cta).toHaveCSS("font-size", "24px");
+        const cta = page.locator("#home-brief");
         const usesLocalFont = await cta.evaluate(async (element) => {
-          const faces = await document.fonts.load('600 24px "Inter Variable"');
-          return faces.length > 0 && getComputedStyle(element).fontFamily.includes("Inter Variable");
+          const faces = await document.fonts.load('600 24px "Zalando Sans Expanded"');
+          return faces.length > 0 && getComputedStyle(element).fontFamily.includes("Zalando Sans Expanded");
         });
         expect(usesLocalFont).toBe(true);
       }
@@ -50,7 +49,7 @@ for (const theme of ["light", "dark"]) {
     for (const item of [
       { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
       { launcher: "Ask Prana", panel: "Ask Prana" },
-      { launcher: "Change cookie preferences", panel: "Cookie settings" },
+      { launcher: "Cookie settings", panel: "Cookie settings" },
     ]) {
       const launcher = page.getByRole("button", { name: item.launcher, exact: true });
     await (item.launcher === "Ask Prana" ? launcher.and(page.locator(".vn-prana-dock")) : launcher).click();

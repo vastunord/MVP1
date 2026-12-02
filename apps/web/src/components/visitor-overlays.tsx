@@ -64,11 +64,7 @@ export function CookieNotice({ locale }: { locale: Locale }) {
   const en = locale === "en";
   function choose(value: boolean) {
     saveCookieChoices(value, value);
-    requestAnimationFrame(() =>
-      document
-        .getElementById("vn-cookie-launcher")
-        ?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(focusMain);
   }
   return (
     <aside className="vn-cookie-notice" aria-labelledby="vn-cookie-title">
@@ -250,12 +246,14 @@ function DockIcon({ kind }: { kind: "cookie" | "ticket" }) {
 }
 
 function VisitorDialog({
+  locale,
   layer,
   title,
   closeLabel,
   dismiss,
   children,
 }: {
+  locale: Locale;
   layer: Layer;
   title: string;
   closeLabel: string;
@@ -269,14 +267,26 @@ function VisitorDialog({
     else dialog.showModal();
     return () => dialog.close();
   }, [layer]);
+  const closing = useRef(false);
+  function requestClose() {
+    if (closing.current) return;
+    if (layer !== "prana" || !ref.current || matchMedia("(prefers-reduced-motion: reduce)").matches) { dismiss(); return; }
+    closing.current = true;
+    const animation = ref.current.animate([
+      {opacity:1, filter:"blur(0)", transform:"translateY(0)"},
+      {opacity:0, filter:"blur(3px)", transform:"translateY(5px)"},
+    ], {duration:200, easing:"ease-in",fill:"forwards"});
+    animation.onfinish = () => { if (ref.current?.isConnected) dismiss(); };
+  }
+  const dismissFromKeyboard = useEffectEvent(requestClose);
   useEffect(() => {
     if (layer !== "prana") return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); dismiss(); }
+      if (event.key === "Escape") { event.preventDefault(); dismissFromKeyboard(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [layer, dismiss]);
+  }, [layer]);
   return (
     <dialog
       ref={ref}
@@ -284,7 +294,7 @@ function VisitorDialog({
       aria-labelledby="vn-panel-title"
       onCancel={(event) => {
         event.preventDefault();
-        dismiss();
+        requestClose();
       }}
       onKeyDown={(event) => {
         if (layer === "prana") return;
@@ -312,6 +322,8 @@ function VisitorDialog({
       }}
     >
       <div className="vn-panel-heading">
+        {layer === "prana" && <Link href={publicHref("/",locale)} aria-label={locale==="en" ? "Vastu Nord home" : "Vastu Nord hjem"} onClick={dismiss}>
+          <Image src="/brand/vastunord-primary-teal.svg" alt="" width={130} height={18} unoptimized/></Link>}
         <h2 id="vn-panel-title">
           {title}
         </h2>
@@ -319,7 +331,7 @@ function VisitorDialog({
           type="button"
           className="vn-panel-close"
           aria-label={closeLabel}
-          onClick={dismiss}
+          onClick={requestClose}
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -373,6 +385,7 @@ export function VisitorExperience({
     serverPreference,
   );
   const choices = parseCookieChoices(rawConsent ?? null);
+  const home = pathname === "/" || pathname === "/en";
   useEffect(() => {
     void syncChoiceReceipts();
     window.addEventListener("online", syncChoiceReceipts);
@@ -473,7 +486,7 @@ export function VisitorExperience({
         layer === "newsletter"
           ? newsletterDock.current
           : layer === "preferences" && !invoker?.isConnected
-            ? document.getElementById("vn-cookie-launcher")
+            ? document.querySelector<HTMLButtonElement>(".vn-footer-cookie")
             : invoker;
       if (next?.isConnected) next.focus({ preventScroll: true });
       else focusMain();
@@ -484,7 +497,7 @@ export function VisitorExperience({
       Boolean(choices) &&
       !display &&
       !layer &&
-      newsletterRoute,
+      newsletterRoute && !home,
     pathname,
     openOffer,
   );
@@ -499,24 +512,7 @@ export function VisitorExperience({
     >
       {children}
       <div className="vn-visitor-dock">
-        {choices && (
-          <button
-            id="vn-cookie-launcher"
-            type="button"
-            className="vn-dock-button vn-cookie-dock"
-            aria-label={
-              en
-                ? "Change cookie preferences"
-                : "Endre valg for informasjonskapsler"
-            }
-            aria-haspopup="dialog"
-            aria-expanded={layer === "preferences"}
-            onClick={() => launch("preferences")}
-          >
-            <DockIcon kind="cookie" />
-          </button>
-        )}
-        {dockRoute && display === "minimized" && choices && (
+        {!home && dockRoute && display === "minimized" && choices && (
           <button
             ref={newsletterDock}
             type="button"
@@ -531,19 +527,20 @@ export function VisitorExperience({
         )}
         <button
           type="button"
+          id="vn-prana-launcher"
           className="vn-dock-button vn-prana-dock"
           aria-label={en ? "Ask Prana" : "Spør Prana"}
           aria-haspopup="dialog"
           aria-expanded={layer === "prana"}
-          onClick={() => launch("prana")}
+          onClick={() => layer === "prana" ? document.querySelector<HTMLButtonElement>(".vn-prana-dialog .vn-panel-close")?.click() : launch("prana")}
         >
           <Image alt="" src="/brand/prana.svg" width={33} height={33} />
-          Prana
         </button>
       </div>
       {layer && (
         <VisitorDialog
           key={layer}
+          locale={locale}
           layer={layer}
           title={
             layer === "prana"
@@ -560,7 +557,7 @@ export function VisitorExperience({
           dismiss={close}
         >
           {layer === "prana" ? (
-            <PranaPanel locale={locale} enabled={pranaEnabled} filmId={filmId} />
+            <PranaPanel dismiss={close} locale={locale} enabled={pranaEnabled} filmId={filmId} />
           ) : layer === "newsletter" ? (
             <NewsletterInvitation
               locale={locale}

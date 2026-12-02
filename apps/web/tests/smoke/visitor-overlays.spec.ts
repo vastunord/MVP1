@@ -9,7 +9,7 @@ test("the film panel keeps playback optional and stops it when the tab closes", 
   });
   await page.goto("/en?assistant=prana");
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
-  await panel.getByRole("tab", { name: "Film", exact: true }).click();
+  await panel.locator('[data-choice="film"]').click();
   await expect(panel.getByRole("link", { name: /@VastuNord/ })).toHaveAttribute("href", "https://www.youtube.com/@VastuNord");
   const play = panel.getByRole("button", { name: "Play here" });
   await expect(play).toBeVisible();
@@ -18,7 +18,8 @@ test("the film panel keeps playback optional and stops it when the tab closes", 
   await play.click();
   await expect(panel.locator("iframe")).toHaveAttribute("src", /autoplay=1&mute=0&playsinline=1$/);
   await expect.poll(() => players.length).toBe(1);
-  await panel.getByRole("tab", { name: "Quick Tips" }).click();
+  await panel.locator(".prana-back").click();
+  await panel.locator('[data-choice="tips"]').click();
   await expect(panel.locator("iframe")).toHaveCount(0);
 });
 
@@ -32,9 +33,9 @@ test("consent defaults, changes, revocation and version renewal are independent 
   await expect(notice).toBeVisible();
   await expect(notice).toHaveCSS("position", "fixed");
   const cookie = page.getByRole("button", {
-    name: "Change cookie preferences",
+    name: "Cookie settings",
   });
-  await expect(cookie).toHaveCount(0);
+  await expect(cookie).toHaveCount(1);
   await notice.getByRole("button", { name: "Customize" }).click();
   const settings = page.getByRole("dialog", { name: "Cookie settings" });
   const stats = settings.getByRole("checkbox", { name: /Statistics/ });
@@ -94,7 +95,7 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install();
-  await page.goto("/en");
+  await page.goto("/en/about");
   await page.bringToFront();
   const prana = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
   const invite = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
@@ -107,7 +108,7 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
     "Quick Tips",
     "Film",
   ]);
-  await panel.getByRole("tab", { name: "Prana", exact: true }).focus();
+  await panel.locator('[data-choice="ask"]').focus();
   await page.keyboard.press("ArrowRight");
   await expect(panel.getByRole("tabpanel")).toContainText("layered lighting");
   await page.keyboard.press("End");

@@ -246,9 +246,7 @@ export function ProjectsScreen({
                   </button>
                 </form>
               </details>
-              <Link className="button" href="/app/">
-                {en ? "Open Studio" : "Åpne Studio"}
-              </Link>
+
             </>
           )}
         </section>

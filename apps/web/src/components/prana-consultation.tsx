@@ -339,8 +339,8 @@ export function PranaConsultation({
             </div>
             <small id={id + "-privacy"}>
               {en
-                ? "Your question and up to three recent exchanges go to Azure OpenAI for context. Closing this panel clears its chat history. Leave out addresses and personal details."
-                : "Spørsmålet og opptil tre nylige utvekslinger sendes til Azure OpenAI for sammenheng. Samtalehistorikken tømmes når du lukker panelet. Utelat adresser og personopplysninger."}
+                ? "Your question and up to three recent exchanges go to Groq for context. Closing this panel clears its chat history. Leave out addresses and personal details."
+                : "Spørsmålet og opptil tre nylige utvekslinger sendes til Groq for sammenheng. Samtalehistorikken tømmes når du lukker panelet. Utelat adresser og personopplysninger."}
             </small>
           </form>
         </>

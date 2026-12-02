@@ -24,7 +24,7 @@ function Preview({ file }: { file: File }) {
   return <img ref={image} alt="" />;
 }
 
-export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string }) {
+export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; home?: boolean }) {
   const en = locale === "en";
   const [files, setFiles] = useState<Attachment[]>([]);
   const canPaste = useSyncExternalStore(subscribeClipboard,clipboardAvailable,() => false);
@@ -110,28 +110,55 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey }: {
       setNotice(en ? "Paste into the workspace or choose an image file." : "Lim inn i arbeidsområdet eller velg en bildefil.");
     }
   }
-  return <main id="main" className="free-studio" onPaste={event => {
+  const Shell = home ? "div" : "main";
+  function chooseImages() {
+    replacement.current = null;
+    if (picker.current) { picker.current.multiple = true; picker.current.click(); }
+  }
+  const input = <input ref={picker} type="file" hidden multiple accept={IMAGE_TYPES.join(",")} onChange={event => {
+    const selected = Array.from(event.target.files || []);
+    event.target.value = "";
+    const replaceId = replacement.current;
+    replacement.current = null;
+    void add(selected, replaceId);
+  }}/>;
+  return <Shell id={home ? "home-composer" : "main"} className={home ? "free-studio home-composer" : "free-studio"}
+    onDragOver={home ? event => event.preventDefault() : undefined}
+    onDrop={home ? event => {event.preventDefault(); void add(Array.from(event.dataTransfer.files));} : undefined} onPaste={event => {
     if (event.clipboardData.files.length) {
       event.preventDefault();
       void add(Array.from(event.clipboardData.files));
     }
   }}>
-    <section className="free-studio-panel" aria-labelledby="studio-title">
+    <section className="free-studio-panel" aria-label={home ? (en ? "Image composer" : "Bildeverktøy") : undefined} aria-labelledby={home ? undefined : "studio-title"}>
+      {input}
+      {!home && <>
       <h1 id="studio-title">{en ? "See what your space could become." : "Se hva rommet ditt kan bli."}</h1>
       <p>{en ? "Add up to five photos and describe your ideas. Your draft stays in this browser tab." : "Legg til inntil fem bilder og beskriv ideene dine. Utkastet blir i denne nettleserfanen."}</p>
       <div className="free-studio-drop" onDrop={event => { event.preventDefault(); void add(Array.from(event.dataTransfer.files)); }} onDragOver={event => event.preventDefault()}>
-        <input ref={picker} type="file" hidden multiple accept={IMAGE_TYPES.join(",")} onChange={event => {
-          const selected = Array.from(event.target.files || []);
-          event.target.value = "";
-          const replaceId = replacement.current;
-          replacement.current = null;
-          void add(selected, replaceId);
-        }}/>
-        <button className="button" disabled={reading || files.length === 5} onClick={() => { replacement.current = null; if (picker.current) { picker.current.multiple = true; picker.current.click(); } }}>{en ? "Add photos or screenshots" : "Legg til bilder eller skjermbilder"}</button>
+        <button className="button" disabled={reading || files.length === 5} onClick={chooseImages}>{en ? "Add photos or screenshots" : "Legg til bilder eller skjermbilder"}</button>
         {canPaste && <button type="button" disabled={reading || files.length===5} onClick={pasteImages}>{en ? "Paste from clipboard" : "Lim inn fra utklippstavlen"}</button>}
         <small>{en ? "Drop or paste images here" : "Dra eller lim inn bilder her"} · {files.length}/5</small>
       </div>
-      <p role="status">{notice}</p>
+      </>}
+      {home && <>
+        <label className="home-brief-label" htmlFor="home-brief">{en ? "Your design brief" : "Din designidé"}</label>
+        <textarea id="home-brief" maxLength={4000} rows={2} value={text} onChange={e=>setText(e.target.value)}
+          placeholder={en ? "Describe the changes you have in mind…" : "Beskriv endringene du ser for deg …"}/>
+        <div className="home-brief-tools">
+          <button type="button" disabled={reading || files.length===5} onClick={chooseImages}>
+            <span aria-hidden="true">＋</span> {en ? "Add images" : "Legg til bilder"}{files.length ? " · "+files.length+"/5" : ""}
+          </button>
+          <details className="home-image-settings"><summary>{en ? "Image settings" : "Bildevalg"}</summary>
+            <dl><dt>{en ? "Model" : "Modell"}</dt><dd>Prajñā Lite v1.0</dd>
+              <dt>{en ? "Inputs" : "Bildefiler"}</dt><dd>{en ? "Up to 5 images" : "Inntil 5 bilder"} · JPG, PNG, WebP</dd>
+              <dt>{en ? "Delivery" : "Levering"}</dt><dd>{en ? "Native resolution with watermark" : "Original oppløsning med vannmerke"}</dd></dl>
+          </details>
+          <button type="button" className="home-generate" disabled aria-describedby="home-render-status">{en ? "Generate" : "Generer"} <span aria-hidden="true">↗</span></button>
+        </div>
+        <small id="home-render-status">{en ? "Rendering is currently unavailable. You can prepare your draft here." : "Generering er for tiden utilgjengelig. Du kan forberede utkastet her."}</small>
+      </>}
+      {notice && <p role="status">{notice}</p>}
       {files.length > 0 && <ul className="free-studio-files">{files.map(({id, file, basis,holder,restrictions}, i) => <li key={id}>
         <Preview file={file}/><strong>{file.name || (en ? "Screenshot " : "Skjermbilde ") + (i+1)}</strong>
         <label>{en ? "Image rights" : "Bilderettigheter"}<select disabled={reading || Boolean(saved[id])} value={basis} onChange={event => {
@@ -158,10 +185,12 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey }: {
         }}>{en ? "Replace" : "Bytt bilde"}</button>
         <button disabled={reading} onClick={() => setFiles(list => list.filter(item => item.id !== id))}>{en ? "Remove" : "Fjern"}</button>
       </li>)}</ul>}
+      {!home && <>
       <StudioPrompt value={text} change={setText} locale={locale} enabled={improveEnabled}
         label={en ? "What would you like to change?" : "Hva ønsker du å endre?"}
         help={en ? "Describe the changes you have in mind." : "Beskriv endringene du ser for deg."}/>
       <StudioDictation en={en} append={words => setText(current => [current, words].filter(Boolean).join(" ").slice(0, 4000))}/>
+      </>}
       {sitekey && <StudioMailbox en={en} sitekey={sitekey}/>}
       {sitekey && intakeEnabled && owned.length>0 && <fieldset disabled={reading}>
         <legend>{en?"Private design exploration":"Privat designutforsking"}</legend>
@@ -173,10 +202,10 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey }: {
         {files.some(item=>item.basis!=="owned") && <p>{en ? "Only images marked “I created it” are included. Other images stay in this tab." :
           "Bare bilder merket «Jeg har laget filen selv» er med. Andre bilder blir i denne fanen."}</p>}
       </fieldset>}
-      <footer><span>{en ? "Model" : "Modell"} · Prajñā Lite v1.0</span>
+      {!home && <><footer><span>{en ? "Model" : "Modell"} · Prajñā Lite v1.0</span>
         <button disabled>{en ? "Generate" : "Generer"} {files.length} {en ? (files.length === 1 ? "image" : "images") : (files.length === 1 ? "bilde" : "bilder")}</button>
       </footer>
-      <small>{en ? "Rendering is currently unavailable." : "Generering er for tiden utilgjengelig."}</small>
+      <small>{en ? "Rendering is currently unavailable." : "Generering er for tiden utilgjengelig."}</small></>}
     </section>
-  </main>;
+  </Shell>;
 }

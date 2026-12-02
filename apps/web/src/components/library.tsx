@@ -85,9 +85,6 @@ export function Library({ locale }: { locale: Locale }) {
               <h3 lang="en">{tool.name}</h3>
               <p>{toolDescription(tool.id, locale)}</p>
               <small>{tool.id === "object-placement" ? (locale === "en" ? "Local placement study" : "Lokal plasseringsstudie") : (locale === "en" ? "Interactive study" : "Interaktiv studie")}</small>
-              <span>
-                {t.open} <span aria-hidden="true">→</span>
-              </span>
             </div>
           </Link>
         ))}

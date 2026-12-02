@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { tools } from "@vastunord/contracts/tools";
 import { renderGallery } from "../../src/lib/render-gallery";
 
 test("visitors can filter approved studies and open a captioned photo without a private project", async ({
@@ -39,7 +38,7 @@ test("visitors can filter approved studies and open a captioned photo without a 
   );
   await expect(
     dialog.getByRole("link", { name: /Open Studio/ }),
-  ).toHaveAttribute("href", /\?sample=gallery-\d+$/);
+  ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "NO – Norsk bokmål" }).click();
   await expect(page).toHaveURL(/\/gallery$/);
@@ -50,7 +49,7 @@ test("visitors can filter approved studies and open a captioned photo without a 
   expect(privateRequests).toEqual([]);
 });
 
-test("a gallery photo opens with each of the 17 Studio tools and favourites survive a reload", async ({
+test("the gallery detail shows the selected photo without a Studio CTA", async ({
   page,
 }) => {
   await page.goto("/app/renders");
@@ -64,25 +63,8 @@ test("a gallery photo opens with each of the 17 Studio tools and favourites surv
   );
   await page.locator(".vn-tile-open").first().click();
   const dialog = page.locator(".vn-scene-dialog");
-  const menu = dialog.getByRole("group", {
-    name: "Arbeidsflyt",
-  });
-  await expect(menu.getByRole("radio")).toHaveCount(17);
-  await expect(menu.locator("img")).toHaveCount(17);
-  const link = dialog.getByRole("link", { name: /Åpne Studio/ });
-  for (const tool of tools) {
-    await menu.getByRole("radio", { name: tool.name, exact: true }).check();
-    await expect(link).toHaveAttribute(
-      "href",
-      tool.route + "?sample=gallery-01",
-    );
-  }
-  await link.click();
-  await expect(page.locator(".studio-canvas img").first()).toHaveAttribute(
-    "src",
-    /scene-01/,
-  );
-  await expect(
-    page.getByRole("heading", { name: tools.at(-1)!.name, exact: true }),
-  ).toBeVisible();
+  await expect(dialog.locator(".vn-dialog-photo img")).toBeVisible();
+  await expect(dialog.getByRole("link",{name:/Åpne Studio/})).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });

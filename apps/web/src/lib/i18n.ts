@@ -33,7 +33,6 @@ export const dictionaries = {
     foundation: "Ikke-kommersiell demonstrasjon · under utvikling",
     status:
       "Utforsk arbeidsflytene og bildestudiene i demonstrasjonen. Innlogging, opplasting, generering og lagring er deaktivert her.",
-    explore: "Åpne Studio",
     title: "Se rommet ditt med nye øyne.",
     intro:
       "Utforsk mulighetene for rom, uterom og detaljer. Velg en arbeidsflyt i Studio.",
@@ -46,7 +45,6 @@ export const dictionaries = {
     "Exterior & Landscape": "Eksteriør og landskap",
     "Virtual Staging": "Virtuell møblering",
     "Image Enhancement": "Bildeforbedring",
-    open: "Åpne Studio",
     unavailable: "Ikke tilgjengelig ennå",
     empty: "Ingenting å vise ennå",
     emptyBody: "Denne delen kobles til en sikker tjeneste i en senere fase.",
@@ -64,7 +62,6 @@ export const dictionaries = {
     actionHelp: "Generering er ikke koblet til. Ingen kreditter belastes.",
     history: "Versjonshistorikk",
     export: "Last ned eller del",
-    back: "Åpne Studio",
     previewNote:
       "Navn på arbeidsflyter og referansevalg beholdes på engelsk inntil fagoversettelsen er godkjent.",
     info: "Om denne forhåndsvisningen",
@@ -110,7 +107,6 @@ export const dictionaries = {
     foundation: "Noncommercial demonstration · in development",
     status:
       "Explore the workflows and image studies in the demonstration. Sign-in, uploads, generation and saving are disabled here.",
-    explore: "Open Studio",
     title: "See your space in a new light.",
     intro:
       "Explore possibilities for rooms, outdoor spaces and details. Choose a workflow in Studio.",
@@ -123,7 +119,6 @@ export const dictionaries = {
     "Exterior & Landscape": "Exterior & Landscape",
     "Virtual Staging": "Virtual Staging",
     "Image Enhancement": "Image Enhancement",
-    open: "Open Studio",
     unavailable: "Not available yet",
     empty: "Nothing here yet",
     emptyBody: "This area will connect to a secure service in a later phase.",
@@ -140,7 +135,6 @@ export const dictionaries = {
     actionHelp: "Generation is not connected. No credits will be charged.",
     history: "Version history",
     export: "Download or share",
-    back: "Open Studio",
     previewNote:
       "Workflow names and reference options retain their observed English wording pending approved specialist translations.",
     info: "About this preview",

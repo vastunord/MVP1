@@ -1,5 +1,7 @@
 # Development change log (compact)
 
+- 2026-12-02: Applied the brand guide typeface and palette to the homepage composer, replaced the floating Prana label with its logo and four destinations, and removed Open Studio calls to action.
+
 - 2026-12-02: Applied Considered Light framing to the existing homepage photograph with a pausable light sweep, cursor refraction and localized ASCII dithering.
 
 - 2026-12-01: Promoted `394edb8` on the canonical Studio origin, verified public and protected routes, and exercised shared budget reservations across six independent PostgreSQL sessions.

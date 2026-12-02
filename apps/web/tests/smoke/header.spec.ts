@@ -44,20 +44,10 @@ test("global controls preserve the current route, query, language and theme", as
   await expect(
     header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),
   ).toBeFocused();
-  await header.getByRole("link", { name: "Open Studio" }).click();
-  await expect(page).toHaveURL(/\/app\/?$/);
-  await page.locator(".tool-card[href='/app/tools/room-reimagination'], .tool-card a[href='/app/tools/room-reimagination']").first().click();
-  await expect(page).toHaveURL(/\/app\/tools\/room-reimagination$/);
-  await expect(
-    page.getByRole("heading", { name: "Room Reimagination" }),
-  ).toBeVisible();
-  await norwegian.click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "nb-NO");
-  await expect(page).toHaveURL(/\/app\/tools\/room-reimagination$/);
-  const home = header.getByRole("link", { name: "Vastu Nord hjem" });
-  await expect(home).toHaveAttribute("href", "/");
-  await Promise.all([page.waitForURL(url => url.pathname === "/", {waitUntil:"commit"}), home.click()]);
-  await expect(page.locator(".photo-hero")).toBeVisible();
+  await expect(header.getByRole("link",{name:"Open Studio"})).toHaveCount(0);
+  await header.getByRole("link",{name:"Vastu Nord home"}).click();
+  await expect(page.locator("#home-brief")).toBeVisible();
+
 });
 
 for (const width of [390, 768, 1280, 1440]) {
@@ -77,7 +67,7 @@ for (const width of [390, 768, 1280, 1440]) {
         ).toBeInViewport();
       }
       await expect(
-        header.getByRole("link", { name: "Åpne Studio" }),
+        header.getByRole("link", { name: "Vastu Nord hjem" }),
       ).toBeInViewport();
       await expect(
         header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),

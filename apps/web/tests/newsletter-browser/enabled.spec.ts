@@ -68,7 +68,7 @@ for (const width of [390, 768, 1363]) {
     await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Change cookie preferences" }).click();
+    await page.getByRole("button", { name: "Cookie settings" }).click();
     await expect(page.getByRole("dialog", { name: "Cookie settings" })).toBeVisible();
     await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toHaveCount(0);
   });

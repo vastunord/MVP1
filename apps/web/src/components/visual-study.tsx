@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { relatedVisualStudies, type visualStudy } from "@/lib/visual-studies";
-import { Action, Photo, Section } from "./marketing-elements";
+import { Photo, Section } from "./marketing-elements";
 import { KnowledgeReturn } from "./knowledge-return";
 import "./visual-study.css";
 
@@ -43,9 +43,7 @@ export function VisualStudy({
             <p>{study.exercise}</p>
             <h2>{translate("Prøv i ditt eget rom", "Try it in your space")}</h2>
             <p>{study.check}</p>
-            <Action href={"/app/tools/" + study.tool + "?sample=study-" + study.id}>
-              {translate("Åpne Studio", "Open Studio")}
-            </Action>
+
           </div>
           <aside
             aria-label={translate(

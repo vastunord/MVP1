@@ -53,11 +53,6 @@ test("reduced motion opens directly on a sharp pair and anonymous Studio lists a
   await slider.press("End");
   await expect(slider).toHaveValue("100");
   await expect(reveal.locator(".reveal-original")).toHaveCSS("opacity","1");
-  await page.locator(".photo-hero-actions a").first().click();
-  const cards=page.locator(".studio-library .tool-card");
-  await expect(cards).toHaveCount(17);
-  for (const card of await cards.all()) {
-    await expect(card.getByRole("heading",{level:3})).toBeVisible();
-    await card.locator("img").evaluate(img=>(img as HTMLImageElement).decode());
-  }
+  await expect(page.locator("#home-brief")).toBeVisible();
+  await expect(page.locator(".home-generate")).toBeDisabled();
 });

@@ -5,7 +5,7 @@ test("home study controls and transformation directions lead into the Studio", a
 }) => {
   await page.goto("/en");
   await expect(
-    page.getByRole("heading", { name: "See what’s possible." }),
+    page.getByRole("heading", { name: /See your space.*in a new light/i }),
   ).toBeVisible();
   const hero = page.locator(".photo-hero");
   const slider = page.locator(".possibility-comparison").getByRole("slider", { name: "Compare original and concept" });
@@ -22,7 +22,7 @@ test("home study controls and transformation directions lead into the Studio", a
     .filter({ has: page.getByRole("heading", { name: /The hardest part/ }) });
   await expect(
     possibility.getByRole("link", { name: "Open Studio" }),
-  ).toHaveAttribute("href", "/app");
+  ).toHaveCount(0);
   for (const label of [
     "Choose a direction",
     "Image studies",
@@ -48,8 +48,7 @@ test("home study controls and transformation directions lead into the Studio", a
   await expect(dialog.getByRole("combobox")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(topics.first()).toBeFocused();
-  await page.locator("#from-photo .story-heading").getByRole("link", {name:"Open Studio"}).click();
-  await expect(page).toHaveURL(/app\/tools\/room-reimagination$/);
+  await expect(page.locator("#home-brief")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
@@ -126,14 +125,8 @@ test("the Norwegian photo entry works on a narrow screen with private uploads cl
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   const hero = page.locator(".photo-hero");
-  await expect(
-    hero.getByRole("button", { name: "Neste arbeidsflyt" }),
-  ).toBeVisible();
-  await expect(
-    hero.getByRole("link", { name: "Last opp ditt bilde" }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: /Avvis/ }).first().click();
-  const primary = hero.getByRole("link", { name: "Klikk her for å åpne Studio. Prøv det gratis." });
-  await Promise.all([page.waitForURL(/\/app\/?$/), primary.click()]);
-  await expect(page.locator(".tool-card")).toHaveCount(17);
+  await page.getByRole("button", {name:/Avvis/}).first().click();
+  await hero.getByRole("textbox").fill("Mer dagslys");
+  await expect(hero.getByRole("textbox")).toHaveValue("Mer dagslys");
+  await expect(hero.locator(".home-generate")).toBeDisabled();
 });

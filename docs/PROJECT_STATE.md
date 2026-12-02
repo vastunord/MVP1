@@ -1,5 +1,14 @@
 # Vastu Nord — current project handoff (living document)
 
+## 2 December 2026 · Branded homepage composer
+
+The English and Norwegian homepages now host the image brief and local attachments directly over the existing signature living-room photograph. The typography comes from the self-hosted OFL release of Zalando Sans Expanded specified on page 20 of the brand guide. The palette uses the page 19 swatches. The image settings panel describes the supported formats, model and delivery policy. New rendering remains gated.
+
+The former lower hero block and bottom-left floating cookie control were removed. Cookie settings remain in the footer. The logo-only assistant opens Ask Prana, Quick Tips, Contact us and Film with reduced-motion-aware transitions. Contact and Prana provide a top-left link to the localized homepage. The site-wide Open Studio CTA has been removed.
+
+Validation included the production-mode build, typecheck, lint, application tests and browser checks at 320, 390 and 1440 CSS pixels. Browser journeys exercised image selection, rights selection, the editable prompt, the disabled generation state, four assistant destinations, escape/focus return, footer consent settings and the contact-to-home logo route. [Desktop](evidence/branded-composer/desktop.webp) · [Mobile](evidence/branded-composer/mobile.webp) · [Assistant](evidence/branded-composer/assistant.webp)
+
+
 ## 2 December 2026 · Considered Light homepage
 
 Production serves `80e26163146bb9bedd7604dce464c2c0470bf7e2` from `feat/v7-brand-photo-entry`, deployment `dpl_5PsaK169mWbEFBCC1w2FFZf6n7vg`. A fresh Chromium session verified the deployed English homepage, the original responsive photograph, working WebGL hover and pause. The previous gated Studio revision remains the recovery reference. [Stage](https://github.com/vastunord/MVP1/actions/runs/46859134527) · [Verified promotion](https://github.com/vastunord/MVP1/actions/runs/46859458362)

@@ -64,7 +64,7 @@ export function MarketingFaq({locale,embedded=false}:{locale:Locale;embedded?:bo
         <Image unoptimized width={700} height={220} src={"/reference/editorial/"+covers[article.category as keyof typeof covers]+".webp"} alt=""/>
         <section key={article.id}><label>{en?"Choose a question":"Velg spørsmål"}<select value={selected} onChange={e=>choose(e.target.value)}>{siblings.map(item=><option key={item.id} value={item.id}>{item[lang].question}</option>)}</select></label>
         <h2 id="faq-question">{article[lang].question}</h2><p>{article[lang].answer}</p>
-        <Link href={article.id==="studio"?"/app/":publicHref(article.policyPath,locale)}>{article.id==="studio"?(en?"Open Studio":"Åpne Studio"):(en?"Read more":"Les mer")} ↗</Link></section></div>}
+        {article.id!=="studio" && <Link href={publicHref(article.policyPath,locale)}>{en?"Read more":"Les mer"} ↗</Link>}</section></div>}
     </dialog>
   </article>;
 }

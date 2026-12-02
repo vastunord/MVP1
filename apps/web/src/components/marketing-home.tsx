@@ -1,20 +1,18 @@
 import type { Locale } from "@/lib/i18n";
-import { Action, Closing, Photo, Section } from "./marketing-elements";
+import { Closing, Photo, Section } from "./marketing-elements";
 import { HomeComparisonRotation } from "./home-comparison-rotation";
 import { HomePhotoHero } from "./home-photo-hero";
 import { MarketingFaq } from "./marketing-faq";
 export function MarketingHome({
   locale,
-  uploadsEnabled,
 }: {
   locale: Locale;
-  uploadsEnabled: boolean;
 }) {
   const en = locale === "en";
   const t = (nb: string, english: string) => (en ? english : nb);
   return (
     <>
-      <HomePhotoHero locale={locale} uploadsEnabled={uploadsEnabled} />
+      <HomePhotoHero locale={locale} />
       <Section>
         <div className="possibility-story">
           <div>
@@ -33,9 +31,7 @@ export function MarketingHome({
                 "One room can hold many ideas. See how a small shift in light or colour feels before choosing a direction.",
               )}
             </p>
-            <Action href="/app/">
-              {t("Åpne Studio", "Open Studio")}
-            </Action>
+
           </div>
           <div className="possibility-comparison"><HomeComparisonRotation locale={locale}/></div>
         </div>
@@ -44,7 +40,7 @@ export function MarketingHome({
       <Section id="from-photo">
         <div className="home-process">
           <div className="story-heading"><h2>{t("Fra romfoto til et nytt uttrykk", "From a room photo to a new direction")}</h2>
-          <Action href="/app/tools/room-reimagination">{t("Åpne Studio", "Open Studio")}</Action></div>
+          </div>
           <ol>
             <li><Photo name="editorial/tour-living" alt={t("Stue med sofa og sitteplass", "A living room seating area")} /><strong>{t("Velg et bilde", "Choose a photo")}</strong><p>{t("Bruk et bilde du har rett til å dele med Studio.", "Start with a room photo you have permission to use.")}</p></li>
             <li><Photo name="editorial/tour-kitchen" alt={t("Kjøkken med skap og arbeidsflater", "Kitchen cabinetry and work surfaces")} /><strong>{t("Beskriv endringen", "Describe the change")}</strong><p>{t("Velg stil, lys og materialer du vil utforske.", "Choose the style, light and materials you want to explore.")}</p></li>

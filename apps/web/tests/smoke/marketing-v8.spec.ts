@@ -16,7 +16,7 @@ for (const [prefix, locale, width] of [["/en", "en", 1440], ["", "nb-NO", 390]] 
       }
       for(const [group, count] of Object.entries(expected)) {
         if (group !== "process") {
-          await expect(page.locator(`#${group} .story-heading a`)).toHaveText(/Open Studio|Åpne Studio/);
+          await expect(page.locator(`#${group} .story-heading a`)).toHaveCount(0);
         }
         const entries = page.locator(group === "process" ? ".home-process ol > li" : `.v8-${group} > li`);
         await expect(entries).toHaveCount(count);

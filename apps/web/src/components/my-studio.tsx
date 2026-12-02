@@ -298,9 +298,7 @@ export function MyStudio({
               : "Dine private prosjektbilder og lagrede design."}
           </p>
         </div>
-        <Link className="ms-primary" href="/app/library">
-          {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
-        </Link>
+
       </header>
       <nav
         className="ms-shortcuts"

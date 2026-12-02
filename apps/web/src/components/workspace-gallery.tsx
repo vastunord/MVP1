@@ -1,8 +1,6 @@
 "use client";
 import Image from "next/image";
-import { workflowThumbnail } from "@/lib/workflow-thumbnail";
 import Link from "next/link";
-import { tools } from "@vastunord/contracts/tools";
 import { StudioChoices } from "./studio-choices";
 import { PrivateUpload } from "./private-upload";
 import { PrivateRenderGallery } from "./private-render-gallery";
@@ -149,7 +147,6 @@ export function Gallery({
   const collection = assets && !publicCollection ? fileExamples : renderGallery;
   const [selected, setSelected] = useState<GalleryScene>(collection[0]);
   const dialog = useRef<HTMLDialogElement>(null);
-  const [toolId, setToolId] = useState(tools[0].id);
   const shown = collection.filter(
     (s) =>
       (!album || s.study === album) &&
@@ -356,9 +353,7 @@ export function Gallery({
           <Link href="/app/albums">
             {en ? "Browse albums" : "Utforsk album"} <span aria-hidden="true">↗</span>
           </Link>
-          <Link href="/app/tools/room-reimagination">
-            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
-          </Link>
+
         </div>
       )}
       <dialog
@@ -392,27 +387,7 @@ export function Gallery({
             </Link>
           )}
         </div>
-        <div className="vn-gallery-studio">
-          <StudioChoices
-            kind="tool"
-            label={
-              en ? "Workflow" : "Arbeidsflyt"
-            }
-            value={toolId}
-            onChange={setToolId}
-            choices={tools.map((tool) => ({
-              value: tool.id,
-              label: tool.name,
-              image: workflowThumbnail(tool.id),
-            }))}
-          />
-          <Link
-            className="button"
-            href={"/app/tools/" + toolId + "?sample=" + selected.id}
-          >
-            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
+
       </dialog>
     </section>
   );

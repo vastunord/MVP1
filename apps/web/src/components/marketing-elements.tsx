@@ -57,14 +57,12 @@ export function Section({
   );
 }
 
-export function Closing({ locale, title, photo }: { locale: Locale; title: string; photo: string }) {
+export function Closing({ title, photo }: { locale: Locale; title: string; photo: string }) {
   return (
     <section className="mk-closing" style={{ "--closing-photo": `url("/reference/editorial/${photo}.webp")` } as CSSProperties}>
       <div className="mk-wrap">
         <h2>{title}</h2>
-        <Action href="/app/">
-          {locale === "en" ? "Open Studio" : "Åpne Studio"}
-        </Action>
+
       </div>
     </section>
   );

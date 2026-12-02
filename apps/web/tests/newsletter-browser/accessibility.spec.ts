@@ -16,11 +16,11 @@ test("non-modal Prana permits keyboard work in the Studio and remains fixed on s
   expect(before).not.toBeNull();
   expect(after).not.toBeNull();
   expect(Math.abs(before!.y - after!.y)).toBeLessThan(2);
-  const firstTab = panel.getByRole("tab", { name: "Prana", exact: true });
-  await firstTab.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(panel.getByRole("tab", { name: "Quick Tips" })).toBeFocused();
-  await expect(panel.getByRole("tab", { name: "Quick Tips" })).toHaveAttribute("aria-selected", "true");
+  await panel.locator('[data-choice="ask"]').focus();
+  await page.keyboard.press("Tab");
+  await expect(panel.locator('[data-choice="tips"]')).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(panel.locator(".prana-guide-card")).toBeVisible();
   const prompt = page.locator("#prompt");
   await prompt.focus();
   await page.keyboard.type("Synthetic daylight draft");
@@ -135,7 +135,7 @@ test("Prana exposes useful unavailable-answer and empty-film states", async ({ p
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel.getByText("Live answers are currently unavailable. Quick Tips is open below.")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Ask Prana", exact: true })).toHaveCount(0);
-  await panel.getByRole("tab", { name: "Film", exact: true }).click();
+  await panel.locator('[data-choice="film"]').click();
   await expect(panel.getByText("There’s no film available to play here right now.")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Play here" })).toHaveCount(0);
   await expect(panel.getByRole("link", { name: /@VastuNord/ })).toHaveAttribute("href", "https://www.youtube.com/@VastuNord");

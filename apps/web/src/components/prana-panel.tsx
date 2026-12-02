@@ -2,113 +2,50 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
-import type { Locale } from "@/lib/i18n";
+import { useRef, useState } from "react";
+import { publicHref, type Locale } from "@/lib/i18n";
 import { guides } from "./workspace-experience-data";
 import { PranaConsultation } from "./prana-consultation";
 import { PranaFilm } from "./prana-film";
 import { TopicChoices } from "./topic-choices";
 import "./prana-panel.css";
 
-const tabs = ["Prana", "Quick Tips", "Film"] as const;
+const options = [
+  {id:"ask", label:["Spør Prana","Ask Prana"], description:["Still et spørsmål om rommet ditt.","Ask a question about your space."], icon:"M4 5h16v11H9l-5 4z"},
+  {id:"tips", label:["Hurtigtips","Quick Tips"], description:["Finn en idé til ditt neste steg.","Find an idea for your next step."], icon:"M9 16c0-3-3-3-3-7a6 6 0 0 1 12 0c0 4-3 4-3 7z M9.5 19h5 M11 22h2"},
+  {id:"contact", label:["Kontakt oss","Contact us"], description:["Ta kontakt med Vastu Nord.","Get in touch with Vastu Nord."], icon:"M3 5h18v14H3z M3 6l9 7 9-7"},
+  {id:"film", label:["Film","Film"], description:["Se filmer fra Vastu Nord.","Watch films from Vastu Nord."], icon:"M7 4l13 8-13 8z"},
+] as const;
 
-export function PranaPanel({ locale, enabled, filmId }: { locale: Locale; enabled: boolean; filmId?: string }) {
-  const t = (nb: string, en: string) => (locale === "en" ? en : nb);
-  const [tab, setTab] = useState(0);
-  const [filmAllowed, setFilmAllowed] = useState(false);
-  const [topic, setTopic] = useState(0);
+export function PranaPanel({ locale, enabled, filmId, dismiss }: { locale: Locale; enabled: boolean; filmId?: string; dismiss?:()=>void }) {
+  const lang = locale === "en" ? 1 : 0;
+  const [view,setView] = useState<"ask"|"tips"|"film"|null>(null);
+  const [topic,setTopic] = useState(0);
+  const [allowed,setAllowed] = useState(false);
   const guide = guides[topic];
-  const id = useId();
-  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
-
-  function activate(next: number) {
-    setTab(next);
-    buttons.current[next]?.focus();
+  const back = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  function go(next: typeof view) {
+    const previous = view;
+    setView(next);
+    requestAnimationFrame(() => next ? back.current?.focus() : list.current?.querySelector<HTMLElement>('[data-choice="'+previous+'"]')?.focus());
   }
-  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const target = {
-      ArrowRight: (index + 1) % tabs.length,
-      ArrowLeft: (index + tabs.length - 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1,
-    }[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    activate(target);
-  }
-  return (
-    <div className="prana-content">
-      <div className="prana-reader">
-        <div
-          role="tablist"
-          aria-label={t("Visning i Prana", "Prana view")}
-          className="prana-tabs"
-        >
-          {tabs.map((name, index) => (
-            <button
-              key={name}
-              ref={(node) => {
-                buttons.current[index] = node;
-              }}
-              type="button"
-              role="tab"
-              id={`${id}-tab-${index}`}
-              aria-selected={tab === index}
-              aria-controls={`${id}-panel-${index}`}
-              tabIndex={tab === index ? 0 : -1}
-              onClick={() => setTab(index)}
-              onKeyDown={(e) => navigate(e, index)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        {tabs.map((name, index) => (
-          <section
-            key={name}
-            role="tabpanel"
-            hidden={tab !== index}
-            tabIndex={0}
-            id={`${id}-panel-${index}`}
-            aria-labelledby={`${id}-tab-${index}`}
-          >
-            {index === 0 && (
-              <>
-                <PranaConsultation key={locale} locale={locale} enabled={enabled} />
-
-              </>
-            )}
-            {index === 1 && (
-              <>
-                <TopicChoices
-                  label={t("Velg tema", "Choose a topic")}
-                  options={guides.map((guide, id) => ({ id, name: t(...guide.topic) }))}
-                  value={topic}
-                  onChange={setTopic}
-                />
-                <article className="prana-guide-card" key={guide.id}>
-                  {tab === 1 && <Image src={"/reference/" + guide.image + ".webp"} alt="" width={480} height={180} unoptimized />}
-                  <div><h2>{t(...guide.title)}</h2><p>{t(...guide.body)}</p></div>
-                </article>
-                <Link className="prana-text-link" href="/app/knowledge">
-                  {t("Se alle guider", "Browse guides")}{" "}
-                  <span aria-hidden="true">↗</span>
-                </Link>
-              </>
-            )}
-            {index === 2 && tab === 2 && (
-              <>
-                <PranaFilm locale={locale} featured={filmId} playbackAllowed={filmAllowed} allowPlayback={() => setFilmAllowed(true)} />
-                <Link className="prana-text-link" href="/app/home-experience">
-                  {t("Åpne boligopplevelsen", "Open Home Experience")}{" "}
-                  <span aria-hidden="true">↗</span>
-                </Link>
-              </>
-            )}
-          </section>
-        ))}
-      </div>
-    </div>
-  );
+  return <div className="prana-content prana-hub">
+    {!view && <div ref={list} className="prana-menu">
+      <h2>{lang ? "How can we help?" : "Hva kan vi hjelpe deg med?"}</h2>
+      {options.map(item => {
+        const content = <><span className="prana-menu-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={item.icon}/></svg></span>
+          <span><strong>{item.label[lang]}</strong><small>{item.description[lang]}</small></span><span aria-hidden="true">›</span></>;
+        const choice = item.id;
+        return choice === "contact" ? <Link key={item.id} href={publicHref("/contact",locale)} onClick={dismiss}>{content}</Link>
+          : <button key={item.id} type="button" data-choice={item.id} onClick={()=>go(choice)}>{content}</button>;
+      })}
+    </div>}
+    {view && <button ref={back} type="button" className="prana-back" onClick={()=>go(null)}>← {lang ? "All options" : "Alle valg"}</button>}
+    <div hidden={view!=="ask"}><PranaConsultation key={locale} locale={locale} enabled={enabled}/></div>
+    {view==="tips" && <><TopicChoices label={lang?"Choose a topic":"Velg tema"} options={guides.map((g,id)=>({id,name:g.topic[lang]}))} value={topic} onChange={setTopic}/>
+      <article className="prana-guide-card"><Image src={"/reference/"+guide.image+".webp"} alt="" width={480} height={180} unoptimized/><div><h2>{guide.title[lang]}</h2><p>{guide.body[lang]}</p></div></article>
+      <Link href="/app/knowledge">{lang?"Browse guides":"Se alle guider"} ↗</Link></>}
+    {view==="film" && <PranaFilm locale={locale} featured={filmId} playbackAllowed={allowed} allowPlayback={()=>setAllowed(true)}/>}
+  </div>;
 }

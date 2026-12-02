@@ -8,7 +8,6 @@ import { TermsNotice } from "./terms-notice";
 import { MarketingPages } from "./marketing-pages";
 import { VisualStudy } from "./visual-study";
 import { visualStudy, visualStudyCards } from "@/lib/visual-studies";
-import { readServerConfig } from "@/server/config";
 import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { Gallery } from "./workspace-gallery";
 import { PublishedRenders } from "./published-renders";
@@ -66,7 +65,6 @@ export function Marketing({
       ) : (
         <MarketingHome
           locale={locale}
-          uploadsEnabled={authReady && readServerConfig().uploadsEnabled}
         />
       )}
     </main>
@@ -80,7 +78,6 @@ export function Footer({ locale }: { locale: Locale }) {
       locale === "en" ? "Solutions" : "Løsninger",
       [
         [t.features, publicHref("/features", locale)],
-        [t.open, "/app/"],
       ],
     ],
     [

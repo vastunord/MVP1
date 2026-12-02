@@ -379,7 +379,7 @@ export function AuthScreen({
           </button>
           {mode === "onboarding" && (
             <button type="submit" value="skip" className="button" formNoValidate disabled={!enabled || pending}>
-              {en ? "Skip naming and open Studio" : "Hopp over navn og åpne Studio"}
+              {en ? "Skip for now" : "Hopp over nå"}
             </button>
           )}
         </form>

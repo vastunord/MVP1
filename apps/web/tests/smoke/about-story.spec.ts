@@ -37,13 +37,11 @@ for (const width of [390, 768, 1440]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await expect(pageStory.locator(".about-hero-copy")).toHaveCSS("animation-name", "none");
         const studio = pageStory.getByRole("link", { name: en ? "Open Studio" : "Åpne Studio" });
-        await expect(studio).toHaveCount(2);
-        await expect(studio.first()).toHaveAttribute("href", /^\/app\/?$/);
+        await expect(studio).toHaveCount(0);
         const gallery = pageStory.locator(`.about-actions a[href='${prefix}/gallery']`);
         await expect(gallery).toHaveCount(2);
-        // Both destinations are exercised at every size, across locales and themes.
-        const destination = theme === "dark" ? gallery.last() : studio.first();
-        const target = theme === "dark" ? new RegExp(prefix + "/gallery/?$") : /\/app\/?$/;
+        const destination = gallery.last();
+        const target = new RegExp(prefix + "/gallery/?$");
         await destination.focus();
         await expect(destination).toBeFocused();
         await Promise.all([page.waitForURL(target, {waitUntil:"commit"}), destination.press("Enter")]);

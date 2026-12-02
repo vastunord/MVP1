@@ -15,7 +15,7 @@ import "./header-v7.css";
 
 export type Theme = "light" | "dark" | "system";
 type HeaderLink = { href: string; label: string };
-const toolEntry = "/app/";
+
 
 
 function saveLocale(locale: Locale) {
@@ -159,9 +159,7 @@ export function Header({
   const account = signedIn
     ? { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
     : { href: publicHref("/login", locale), label: t.login };
-  const compactLinks = composer ? primaryLinks : workspace
-    ? [...studioLinks.filter((d) => d.href !== account.href), {href:"/app", label:t.open}]
-    : [...marketingLinks, { href: "/app", label: t.open }];
+  const compactLinks = primaryLinks.filter(item => item.href !== account.href);
   function link(item: HeaderLink) {
     const active =
       path === item.href ||
@@ -245,14 +243,6 @@ export function Header({
             <span>{en ? "Ask Prana" : "Spør Prana"}</span>
           </button>
           {!composer && <div className="vg-account">{link(account)}</div>}
-          {!composer && <Link
-            className="vg-create"
-            href={toolEntry}
-            onClick={() => setMenuOpen(false)}
-          >
-            {en ? "Open Studio" : "Åpne Studio"}{" "}
-            <span aria-hidden="true">↗</span>
-          </Link>}
           <button
             className="vg-menu-toggle"
             type="button"

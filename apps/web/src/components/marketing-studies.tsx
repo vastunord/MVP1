@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { marketingCards } from "@/lib/marketing-cards";
-import { Section, Action } from "./marketing-elements";
+import { Section } from "./marketing-elements";
 import "./marketing-content.css";
 
 const groups = {
@@ -16,7 +16,7 @@ export function MarketingStudies({ group, locale }: { group: keyof typeof groups
   const en = locale === "en";
   const List = group === "steps" ? "ol" : "ul";
   return <Section id={group} tone={group === "audiences" || group === "questions" ? "sand" : undefined}>
-    <div className="story-heading"><h2>{groups[group][en ? 1 : 0]}</h2><Action href="/app/">{en ? "Open Studio" : "Åpne Studio"}</Action></div>
+    <div className="story-heading"><h2>{groups[group][en ? 1 : 0]}</h2></div>
     <p className="v8-art-note">{en ? "Illustrated with AI concepts." : "Illustrert med AI-konsepter."}</p>
     <List className={`v8-story-cards v8-${group}`}>
       {marketingCards.filter(card => card.group === group).map(card => {

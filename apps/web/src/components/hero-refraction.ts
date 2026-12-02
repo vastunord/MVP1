@@ -45,7 +45,10 @@ void main() {
   float glyph = (1. - smoothstep(.2, 1.05, ink)) * smoothstep(.17, .77, hash(cell));
   vec3 pigment = mix(vec3(.09,.16,.15), vec3(.95,.95,.83), 1. - smoothstep(.35,.7,tone));
   color = mix(color, pigment, glyph * .30);
-  color += vec3(.026,.029,.020) * (.5 + .5 * flow.x);
+  // Two soft bands catch light at the edges of the moving lens.
+  float band = exp(-16. * abs(distanceFromCursor - .43 - .035 * flow.x));
+  float rim = exp(-21. * abs(distanceFromCursor - .70 - .025 * flow.y));
+  color += vec3(.06,.10,.11) * band + vec3(.11,.07,.035) * rim;
   gl_FragColor = vec4(color, envelope * .9);
 }`;
 

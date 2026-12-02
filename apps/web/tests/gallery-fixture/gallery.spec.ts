@@ -118,7 +118,7 @@ test("gallery distinguishes sign-in, first workspace, loading and error recovery
   await expect(page.getByText("Loading projects…")).toBeVisible();
   release();
   await expect(page.getByText("Start a private workspace to save renders.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open Studio" })).toHaveAttribute("href", /^\/app\/?$/);
+  await expect(page.getByRole("link", { name: "Open Studio" })).toHaveCount(0);
   current = 500;
   gate = new Promise<void>(resolve => { release = resolve; });
   await page.reload();

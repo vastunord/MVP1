@@ -41,14 +41,15 @@ test("knowledge and Prana offer local reading and accessible empty states", asyn
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
   await expect(panel).toBeVisible();
   expect(await panel.evaluate((node) => node.matches(":modal"))).toBe(false);
-  await panel.getByRole("tab", { name: "Quick Tips", exact:true }).click();
+  await panel.locator('[data-choice="tips"]').click();
   await panel
     .getByRole("group", { name: "Velg tema", exact: true })
     .getByRole("button", { name: "Planløsning", exact: true }).click();
   await expect(
     panel.getByRole("heading", { name: "Plass til å bevege seg" }),
   ).toBeVisible();
-  await panel.getByRole("tab", { name: "Film", exact: true }).click();
+  await panel.locator(".prana-back").click();
+  await panel.locator('[data-choice="film"]').click();
   await expect(panel.getByRole("link", { name: /@VastuNord/ })).toHaveAttribute("href", "https://www.youtube.com/@VastuNord");
   await main.getByLabel("Søk i guidene").focus();
   await page.keyboard.press("Escape");

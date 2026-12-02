@@ -33,9 +33,7 @@ export function Dashboard({
               ? "Explore materials, light and layout in Studio."
               : "Utforsk materialer, lys og planløsning i Studio."}
           </p>
-          <Link className="vn-hero-link" href="/app/">
-            {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
-          </Link>
+
         </div>
       </div>
       <div className="vn-shortcuts">
@@ -47,17 +45,11 @@ export function Dashboard({
               en ? "Projects" : "Prosjekter",
               authenticated
                 ? en
-                  ? "Open Studio"
-                  : "Åpne Studio"
+                  ? "View your projects"
+                  : "Se prosjektene dine"
                 : en
                   ? "Explore project studies"
                   : "Utforsk eksempelprosjektene",
-            ],
-            [
-              "tools",
-              "/app/",
-              en ? "Open Studio" : "Åpne Studio",
-              en ? "Explore all 17 workflows" : "Utforsk alle 17 arbeidsflyter",
             ],
             [
               "image",
@@ -187,9 +179,7 @@ export function StudyDetail({
         <Link href="/app/projects">
           {en ? "All projects" : "Alle prosjekter"}
         </Link>
-        <Link href="/app/">
-          {en ? "Open Studio" : "Åpne Studio"} <span aria-hidden="true">↗</span>
-        </Link>
+
       </div>
     </section>
   );

@@ -37,7 +37,7 @@ test("sampled accessible names and ARIA references while each overlay is open", 
   for (const item of [
     { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
     { launcher: "Ask Prana", panel: "Ask Prana" },
-    { launcher: "Change cookie preferences", panel: "Cookie settings" },
+    { launcher: "Cookie settings", panel: "Cookie settings" },
   ]) {
     const launcher = page.getByRole("button", { name: item.launcher, exact: true });
     await (item.launcher === "Ask Prana" ? launcher.and(page.locator(".vn-prana-dock")) : launcher).click();

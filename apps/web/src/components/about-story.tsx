@@ -15,7 +15,7 @@ export function AboutStory({ locale }: { locale: Locale }) {
   const c = aboutStory[language];
   const pair = localizeComparison(homeComparisons[0], language === "en");
   const actions = <div className="about-actions">
-    <Action href="/app/">{c.studio}</Action>
+
     <Action href={publicHref("/gallery", locale)} secondary>{c.gallery}</Action>
   </div>;
   function heading(index: number, id: string) {

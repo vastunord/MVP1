@@ -78,8 +78,8 @@ test("living-room workflow, public gallery and contact destination", async ({pag
   await page.goto("/en/pricing");
   await expect(page).toHaveURL("/en/contact?topic=partnership#contact-form");
   await expect(main.locator("#contact-form .mp-kicker")).toHaveText("Partnerships");
-  await page.getByRole("contentinfo").getByRole("link", {name:"Open Studio", exact:true}).click();
-  await expect(page).toHaveURL(/\/app\/?$/);
+  await page.locator(".vg-brand").click();
+  await expect(page.locator("#home-brief")).toBeVisible();
   await page.goto("/en/contact");
   await main.getByRole("link", {name:/Partnerships/}).click();
   await expect(main.locator("#contact-form .mp-kicker")).toHaveText("Partnerships");
