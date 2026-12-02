@@ -54,5 +54,5 @@ test("reduced motion opens directly on a sharp pair and anonymous Studio lists a
   await expect(slider).toHaveValue("100");
   await expect(reveal.locator(".reveal-original")).toHaveCSS("opacity","1");
   await expect(page.locator("#home-brief")).toBeVisible();
-  await expect(page.locator(".home-generate")).toBeDisabled();
+  await expect(page.locator(".home-generate")).toBeEnabled();
 });

@@ -1,4 +1,14 @@
 # Vastu Nord — current project handoff (living document)
+## 2 December 2026 · Astra homepage design workspace
+
+The English and Norwegian homepages use the original living-room photograph and a dark glass composer. The editor expands while typing and cycles through architectural briefs while idle. A visitor can attach local room photos or plans, choose Astra, a requested aspect ratio, quality and output count, and download the brief. Explore Possibilities reviews the local draft. These settings express design intent. Supplier dispatch, customer funding and private intake retain their existing gates.
+
+Improve Prompt uses the existing protected Prana text endpoint. Only the prompt and locale are sent on an explicit click. A successful suggestion replaces the text inline and can be undone. An unavailable service leaves the text in the editor.
+
+The production-mode build, typecheck, lint and all 175 unit tests passed. Local Chromium exercised the composer at 320, 390, 768 and 1440 CSS pixels, including keyboard dismissal, file previews, text download, and Prana success, undo and service failure with an isolated response fixture. Automated axe checks found zero violations for the hero and settings in light and dark themes. Six sequential Lighthouse 13.6.0 mobile runs compared the previous and current builds on localhost. Median performance was 74 on each, accessibility was 100 on each, and CLS fell from 0.011 to 0. Simulated median LCP was 9.2 seconds on both.
+
+[Desktop before](evidence/astra-composer/before-1440.webp) · [Desktop after](evidence/astra-composer/after-1440.webp) · [Mobile before](evidence/astra-composer/before-390.webp) · [Mobile after](evidence/astra-composer/after-390.webp) · [Desktop settings](evidence/astra-composer/settings-1440.webp) · [Mobile settings](evidence/astra-composer/settings-390.webp)
+
 
 ## 2 December 2026 · Branded homepage composer
 

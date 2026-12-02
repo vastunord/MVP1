@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { StudioMailbox } from "./studio-mailbox";
 import { StudioDictation } from "./studio-dictation";
+import { HomeComposer } from "./home-composer";
 import { StudioPrompt } from "./studio-prompt";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "../lib/image-upload-policy";
 import type { Locale } from "../lib/i18n";
@@ -141,23 +142,8 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, hom
         <small>{en ? "Drop or paste images here" : "Dra eller lim inn bilder her"} · {files.length}/5</small>
       </div>
       </>}
-      {home && <>
-        <label className="home-brief-label" htmlFor="home-brief">{en ? "Your design brief" : "Din designidé"}</label>
-        <textarea id="home-brief" maxLength={4000} rows={2} value={text} onChange={e=>setText(e.target.value)}
-          placeholder={en ? "Describe the changes you have in mind…" : "Beskriv endringene du ser for deg …"}/>
-        <div className="home-brief-tools">
-          <button type="button" disabled={reading || files.length===5} onClick={chooseImages}>
-            <span aria-hidden="true">＋</span> {en ? "Add images" : "Legg til bilder"}{files.length ? " · "+files.length+"/5" : ""}
-          </button>
-          <details className="home-image-settings"><summary>{en ? "Image settings" : "Bildevalg"}</summary>
-            <dl><dt>{en ? "Model" : "Modell"}</dt><dd>Prajñā Lite v1.0</dd>
-              <dt>{en ? "Inputs" : "Bildefiler"}</dt><dd>{en ? "Up to 5 images" : "Inntil 5 bilder"} · JPG, PNG, WebP</dd>
-              <dt>{en ? "Delivery" : "Levering"}</dt><dd>{en ? "Native resolution with watermark" : "Original oppløsning med vannmerke"}</dd></dl>
-          </details>
-          <button type="button" className="home-generate" disabled aria-describedby="home-render-status">{en ? "Generate" : "Generer"} <span aria-hidden="true">↗</span></button>
-        </div>
-        <small id="home-render-status">{en ? "Rendering is currently unavailable. You can prepare your draft here." : "Generering er for tiden utilgjengelig. Du kan forberede utkastet her."}</small>
-      </>}
+      {home && <HomeComposer locale={locale} value={text} change={setText} chooseImages={chooseImages}
+        images={files.map(item => item.file.name)} reading={reading} improveEnabled={improveEnabled}/>}
       {notice && <p role="status">{notice}</p>}
       {files.length > 0 && <ul className="free-studio-files">{files.map(({id, file, basis,holder,restrictions}, i) => <li key={id}>
         <Preview file={file}/><strong>{file.name || (en ? "Screenshot " : "Skjermbilde ") + (i+1)}</strong>
