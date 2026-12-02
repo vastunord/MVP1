@@ -2,6 +2,8 @@
 
 ## 2 December 2026 · Branded homepage composer
 
+Production serves application source `44e0710b6df83175f539ccde57d805985c9c0304` on `vastunord-web.vercel.app`, deployment `dpl_9zxXeK1rt3Nt4MUTq3jYgS84A27f`. Public browser checks matched that deployment and exercised the composer, four assistant destinations, home logo and footer privacy controls at 320, 390 and 1440 CSS pixels across both languages. The local build, typecheck, lint, 175 unit tests, nine focused Playwright checks and light/dark axe checks of the hero and menu passed. No paid generation was initiated. [Staging](https://github.com/vastunord/MVP1/actions/runs/46866222119) · [Production promotion](https://github.com/vastunord/MVP1/actions/runs/46866469680)
+
 The English and Norwegian homepages now host the image brief and local attachments directly over the existing signature living-room photograph. The typography comes from the self-hosted OFL release of Zalando Sans Expanded specified on page 20 of the brand guide. The palette uses the page 19 swatches. The image settings panel describes the supported formats, model and delivery policy. New rendering remains gated.
 
 The former lower hero block and bottom-left floating cookie control were removed. Cookie settings remain in the footer. The logo-only assistant opens Ask Prana, Quick Tips, Contact us and Film with reduced-motion-aware transitions. Contact and Prana provide a top-left link to the localized homepage. The site-wide Open Studio CTA has been removed.
