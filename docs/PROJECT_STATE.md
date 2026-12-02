@@ -2,6 +2,10 @@
 
 ## 2 December 2026 · Considered Light homepage
 
+Production serves `80e26163146bb9bedd7604dce464c2c0470bf7e2` from `feat/v7-brand-photo-entry`, deployment `dpl_5PsaK169mWbEFBCC1w2FFZf6n7vg`. A fresh Chromium session verified the deployed English homepage, the original responsive photograph, working WebGL hover and pause. The previous gated Studio revision remains the recovery reference. [Stage](https://github.com/vastunord/MVP1/actions/runs/46859134527) · [Verified promotion](https://github.com/vastunord/MVP1/actions/runs/46859458362)
+
+Lighthouse 13.6.0 mobile lab comparison, one run per local production build: performance 75 to 74, accessibility 100 on both, cumulative layout shift zero on both. Simulated LCP was 9.0 and 9.1 seconds respectively. Field performance and hardware-specific frame rates were not measured. Chromium verified no horizontal overflow, centered headings and working Studio navigation at 320, 768 and 1440 CSS pixels across dark and light themes.
+
 The homepage uses the Option 2 forest-teal surround and framed aperture with the existing signature living-room picture at both breakpoints. An original, locally served WebGL pass refracts the same decoded picture near a moving pointer and adds a fine grid of typographic marks. A separate, slow CSS light sweep supplies idle motion. Rendering, Studio funding settings and provider integrations are outside this visual change. The earlier release handoff below records their current state.
 
 Desktop Chromium exercised real shader output, pause/resume and offscreen suspension. The mobile and reduced-motion checks recorded zero GPU contexts requested by the effect. An unavailable WebGL context retained the photo, links and glass treatment. Local build, typecheck, lint and 175 tests passed. [Before](evidence/considered-light/before-1440.webp) · [After](evidence/considered-light/after-1440.webp) · [Mobile](evidence/considered-light/after-390.webp)
