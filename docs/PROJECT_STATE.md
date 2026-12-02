@@ -1,13 +1,15 @@
 # Vastu Nord — current project handoff (living document)
 ## 2 December 2026 · Full-screen creation workspace
 
+Production serves `4a2f2d3696c306f930b739de6d7dcc6a69d17c94` from `feat/v7-brand-photo-entry`, deployment `dpl_4Ut6fjhLJ2nPcbq4JMb6jxnhcn94`. Public Chromium verified that deployment, the model and settings dialogs, attachments and downloaded briefs at 320, 390, 768 and 1440 CSS pixels. A live Prana rewrite returned HTTP 200 and Undo restored the original text. The previous deployment was `dpl_6tft67AdSJswQdZacKNWzwfJakFv`. [Stage](https://github.com/vastunord/MVP1/actions/runs/46876821048) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46877046714)
+
 The homepages now open on the existing living-room photograph, with the header over the image, the workspace as the sole main section and FAQ and privacy links in the compact footer. The Possibility and other homepage marketing sections were removed. Features, Gallery, Knowledge, Contact, About and FAQ remain on their dedicated routes. The homepage has no motion or settings controls in the header.
 
 The compact command bar keeps uploads, image preferences and the larger Prana icon beside the editor and Explore action. The custom Prajñā Auto, Lite, Medium, Hard and Ultra selections are preferences in the downloadable design brief. Explore opens that brief while live rendering remains closed. Prana uses the existing prompt improvement endpoint.
 
 A locally rendered WebGL lens makes the photograph ripple and resolves its existing tones into a visible grid of marks on pointer movement. CSS supplies quiet ambient light. The pointer effect fades to zero and stops drawing when idle. Touch and reduced-motion environments use the photograph without pointer distortion.
 
-The build, typecheck, lint, 175 unit tests and 17 focused Playwright tests passed. Chromium verified the cursor effect renders and stops when idle. The mobile Lighthouse 13.6.0 lab run scored 86 for performance and 100 for accessibility, with 0 CLS.
+The build, typecheck, lint, 175 unit tests and 17 focused Playwright tests passed. Chromium verified the cursor effect renders and stops when idle. Three local mobile Lighthouse 13.6.0 runs scored 86, 100 and 100 for performance. All three scored 100 for accessibility with 0 CLS and 1.2 seconds simulated LCP.
 
 [Desktop](evidence/spatial-workspace/desktop.webp) · [Mobile](evidence/spatial-workspace/mobile.webp) · [Model menu](evidence/spatial-workspace/models.webp) · [Cursor effect](evidence/spatial-workspace/shader.webp)
 
