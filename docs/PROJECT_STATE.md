@@ -1,4 +1,15 @@
 # Vastu Nord — current project handoff (living document)
+
+## 2 December 2026 · Explicit approval to complete real rendering and testing
+
+The owner explicitly authorises resolving the rendering blockers, publishing the intended source and completing bounded Production testing. Read [the rendering activation prompt](../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACTIVATION.md) and [its acceptance/external-input checklist](../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACCEPTANCE.md). These files are execution instructions, not evidence that activation is complete.
+
+The clarified limits are **three reference uploads per request** and **five generated output images per verified identity per Europe/Oslo day**, in singles or batches, with the existing **USD 10 daily company exposure cap**. Three references are intentional and must not be changed to five. Retain thirty-day private availability, full-native-resolution marked exports and passwordless scoped galleries. No fresh approval of those settled limits is needed.
+
+Read-only source/configuration review found additional engineering work beyond the six missing Production names: the release workflow forces both submission switches false; guest creation is still rejected; output/model/quality choices are not fully connected to actual requests; one-output provider contracts need atomic multi-child orchestration; identical request hashes can collapse intended siblings; mailbox readiness is printed rather than enforced; and server gallery grants can expire after twenty-four hours despite thirty-day asset retention. The prompt covers these findings, protected operator/runtime separation, real delivery/download proof and the latest horizontal watermark/logo/contact-QR direction.
+
+This entry and the two new instruction files are documentation-only. No application fix, database change, provider call, email, spending change or deployment was performed when publishing them. The last verified application source remains 8e97b5b2be8d5e3737de92f237b2b614793a45c9, deployment dpl_AZt4EdTeCK9sboVCTfopQ1h4JkXQ; recheck actual state when executing. Continue from the current branch without repeating the visual redesign or treating old paid-checkout prerequisites as blockers for free rendering.
+
 ## 2 December 2026 · Navigation, compact intake and private delivery
 
 Production serves `8e97b5b2be8d5e3737de92f237b2b614793a45c9`, Vercel deployment `dpl_AZt4EdTeCK9sboVCTfopQ1h4JkXQ`. The public browser verified the revised composer, the Prana logo and Contact submit button in the first viewport at 320, 390 and 1440 px. It also checked the olive Knowledge overlay. The build, typecheck, lint, 175 unit tests and 24 focused browser tests passed, along with fixture-backed result delivery and request replay. [Production promotion](https://github.com/vastunord/MVP1/actions/runs/46933048463)
