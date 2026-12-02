@@ -27,7 +27,7 @@ function applyTheme(theme: Theme) {
   document.cookie = `vn-theme=${theme};path=/;max-age=31536000;samesite=lax`;
 }
 
-function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme; signedIn:boolean }) {
+function Preferences({ locale, theme, signedIn, showTheme }: { locale: Locale; theme: Theme; signedIn: boolean; showTheme: boolean }) {
   const t = messages(locale);
   const path = usePathname();
   const router = useRouter();
@@ -83,7 +83,7 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
           </button></Fragment>
         ))}
       </div>
-      <div
+      {showTheme && <div
         className="vg-segment"
         role="group"
         aria-label={t.theme}
@@ -95,7 +95,7 @@ function Preferences({ locale, theme, signedIn }: { locale: Locale; theme: Theme
           onClick={() => void chooseTheme((selection === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : selection === "dark") ? "light" : "dark")}>
           <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -105,12 +105,14 @@ export function Header({
   theme,
   workspace = false,
   composer = false,
+  home = false,
   signedIn = false,
 }: {
   locale: Locale;
   theme: Theme;
   workspace?: boolean;
   composer?: boolean;
+  home?: boolean;
   authReady?: boolean;
   signedIn?: boolean;
 }) {
@@ -157,7 +159,9 @@ export function Header({
     .map(item => ({href:item.href, label:translated(item.title, locale)}));
   const primaryLinks = composer ? marketingLinks.filter(item => [t.contact, en ? "Gallery" : "Galleri"].includes(item.label)) : workspace ? studioLinks : marketingLinks;
   const account = signedIn
-    ? { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
+    ? home
+      ? { href: "/app/my-studio", label: en ? "My Studio" : "Mitt Studio" }
+      : { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
     : { href: publicHref("/login", locale), label: t.login };
   const compactLinks = primaryLinks.filter(item => item.href !== account.href);
   function link(item: HeaderLink) {
@@ -185,7 +189,7 @@ export function Header({
       </a>
       <header
         ref={header}
-        className="vg-header"
+        className={home ? "vg-header home-masthead" : "vg-header"}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget))
             setMenuOpen(false);
@@ -222,8 +226,8 @@ export function Header({
           >
             {primaryLinks.map(link)}
           </nav>
-          <Preferences key={locale+theme} locale={locale} theme={theme} signedIn={signedIn} />
-          <button
+          <Preferences key={locale+theme} locale={locale} theme={theme} signedIn={signedIn} showTheme={!home} />
+          {!home && <button
             type="button"
             className="vg-prana"
             aria-label={en ? "Ask Prana" : "Spør Prana"}
@@ -241,7 +245,7 @@ export function Header({
               unoptimized
             />
             <span>{en ? "Ask Prana" : "Spør Prana"}</span>
-          </button>
+          </button>}
           {!composer && <div className="vg-account">{link(account)}</div>}
           <button
             className="vg-menu-toggle"

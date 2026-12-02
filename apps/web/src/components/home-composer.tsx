@@ -10,9 +10,21 @@ const examples = {
   "nb-NO": ["Hva vil du forandre i dag?", "Skap en skandinavisk stue", "Se kjøkkenet på en ny måte", "Style boligen for salg", "Visualiser drømmehytta mi", "Gjør denne plantegningen til et moderne hjem", "Utforsk et luksuriøst nordisk interiør"],
 };
 
-function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false, beforeOpen }: {
+const models = [
+  { tier: "Auto", en: "Automatically selects the best model", nb: "Velger automatisk den best egnede modellen", icon: "M15.5 16C11 20 5 21 4 17.5S7 8 11 6M19 10c1 3-2 8-6 10M16 3l1.3 3.7L21 8l-3.7 1.3L16 13l-1.3-3.7L11 8l3.7-1.3L16 3Z" },
+  { tier: "Lite", en: "Fast concept exploration", nb: "Rask utforsking av konsepter", icon: "M4 20 16 8M7 17c-2-5 1-10 6-12 2-.8 4-1 7-1-.3 4-1.6 8-4.4 10.7-2.3 2.1-5 2.7-8.6 2.3ZM11 13h5" },
+  { tier: "Medium", en: "Balanced quality", nb: "Balansert kvalitet", icon: "m3 9 9-5 9 5-9 5-9-5Zm1 6 8 5 8-5" },
+  { tier: "Hard", en: "Higher design intelligence", nb: "Mer avansert designforståelse", icon: "m4 7 8-4 8 4v10l-8 4-8-4V7Zm0 0 8 4 8-4m-8 4v10M8 5l8 4v10M4 12l8 4 8-4" },
+  { tier: "Ultra", en: "Maximum realism", nb: "Maksimal realisme", icon: "m12 3 9 7-9 11-9-11 9-7ZM3 10h18M12 3l-4 7 4 11 4-11-4-7Z" },
+] as const;
+
+function ModelIcon({ path }: { path: string }) {
+  return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>;
+}
+
+function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false, beforeOpen, triggerClass = "" }: {
   id: string; title: string; triggerContent: ReactNode; triggerLabel?: string; disabled?: boolean;
-  closeLabel: string; children: ReactNode; action?: boolean; beforeOpen?: () => boolean;
+  closeLabel: string; children: ReactNode; action?: boolean; beforeOpen?: () => boolean; triggerClass?: string;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -36,7 +48,7 @@ function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, clo
     };
   }, [open]);
   return <>
-    <button type="button" ref={trigger} className={action ? "home-generate" : "composer-pill"} disabled={disabled}
+    <button type="button" ref={trigger} className={action ? "home-generate" : "composer-pill " + triggerClass} disabled={disabled}
       aria-label={triggerLabel} aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
       onClick={() => { if (beforeOpen && !beforeOpen()) return; panel.current?.showModal(); setOpen(true); }}>
       {triggerContent}
@@ -73,6 +85,7 @@ export function HomeComposer({ locale, value, change, chooseImages, images, read
   images: string[]; reading: boolean; improveEnabled: boolean;
 }) {
   const en = locale === "en";
+  const [model, setModel] = useState<(typeof models)[number]>(models[0]);
   const [ratio, setRatio] = useState("Auto");
   const [quality, setQuality] = useState("HD");
   const [outputs, setOutputs] = useState("1");
@@ -94,8 +107,8 @@ export function HomeComposer({ locale, value, change, chooseImages, images, read
     if (!field) return;
     function size() {
       if (!field) return;
-      field.style.height = "auto";
-      field.style.height = Math.min(field.scrollHeight, 208) + "px";
+      field.style.height = "";
+      if (value) field.style.height = Math.min(field.scrollHeight, 208) + "px";
     }
     size();
     window.addEventListener("resize", size);
@@ -105,8 +118,8 @@ export function HomeComposer({ locale, value, change, chooseImages, images, read
   const settings = en ? "Image settings" : "Bildeinnstillinger";
   const imageLabel = en ? (outputs === "1" ? "image" : "images") : (outputs === "1" ? "bilde" : "bilder");
   const uploadLabel = en ? "Add images" : "Legg til bilder";
-  const selected = "Astra · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel;
-  const improveLabel = en ? "Improve Prompt" : "Forbedre tekst";
+  const selected = "Prajñā " + model.tier + " · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel;
+  const improveLabel = en ? "Improve your prompt with Prana" : "Forbedre teksten med Prana";
   const briefTitle = en ? "Your design brief" : "Din designidé";
   const status = en ? "This is a local design brief. Image rendering is currently unavailable." : "Dette er et lokalt designutkast. Bildegenerering er for tiden utilgjengelig.";
   function downloadBrief() {
@@ -119,35 +132,47 @@ export function HomeComposer({ locale, value, change, chooseImages, images, read
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <>
-    <div className="composer-field">
-      <textarea id="home-brief" ref={editor} aria-label={prompts[0]} placeholder={prompts[0]} rows={2}
-        maxLength={4000} value={value} onChange={e => edit(e.target.value)}
-        onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}/>
-      {!focus && !value && <span key={hint} className="composer-hint" aria-hidden="true">{prompts[hint]}</span>}
-    </div>
     <div className="home-brief-tools">
-      <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerLabel={en ? "Model · Astra" : "Modell · Astra"} closeLabel={closeLabel}
-        triggerContent={<><span className="astra-star" aria-hidden="true">✦</span> Astra <i className="composer-chevron"/></>}>
-        <form method="dialog"><button className="astra-option"><span aria-hidden="true">✦</span> Astra <span aria-hidden="true">✓</span></button></form>
+      <button className="composer-pill composer-upload" type="button" disabled={reading || images.length === 5} onClick={chooseImages} aria-label={uploadLabel} title={uploadLabel}>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        {images.length > 0 && <span aria-hidden="true">{images.length}</span>}
+      </button>
+      <div className="composer-field">
+        <textarea id="home-brief" ref={editor} aria-label={prompts[0]} placeholder={prompts[0]} rows={1}
+          maxLength={4000} value={value} onChange={e => edit(e.target.value)}
+          onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}/>
+        {!focus && !value && <span key={hint} className="composer-hint" aria-hidden="true">{prompts[hint]}</span>}
+      </div>
+      <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
+        triggerLabel={(en ? "Model" : "Modell") + " · Prajñā " + model.tier} closeLabel={closeLabel}
+        triggerContent={<><ModelIcon path={model.icon}/><span>Prajñā <span className="composer-tier">{model.tier}</span></span><i className="composer-chevron"/></>}>
+        <p className="model-note">{en ? "Choose a preference for your design brief." : "Velg en preferanse for designutkastet ditt."}</p>
+        <form method="dialog" className="model-options">
+          {models.map(option => <button key={option.tier} className="model-option" onClick={() => setModel(option)} aria-pressed={model === option}>
+            <ModelIcon path={option.icon}/>
+            <span><strong>Prajñā {option.tier}</strong><small>{en ? option.en : option.nb}</small></span>
+            {model === option && <span className="model-check" aria-hidden="true">✓</span>}
+          </button>)}
+        </form>
       </ComposerDialog>
-      <ComposerDialog id="composer-settings" title={settings} closeLabel={closeLabel}
+      <ComposerDialog id="composer-settings" title={settings} closeLabel={closeLabel} triggerClass="composer-settings"
         triggerLabel={settings + " · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel}
-        triggerContent={<>{ratio} · {quality} · {outputs}<i className="composer-chevron"/></>}>
+        triggerContent={<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 8h9m4 0h3M4 16h3m4 0h9M13 5v6M7 13v6"/></svg>}>
         <Choices label={en ? "Aspect ratio" : "Sideforhold"} options={["Auto", "1:1", "4:5", "3:4", "16:9", "9:16"]} value={ratio} change={setRatio} ratios/>
         <Choices label={en ? "Quality" : "Kvalitet"} options={["HD", "2K", "4K"]} value={quality} change={setQuality}/>
         <Choices label={en ? "Outputs" : "Antall bilder"} options={["1", "2", "4"]} value={outputs} change={setOutputs}/>
       </ComposerDialog>
-      <button className="composer-pill composer-upload" type="button" disabled={reading || images.length === 5} onClick={chooseImages} aria-label={uploadLabel} title={uploadLabel}>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 14.5 15.8 6.7a2.7 2.7 0 0 1 3.8 3.8l-9.3 9.3a4.7 4.7 0 0 1-6.7-6.6l10-10"/></svg>
-        {images.length > 0 && <span>{images.length}/5</span>}
-      </button>
-      <button className="composer-pill composer-improve" type="button" aria-label={improveLabel} aria-busy={busy}
-        disabled={!improveEnabled || busy || value.trim().length < 3} onClick={improve}
-        title={improveEnabled ? improveLabel : (en ? "Prana is currently unavailable" : "Prana er for tiden utilgjengelig")}>
-        <Image alt="" width={19} height={19} src="/brand/prana.svg"/>
-        <span className="improve-full">{busy ? (en ? "Improving…" : "Forbedrer …") : improveLabel}</span>
-        <span className="improve-short" aria-hidden="true">{busy ? "…" : en ? "Improve" : "Forbedre"}</span>
-      </button>
+      <div className="composer-prana">
+        <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
+          aria-busy={busy} aria-disabled={!improveEnabled || busy} onClick={() => {
+            if (!improveEnabled || busy) return;
+            if (value.trim().length < 3) editor.current?.focus();
+            else void improve();
+          }}>
+          <Image alt="" width={38} height={38} src="/brand/prana.svg" unoptimized/>
+        </button>
+        <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prana is currently unavailable" : "Prana er for tiden utilgjengelig")}</span>
+      </div>
       <ComposerDialog action id="composer-review" title={briefTitle} closeLabel={closeLabel}
         disabled={reading || busy} beforeOpen={() => {
           if (value.trim() || images.length) return true;
@@ -158,7 +183,7 @@ export function HomeComposer({ locale, value, change, chooseImages, images, read
           field?.setCustomValidity("");
           return false;
         }}
-        triggerContent={<>{en ? "Explore Possibilities" : "Utforsk muligheter"} <span aria-hidden="true">↗</span></>}>
+        triggerContent={<>{en ? "Explore" : "Utforsk"} <span aria-hidden="true">↗</span></>}>
         {value.trim() && <p className="review-prompt">{value.trim()}</p>}
         <p>{selected}</p>
         {images.length > 0 && <ul>{images.map((name, i) => <li key={i}>{name}</li>)}</ul>}

@@ -25,31 +25,44 @@ float hash(vec2 p) {
 void main() {
   vec2 px = uv * size;
   vec2 offset = px - cursor;
-  float radius = clamp(min(size.x, size.y) * .35, 95., 220.);
+  float radius = clamp(min(size.x, size.y) * .39, 125., 285.);
   float distanceFromCursor = length(offset) / radius;
-  float envelope = (1. - smoothstep(.04, 1., distanceFromCursor)) * energy;
-  vec2 flow = vec2(sin(offset.y * .026 + phase), cos(offset.x * .019 - phase * .65));
-  vec2 bend = flow * (1.6 + sin(distanceFromCursor * 8. - phase)) * envelope;
+  if (distanceFromCursor > 1. || energy < .01) {
+    gl_FragColor = vec4(0.);
+    return;
+  }
+  float edge = 1. - smoothstep(.12, 1., distanceFromCursor);
+  float envelope = edge * energy;
+  vec2 direction = offset / max(length(offset), 1.);
+  vec2 swirl = vec2(-direction.y, direction.x);
+  float drift = sin(offset.x * .017 + offset.y * .014 + phase * .43)
+              + .45 * cos(offset.y * .027 - phase * .64);
+  float ripple = sin(distanceFromCursor * 18. - phase * 1.35 + drift);
+  vec2 bend = (direction * (6. * ripple - 10. * (1. - distanceFromCursor))
+              + swirl * drift * 5.) * envelope;
   vec2 sampleUV = origin + (uv + bend / size) * crop;
   vec3 color = texture2D(photo, sampleUV).rgb;
 
-  // An ordered grid of '.', ':', '-' and '+' follows the room's tonal structure.
-  vec2 cell = floor(px / 10.);
-  vec2 mark = mod(px, 10.) - 5.;
-  float tone = dot(color, vec3(.2126, .7152, .0722));
-  float kind = floor(clamp(tone * 3.5 + hash(cell) * .7, 0., 3.99));
-  float ink = length(mark - vec2(0., 1.4));
-  if (kind > .5) ink = min(ink, length(mark + vec2(0., 1.4)));
-  if (kind > 1.5) ink = length(vec2(max(abs(mark.x) - 1.7, 0.), mark.y));
-  if (kind > 2.5) ink = min(ink, length(vec2(mark.x, max(abs(mark.y) - 1.7, 0.))));
-  float glyph = (1. - smoothstep(.2, 1.05, ink)) * smoothstep(.17, .77, hash(cell));
-  vec3 pigment = mix(vec3(.09,.16,.15), vec3(.95,.95,.83), 1. - smoothstep(.35,.7,tone));
-  color = mix(color, pigment, glyph * .30);
-  // Two soft bands catch light at the edges of the moving lens.
-  float band = exp(-16. * abs(distanceFromCursor - .43 - .035 * flow.x));
-  float rim = exp(-21. * abs(distanceFromCursor - .70 - .025 * flow.y));
-  color += vec3(.06,.10,.11) * band + vec3(.11,.07,.035) * rim;
-  gl_FragColor = vec4(color, envelope * .9);
+  // Tone and ordered thresholds resolve the surface into small architectural marks.
+  vec2 cell = floor(px / 12.);
+  vec2 mark = mod(px, 12.) - 6.;
+  vec2 cellUV = (cell * 12. + 6.) / size;
+  float tone = dot(texture2D(photo, origin + (cellUV + bend / size) * crop).rgb, vec3(.2126, .7152, .0722));
+  float threshold = mod(cell.x + 2. * cell.y, 4.) / 4.;
+  float kind = floor(clamp(tone * 3.9 + threshold * .9, 0., 3.99));
+  float ink = length(mark - vec2(0., 1.8));
+  if (kind > .5) ink = min(ink, length(mark + vec2(0., 1.8)));
+  if (kind > 1.5) ink = length(vec2(max(abs(mark.x) - 2.35, 0.), mark.y));
+  if (kind > 2.5) ink = min(ink, length(vec2(mark.x, max(abs(mark.y) - 2.35, 0.))));
+  float glyph = (1. - smoothstep(.45, 1.35, ink)) * smoothstep(.04, .54, hash(cell));
+  vec3 pigment = mix(vec3(.21,.27,.23), vec3(1.,.93,.78), 1. - smoothstep(.37,.86,tone));
+  color = mix(color, pigment, glyph * .82);
+
+  // Broad specular bands refract existing room light through the moving lens.
+  float caustic = exp(-13. * abs(distanceFromCursor - .39 - .063 * drift));
+  float rim = exp(-17. * abs(distanceFromCursor - .69 + .034 * drift));
+  color += vec3(.16,.16,.115) * caustic + vec3(.17,.115,.066) * rim;
+  gl_FragColor = vec4(color, min(1., envelope * 1.22));
 }`;
 
 export function createRefraction(canvas: HTMLCanvasElement, image: HTMLImageElement) {

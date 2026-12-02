@@ -17,11 +17,11 @@ export function HomePhotoHero({locale}: {locale:Locale}) {
         <source media="(max-width: 650px)" srcSet="/media/signature/living-room-900.webp"/>
         <Image unoptimized fetchPriority="high" loading="eager" src="/media/signature/living-room-2048.webp" width={2048} height={1157} alt=""/>
       </picture>
-      <HeroLight en={en}/>
+      <HeroLight/>
       <div className="hero-entry">
         <div className="photo-hero-copy">
-          <h1 id="home-title">{en ? "Where possibilities" : "Der muligheter"}<br/>{en ? "take shape." : "tar form."}</h1>
-          <p>{en ? "Upload a room photo or floor plan, or describe the space you have in mind." : "Legg til et rombilde eller en plantegning, eller beskriv rommet du ser for deg."}</p>
+          <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}<br/>{en ? "before it exists." : "før det finnes."}</h1>
+          <p>{en ? "Add a room photo or floor plan. Describe what you’d like to change." : "Legg til et rombilde eller en plantegning. Beskriv hva du vil endre."}</p>
         </div>
         <FreeStudio home locale={locale} improveEnabled={Boolean(pranaSettings(process.env))}
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}

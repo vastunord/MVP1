@@ -1,4 +1,16 @@
 # Vastu Nord — current project handoff (living document)
+## 2 December 2026 · Full-screen creation workspace
+
+The homepages now open on the existing living-room photograph, with the header over the image, the workspace as the sole main section and FAQ and privacy links in the compact footer. The Possibility and other homepage marketing sections were removed. Features, Gallery, Knowledge, Contact, About and FAQ remain on their dedicated routes. The homepage has no motion or settings controls in the header.
+
+The compact command bar keeps uploads, image preferences and the larger Prana icon beside the editor and Explore action. The custom Prajñā Auto, Lite, Medium, Hard and Ultra selections are preferences in the downloadable design brief. Explore opens that brief while live rendering remains closed. Prana uses the existing prompt improvement endpoint.
+
+A locally rendered WebGL lens makes the photograph ripple and resolves its existing tones into a visible grid of marks on pointer movement. CSS supplies quiet ambient light. The pointer effect fades to zero and stops drawing when idle. Touch and reduced-motion environments use the photograph without pointer distortion.
+
+The build, typecheck, lint, 175 unit tests and 17 focused Playwright tests passed. Chromium verified the cursor effect renders and stops when idle. The mobile Lighthouse 13.6.0 lab run scored 86 for performance and 100 for accessibility, with 0 CLS.
+
+[Desktop](evidence/spatial-workspace/desktop.webp) · [Mobile](evidence/spatial-workspace/mobile.webp) · [Model menu](evidence/spatial-workspace/models.webp) · [Cursor effect](evidence/spatial-workspace/shader.webp)
+
 ## 2 December 2026 · Astra homepage design workspace
 
 Production serves application source `b15cb9aa15800561e0e3d94cb4e34fbe4b4981ab` from `feat/v7-brand-photo-entry` on `vastunord-web.vercel.app`, deployment `dpl_6tft67AdSJswQdZacKNWzwfJakFv`. Vercel verified the canonical alias. Public Chromium sessions verified the released source and used the composer at 320, 390, 768 and 1440 CSS pixels across English and Norwegian. One English design prompt received a genuine HTTP 200 Prana rewrite, which appeared inline and was successfully undone. File previews, settings and downloaded drafts worked on the public site. The local build also passed 12 Playwright tests and separate drag-and-drop and clipboard checks. The previous deployment is `dpl_9zxXeK1rt3Nt4MUTq3jYgS84A27f`. [Stage](https://github.com/vastunord/MVP1/actions/runs/46870945796) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46871177746)

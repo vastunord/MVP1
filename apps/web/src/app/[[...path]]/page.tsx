@@ -115,6 +115,7 @@ export default async function Page({ params, searchParams }: Props) {
         theme={theme}
         authReady={authState.ready}
         signedIn={signedIn}
+        home={segments.length === 0}
       />
       <CookieNotice locale={locale} />
       {journal ? <main id="main" className="mk-site"><Journal locale={locale} slug={segments[2]} page={pageNumber}/></main> : authPage ? (
@@ -132,7 +133,7 @@ export default async function Page({ params, searchParams }: Props) {
           authReady={authState.ready}
         />
       )}
-      <Footer locale={locale} />
+      <Footer locale={locale} compact={segments.length === 0} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { messages, publicHref, type Locale } from "@/lib/i18n";
-import { MarketingHome } from "./marketing-home";
+import { HomePhotoHero } from "./home-photo-hero";
 import { CookieSettingsButton } from "./visitor-overlays";
 import { PrivacyNotice } from "./privacy-notice";
 import { TermsNotice } from "./terms-notice";
@@ -63,15 +63,13 @@ export function Marketing({
           {page === "resources" && journalOrigin(process.env) && <div className="mk-wrap"><Link className="mk-action" href={publicHref("/resources/journal",locale)}>{locale==="en"?"Read the editorial journal":"Les tidsskriftet"} <span aria-hidden="true">↗</span></Link></div>}
         </>
       ) : (
-        <MarketingHome
-          locale={locale}
-        />
+        <HomePhotoHero locale={locale} />
       )}
     </main>
   );
 }
 
-export function Footer({ locale }: { locale: Locale }) {
+export function Footer({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   const t = messages(locale);
   const groups = [
     [
@@ -98,9 +96,9 @@ export function Footer({ locale }: { locale: Locale }) {
     ],
   ] as const;
   return (
-    <footer className="mk-footer">
+    <footer className={compact ? "mk-footer home-footer" : "mk-footer"}>
       <div className="mk-wrap">
-        <div className="mk-footer-main">
+        {!compact && <div className="mk-footer-main">
           <div>
             <Image
               unoptimized
@@ -121,15 +119,16 @@ export function Footer({ locale }: { locale: Locale }) {
               ))}
             </div>
           ))}
-        </div>
+        </div>}
         <div className="vn-footer-privacy">
+          {compact && <Link href={publicHref("/faq", locale)}>{t.faq}</Link>}
           <Link href={publicHref("/terms", locale)}>{locale === "en" ? "Terms of use" : "Bruksvilkår"}</Link>
           <Link href={publicHref("/privacy", locale)}>{locale === "en" ? "Privacy and cookies" : "Personvern og informasjonskapsler"}</Link>
           <CookieSettingsButton locale={locale} />
         </div>
-        <small>{locale === "en"
+        {!compact && <small>{locale === "en"
           ? "Images and AI suggestions illustrate design ideas. Verify dimensions, costs and safety with a qualified professional."
-          : "Bilder og AI-forslag illustrerer designideer. Avklar mål, kostnader og sikkerhet med fagfolk."}</small>
+          : "Bilder og AI-forslag illustrerer designideer. Avklar mål, kostnader og sikkerhet med fagfolk."}</small>}
       </div>
     </footer>
   );

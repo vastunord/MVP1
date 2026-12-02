@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-02: Rebuilt both homepages around a full-screen photograph and compact creation bar. Removed the homepage marketing sections and motion controls. Added custom Prajñā mode icons and stronger pointer-driven dither and refraction.
 - 2026-12-02: Redesigned the bilingual homepage with a responsive Astra composer, editable image preferences, inline Prana improvement and downloadable local design briefs.
 
 - 2026-12-02: Applied the brand guide typeface and palette to the homepage composer, replaced the floating Prana label with its logo and four destinations, and removed Open Studio calls to action.

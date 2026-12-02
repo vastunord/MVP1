@@ -1,14 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { createRefraction } from "./hero-refraction";
 
-export function HeroLight({ en }: { en: boolean }) {
+export function HeroLight() {
   const layer = useRef<HTMLDivElement>(null);
-  const motionPaused = useRef(false);
-  const syncMotion = useRef<(() => void) | null>(null);
-  const [paused, setPaused] = useState(false);
-
   useEffect(() => {
     const light = layer.current;
     const stage = light?.parentElement;
@@ -30,7 +26,7 @@ export function HeroLight({ en }: { en: boolean }) {
       canvas!.style.opacity = "0";
     }
     function sync() {
-      const active = visible && !document.hidden && motion.matches && !transparency.matches && !motionPaused.current;
+      const active = visible && !document.hidden && motion.matches && !transparency.matches;
       light!.dataset.moving = String(active);
       if (!active || !pointer.matches) stop();
     }
@@ -49,8 +45,8 @@ export function HeroLight({ en }: { en: boolean }) {
       const follow = 1 - Math.exp(-dt / 72);
       x += (targetX - x) * follow;
       y += (targetY - y) * follow;
-      const target = now - lastMove < 90 ? 1 : 0;
-      intensity += (target - intensity) * (1 - Math.exp(-dt / (target ? 100 : 310)));
+      const target = now - lastMove < 115 ? 1 : 0;
+      intensity += (target - intensity) * (1 - Math.exp(-dt / (target ? 85 : 410)));
       if (!target && intensity < .01) { stop(); return; }
       renderer?.draw(x, y, intensity, (now % 600000) * .0007);
       canvas!.style.opacity = "1";
@@ -73,7 +69,6 @@ export function HeroLight({ en }: { en: boolean }) {
         frame = requestAnimationFrame(draw);
       }
     }
-    syncMotion.current = sync;
     const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
     const bounds = new ResizeObserver(resize);
     visibility.observe(stage);
@@ -98,20 +93,10 @@ export function HeroLight({ en }: { en: boolean }) {
       motion.removeEventListener("change", sync);
       pointer.removeEventListener("change", sync);
       transparency.removeEventListener("change", sync);
-      syncMotion.current = null;
       document.removeEventListener("visibilitychange", sync);
       stage.removeEventListener("pointermove", move);
     };
   }, []);
 
-  const label = en ? "Pause photo motion" : "Sett bildebevegelsen på pause";
-  return <>
-    <div ref={layer} className="hero-light" aria-hidden="true"><canvas /></div>
-    <button type="button" aria-label={label} aria-pressed={paused} title={label} className="hero-light-toggle"
-      onClick={() => {
-        motionPaused.current = !motionPaused.current;
-        setPaused(motionPaused.current);
-        syncMotion.current?.();
-      }}><span aria-hidden="true">{paused ? "▷" : "Ⅱ"}</span></button>
-  </>;
+  return <div ref={layer} className="hero-light" aria-hidden="true"><canvas /></div>;
 }
