@@ -24,6 +24,7 @@ type Manifest = {
   count: number;
   policy: typeof guestRenderPolicy;
   quote: number;
+  supplierScope?: string;
 };
 type Batch = { manifest: Manifest; children: string[]; digest: string; budget: string; projectId: string };
 
@@ -89,7 +90,7 @@ async function assertGuestDispatch(tx: Prisma.TransactionClient) {
 }
 
 export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Actor, projectId:string, principal:string,
-  input:ReturnType<typeof guestBatchRequest>, consume:(tx:Prisma.TransactionClient)=>Promise<void>) {
+  input:ReturnType<typeof guestBatchRequest>, consume:(tx:Prisma.TransactionClient)=>Promise<void>, supplierScope?:string) {
   if (!actor.guest || config.fundingSource !== "noncommercial" || config.quoteMicrousd !== guestRenderUnitPrice)
     throw new RenderError(403,"Guest funding unavailable");
   const guest=actor.guest;
@@ -99,7 +100,7 @@ export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Acto
     if (await studioMailbox(tx,guest.mailboxToken)!==principal) throw new RenderError(403,"Verified mailbox required");
     const source=await revisions(tx,actor,projectId,input.ids,principal);
     const manifest:Manifest={principal,session:guest.sessionHash,source,prompt:input.prompt,ratio:input.ratio,
-      model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice};
+      model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice, ...(supplierScope ? {supplierScope} : {})};
     const digest=hash(manifest);
     const prior=await tx.auditEvent.findUnique({where:{id:eventId(input.id)}});
     if (prior) {

@@ -104,7 +104,7 @@ async function handle(request:NextRequest,write:boolean) {
       actor,scope.projectId,principal,input,async tx=>{
         await intakeQuota(tx,request,"guest-delivery");
         await consumeEmailChallenge(tx,receipt);
-      });
+      },activation.scope);
     return reply({id:input.id},202);
   } catch (error) {
     if (error instanceof RenderError) return reply({error:error.message},error.status);

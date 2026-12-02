@@ -95,6 +95,8 @@ jobs:
             vn-production-activate-controlled-*)
               mode=controlled; active=true
               flags+=(--env "VN_STUDIO_TEST_EMAIL=$test_inbox" --build-env "VN_STUDIO_TEST_EMAIL=$test_inbox")
+              scope=mnml-api-terms-20261023-private-synthetic-evaluation
+              flags+=(--env "VN_STUDIO_MNML_PROCESSING_SCOPE=$scope" --build-env "VN_STUDIO_MNML_PROCESSING_SCOPE=$scope")
               flags+=(--env "MNML_NONCOMMERCIAL_BUDGET_ID=$controlled_budget" --build-env "MNML_NONCOMMERCIAL_BUDGET_ID=$controlled_budget")
               ;;
             vn-production-activate-public-*) mode=public; active=true ;;
