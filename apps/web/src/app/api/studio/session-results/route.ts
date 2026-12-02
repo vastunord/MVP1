@@ -10,6 +10,7 @@ import {
   validDeliveryEmail,
   validGuestToken,
 } from "@/server/guest-studio";
+import { recordGuestRights } from "@/server/studio-guest-rights";
 import { draftCookie } from "@/server/studio-source-intake";
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
@@ -52,6 +53,20 @@ export async function POST(request: NextRequest) {
   try {
     const input = await requestBody(request);
     const secret = process.env.BETTER_AUTH_SECRET || "";
+    if (input.action === "rights") {
+      const {asset,decision}=input;
+      if (typeof asset!=="string" || !/^[a-f0-9-]{36}$/i.test(asset) ||
+          !(decision==="withdraw-processing" || decision==="request-publication" || decision==="withdraw-publication"))
+        return reply({error:"Invalid rights request"},400);
+      db=createDatabase();
+      const principal=await studioMailbox(db,request.cookies.get(mailboxCookie)?.value);
+      if (!principal) return reply({error:"Verified mailbox required"},401);
+      await db.$transaction(async tx=>{
+        await intakeQuota(tx,request,"guest-delivery");
+        await recordGuestRights(tx,{assetId:asset,decision,principal});
+      });
+      return reply({recorded:true});
+    }
     if (input.action === "recover") {
       db=createDatabase();
       const emailHash=await studioMailbox(db,request.cookies.get(mailboxCookie)?.value);

@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { fundingFields, readFundingTerms, FundingConflict } from "./noncommercial-budget.mjs";
+import { verifyTestRenderQuote } from "../src/server/mnml-test-quote.ts";
 import { isProductionDatabase, productionRuntimeRole } from "../src/server/production-target.ts";
 
 import { branch, endpoint, neonReader, verifyNeonMetadata } from "./neon-metadata.mjs";
@@ -27,7 +28,15 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
   if (env.VERCEL_ENV !== "production" || env.APP_ENV !== "production" ||
       env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0")
     throw Error("Unexpected operator project");
-  if (operation === "fund-noncommercial") readFundingTerms(env);
+  if (operation === "fund-noncommercial") {
+    const terms=readFundingTerms(env);
+    if (env.VN_REQUIRE_MNML_FUNDING_PROBE==="1") {
+      const key=env.MNMLAPI?.trim() || env.MNML_API_KEY?.trim();
+      const verified=key ? await verifyTestRenderQuote(key,http,2,terms.attempts).catch(()=>null) : null;
+      if (verified!==99000 || BigInt(terms.cap)!==BigInt(terms.attempts*verified))
+        throw Error("Unexpected approved funding quote or balance");
+    }
+  }
   const binding = env.NeonCodexAdmin?.trim();
   if (!binding) throw Error("NeonCodexAdmin unavailable in operator context");
   if (/^postgres(ql)?:/i.test(binding))

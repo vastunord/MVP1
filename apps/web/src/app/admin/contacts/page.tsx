@@ -10,8 +10,10 @@ import {ReportExplorer} from "@/components/report-explorer";
 import {SupportSummary} from "@/components/support-summary";
 import {readStudioExposure, studioDailyCapMicrousd} from "@/server/studio-daily-cost";
 import {StudioDispatchControl} from "@/components/studio-dispatch-control";
+import {guestRightsAction} from "@/server/studio-guest-rights";
 import {guestDispatchPaused} from "@/server/studio-batches";
 import {guestActivation} from "@/server/studio-activation";
+import {galleryWatermarkPolicy} from "@/lib/render-output-policy";
 import {dailyFreeRenderLimit,maxRenderInputs,maxRenderBatch} from "@/lib/render-entitlement";
 import {studioVerificationStatus} from "@/server/studio-challenge";
 import {productionStore} from "@/server/production-target";
@@ -37,6 +39,13 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
         tx.consentGrant.findMany({where:{state:"GRANTED"},orderBy:{grantedAt:"desc"},take:10,select:{id:true,channel:true,policyVersion:true}})]);
     });
     const capacity = await ctx.db.$transaction(tx => readStudioExposure(tx)).catch(() => null);
+    const [guestReports,rights]=await Promise.all([
+      ctx.db.renderJob.findMany({where:{guestAttempt:{isNot:null},submissionSettings:{path:["outputPolicy"],equals:galleryWatermarkPolicy}},
+        orderBy:{createdAt:"desc"},take:15,select:{id:true,outputAssetId:true,state:true,providerJobId:true,createdAt:true,
+          retailAttempt:{select:{state:true,reservedMicrousd:true,settledMicrousd:true}}}}).catch(()=>[]),
+      ctx.db.auditEvent.findMany({where:{action:guestRightsAction},orderBy:{occurredAt:"desc"},take:15,
+        select:{id:true,targetId:true,metadata:true,occurredAt:true}}).catch(()=>[]),
+    ]);
     const activation=guestActivation();
     const dispatchPaused=await guestDispatchPaused(ctx.db).catch(()=>null);
     const verification = studioVerificationStatus(process.env);
@@ -75,6 +84,11 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
           </>}
         </dl>
         {!capacity && <p>{en ? "Budget figures are unavailable." : "Budsjettallene er utilgjengelige."}</p>}
+        {guestReports.length>0 && <><h3>{en?"Recent guest output units":"Nyeste gjestebilder"}</h3>
+          <ul>{guestReports.map(job=><li key={job.id}>{job.state} · {job.id} · {job.providerJobId ?? "—"}
+            {job.retailAttempt && <> · {job.retailAttempt.state} · {dollars(job.retailAttempt.settledMicrousd ?? job.retailAttempt.reservedMicrousd)}</>}</li>)}</ul></>}
+        {rights.length>0 && <><h3>{en?"Guest image rights activity":"Rettigheter for gjestebilder"}</h3>
+          <ul>{rights.map(entry=><li key={entry.id}>{entry.targetId} · {(entry.metadata as {decision?:string}).decision}</li>)}</ul></>}
         <p>{en ? "New private results expire after 30 days. Unused source uploads expire after 24 hours. Storage holds can defer physical deletion." : "Nye private resultater utløper etter 30 dager. Ubrukte opplastinger utløper etter 24 timer. Slettebegrensninger kan utsette fysisk sletting."}</p>
       </details>
       <ReportExplorer key={locale+filter.tab+filter.state} en={en} initialFilter={filter} initialResult={report}/>

@@ -517,6 +517,12 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
         },
       });
       if (!project) throw new RenderError(404, "Project unavailable");
+      const galleryExport=policy?.outputPolicy===galleryWatermarkPolicy;
+      const sourceStates=galleryExport ? await tx.$queryRaw<{state:string}[]>`
+        SELECT state::text FROM "Asset" WHERE id=${current.sourceAssetId} OR id IN (
+          SELECT jsonb_array_elements_text(coalesce(${JSON.stringify(current.submissionSettings)}::jsonb->'referenceIds','[]'::jsonb)))
+        ORDER BY id FOR SHARE` : [];
+      const quarantined=sourceStates.some(source=>source.state!=="VALIDATED");
       if (branded) await io.writeOutput(masterKey, master, mime);
       await io.writeOutput(objectKey, data, mime);
       await tx.asset.create({
@@ -526,7 +532,7 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
           projectId,
           ownerId: actor.guest ? null : actor.userId,
           origin: "USER",
-          state: "VALIDATED",
+          state: quarantined ? "QUARANTINED" : "VALIDATED",
           privateObjectKey: objectKey,
           mimeType: mime,
           byteSize: data.length,
@@ -535,7 +541,7 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
           sha256: markedHash,
           ...(branded ? { versions: { create: [
             { version: 1, privateObjectKey: masterKey, mimeType: mime, byteSize: master.length },
-            { version: 2, privateObjectKey: objectKey, mimeType: mime, byteSize: data.length },
+            { version: 2, privateObjectKey: objectKey, mimeType: mime, byteSize: data.length, ...(galleryExport ? {sha256:markedHash} : {}) },
           ] } } : {}),
         },
       });

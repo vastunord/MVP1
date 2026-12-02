@@ -19,7 +19,7 @@ export async function expirePrivateResult(db: PrismaClient, remove:(key:string)=
           AND v."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'-master.webp') AS "hasMaster"
       FROM "AuditEvent" e JOIN "Asset" a ON a.id=e."targetId" AND a."workspaceId"=e."workspaceId"
       WHERE e.id='studio-private-ready:'||a.id AND e.action='studio.result.private-ready'
-        AND e."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days'
+        AND (a.state='QUARANTINED' OR e."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days')
         AND (a."retentionUntil" IS NULL OR a."retentionUntil"<=(clock_timestamp() AT TIME ZONE 'UTC'))
         AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
         AND NOT EXISTS (SELECT FROM "AuditEvent" done WHERE done.id='studio-private-purged:'||a.id)

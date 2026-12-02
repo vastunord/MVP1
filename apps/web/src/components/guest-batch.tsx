@@ -55,7 +55,10 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey}:{
   const inFlight=useRef(false);
   const [step,setStep]=useState<"prepare"|"check"|"status">("prepare");
   const [compare,setCompare]=useState(false);
-  const successful=jobs.filter(item=>item.state==="SUCCEEDED" && item.asset);
+  const [publication,setPublication]=useState<string[]>([]);
+  const [restricted,setRestricted]=useState<string[]>([]);
+  const [rightsStatus,setRightsStatus]=useState("");
+  const successful=jobs.filter(item=>item.state==="SUCCEEDED" && item.asset && !restricted.includes(item.asset));
   const t=(english:string,norwegian:string)=>en ? english : norwegian;
 
   useEffect(()=>{
@@ -120,6 +123,17 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey}:{
       }
     } finally {inFlight.current=false;setBusy(false);setToken("");}
   }
+  async function changeRights(asset:string,decision:"withdraw-processing"|"request-publication"|"withdraw-publication") {
+    setRightsStatus("");
+    try {
+      await post("/api/studio/session-results",{action:"rights",asset,decision});
+      if (decision==="withdraw-processing") setRestricted(items=>[...items,asset]);
+      else setPublication(items=>decision==="request-publication" ? [...items,asset] : items.filter(item=>item!==asset));
+      setRightsStatus(t("Your choice was recorded.","Valget ditt er registrert."));
+    } catch {
+      setRightsStatus(t("The change could not be recorded. Verify your mailbox and try again.","Endringen kunne ikke registreres. Bekreft e-postadressen og prøv igjen."));
+    }
+  }
   function image(asset:string,download=false) {
     return endpoint("asset",batch)+"&asset="+encodeURIComponent(asset)+(download?"&download=1":"");
   }
@@ -156,15 +170,29 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey}:{
       {notice && <button type="button" onClick={()=>{setNotice("");setRetry(retry+1);}}>{t("Check status","Sjekk status")}</button>}
       <p role="status">{jobs.length ? t(`${successful.length} of ${jobs.length} images ready`,`${successful.length} av ${jobs.length} bilder klare`) : t("Checking private batch…","Sjekker privat generering …")}</p>
       <ul>{jobs.map((job,index)=><li key={job.id}>
-        {job.asset ? <>
+        {job.asset && restricted.includes(job.asset) ? t("Image withdrawn","Bildet er trukket tilbake") : job.asset ? <>
           <a className="review-download" href={image(job.asset,true)}>{t("Download full-resolution image","Last ned i full oppløsning")} {index+1}</a>
           {/* Private byte routes are authenticated by both the draft and verified mailbox. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={image(compare && job.source ? job.source : job.asset)} alt={t(compare?"Original geometry":"Private design result",compare?"Opprinnelig geometri":"Privat designresultat")}/>
+          <details><summary>{t("Image privacy and permissions","Personvern og bildetillatelser")}</summary>
+            <p>{t("Image reference","Bildereferanse")} {job.asset}</p>
+            <button type="button" disabled={publication.includes(job.asset!)} onClick={()=>void changeRights(job.asset!,"request-publication")}>
+              {t("Allow website publication review","Tillat vurdering for publisering på nettstedet")}
+            </button>
+            <button type="button" onClick={()=>void changeRights(job.asset!,"withdraw-publication")}>
+              {t("Withdraw publication permission","Trekk tilbake publiseringstillatelsen")}
+            </button>
+            <button type="button" onClick={()=>{
+              if(window.confirm(t("Withdraw this image and disable its private downloads?","Trekke tilbake bildet og stenge privat nedlasting?")))
+                void changeRights(job.asset!,"withdraw-processing");
+            }}>{t("Withdraw this image","Trekk tilbake dette bildet")}</button>
+          </details>
         </> : t(
           ({QUEUED:"Queued",RUNNING:"Rendering",FAILED:"Failed",CANCELLED:"Cancelled",UNCERTAIN:"Provider outcome pending reconciliation"} as Record<string,string>)[job.state] ?? job.state,
           ({QUEUED:"I kø",RUNNING:"Genererer",FAILED:"Feilet",CANCELLED:"Avbrutt",UNCERTAIN:"Leverandørstatus avventer avstemming"} as Record<string,string>)[job.state] ?? job.state)}
       </li>)}</ul>
+      {rightsStatus && <p role="status">{rightsStatus}</p>}
       {successful.some(job=>job.source) && <button type="button" aria-pressed={compare} onClick={()=>setCompare(!compare)}>{t("Compare with original","Sammenlign med originalen")}</button>}
       {complete && <button type="button" onClick={()=>{
         writeRecovery("");prepared.current=undefined;setJobs([]);setBatch("");setMailState("idle");setNotice("");setStep("prepare");setConsent(false);

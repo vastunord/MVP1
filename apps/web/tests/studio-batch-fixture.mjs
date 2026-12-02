@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
 import sharp from "sharp";
-import { reserveSessionResults, readSessionResult, rotateCollection } from "../src/server/session-results.ts";
+import { reserveSessionResults, readSessionResult, recoverGuestResults, rotateCollection } from "../src/server/session-results.ts";
 import { advanceGuestBatch, admitGuestBatch, batchStatus, guestBatchRequest, ownedGuestBatch } from "../src/server/studio-batches.ts";
 import { guestIdentity, guestDailyAllowance, guestSession, guestToken, tokenHash } from "../src/server/guest-studio.ts";
+import { recordGuestRights } from "../src/server/studio-guest-rights.ts";
+import { expirePrivateResult } from "../src/server/private-result-expiry.ts";
 import { intakeSelection, prepareSourceBatch, receiveSource } from "../src/server/studio-source-intake.ts";
 
 export async function checkStudioBatches(db) {
@@ -107,6 +109,9 @@ export async function checkStudioBatches(db) {
   assert.equal(grant.days,30);
   assert.equal((await reserve(results[1].id)).token,grant.token);
   await db.auditEvent.update({where:{id:grant.key},data:{occurredAt:new Date(Date.now()-2*86400000)}});
+  const [recovered]=await recoverGuestResults(db,delivery.email);
+  assert(recovered && batch.children.includes(recovered.id));
+  assert.deepEqual(await recoverGuestResults(db,b.email,recovered.id),[]);
   const gallery=await readSessionResult(db,grant.token);
   assert.equal(gallery.items.length,2);
   for (const item of gallery.items) {
@@ -119,4 +124,17 @@ export async function checkStudioBatches(db) {
   assert.equal((await readSessionResult(db,grant.token)).items.length,1);
   await db.$transaction(tx=>rotateCollection(tx,scope,results[1].id,delivery.email));
   await assert.rejects(readSessionResult(db,grant.token),/eligible/);
+  const repeated=await reserve(results[1].id);
+  assert.notEqual(repeated.token,grant.token);
+  const change=(assetId,decision,principal=delivery.email)=>db.$transaction(tx=>recordGuestRights(tx,{assetId,decision,principal}));
+  await assert.rejects(change(results[1].asset,"request-publication",b.email),/Private image unavailable/);
+  await change(results[1].asset,"request-publication");
+  await change(results[1].asset,"withdraw-publication");
+  assert.equal((await readSessionResult(db,repeated.token)).items.length,1);
+  await change(delivery.ids[0],"withdraw-processing");
+  assert.equal((await readSessionResult(db,repeated.token)).items.length,0);
+  assert.deepEqual(await recoverGuestResults(db,delivery.email),[]);
+  await assert.rejects(expirePrivateResult(db,async()=>{throw Error("fixture blob failure");}),/blob failure/);
+  assert.equal(await expirePrivateResult(db,async key=>stored.delete(key)),true);
+  assert.equal(await expirePrivateResult(db,async key=>stored.delete(key)),true);
 }
