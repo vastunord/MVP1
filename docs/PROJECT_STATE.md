@@ -1,6 +1,8 @@
 # Vastu Nord — current project handoff (living document)
 ## 2 December 2026 · Olive refinement and render entitlements
 
+Production serves `d236e6876618f3c3261e1dfebb832d58ae0c28e2` on `vastunord-web.vercel.app`, deployment `dpl_BdrncJFHU3Us5knRJU253G3N7hBP`. The public browser checks verified persisted theme selection, Prajñā High, local brief review and the Contact form across English mobile and Norwegian desktop. [Stage](https://github.com/vastunord/MVP1/actions/runs/46896162672) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46896420516)
+
 The homepage restores the persistent theme toggle and removes its signed-in My Studio link. Prajñā High replaces Hard. Deep olive, muted olive, sage, sand, ivory and charcoal supply the shared controls, reading surfaces and Prana identity. The existing refraction engine serves the homepage and a lighter shared ambient layer for Studio, Contact and editorial routes. Contact keeps its existing form, topic selector and locale-preserving Pricing entry. Page navigation adds a calm 340 ms arrival and respects reduced motion.
 
 Verified free entitlements share five daily attempts across guest and signed-in use of the same mailbox, measured in Oslo time. Verified visitors can see their balance and open a paid-access enquiry when exhausted. The transaction reserves the free slot alongside provider capacity. New free exports use the versioned translucent diagonal watermark and a bilingual AI notice. A separately verified paid reservation selects a clean export. The private render prefix is attached to text-bearing still requests at provider dispatch, outside the public job snapshot. Source-only enhancements use their existing image-only provider contract.
