@@ -244,7 +244,9 @@ if (process.env.VERCEL_ENV === "production") {
             (SELECT count(*)::int FROM "RenderJob" WHERE "providerJobId" IS NOT NULL) AS "recordedProviderJobs",
             (SELECT coalesce(sum("chargedUsd"*1000000),0)::bigint FROM "RenderJob") AS "recordedGrossMicrousd"`);
           console.log("VN Production read-only Studio ledger",JSON.stringify({settled,held,earlier,exposure,overrun,...counts}));
-          if (process.env.VN_STUDIO_ACTIVATION_MODE === "controlled") {
+          const controlled = process.env.VN_STUDIO_ACTIVATION_MODE === "controlled";
+          const controlledEvidence = process.env.VN_PROBE_STUDIO_CONTROLLED_ACTIVITY === "1";
+          if (controlled || controlledEvidence) {
             probeStage = "bounded controlled budget and mailbox allowance";
             const {rows:[budget]} = await db.query(`SELECT b.active AND b."startsAt" <= now() AND now() < b."endsAt" AS active,
               b."endsAt", b."maxAttempts", b."maxMicrousd", b."maxUnitMicrousd",
@@ -255,9 +257,36 @@ if (process.env.VERCEL_ENV === "production") {
               WHERE b.id=$1 GROUP BY b.id`, [process.env.MNML_NONCOMMERCIAL_BUDGET_ID]);
             const principal=guestIdentity("email",process.env.VN_STUDIO_TEST_EMAIL,process.env.BETTER_AUTH_SECRET);
             const allowance=await guestDailyAllowance(adapter, principal);
-            verified=Boolean(budget?.active && budget.maxAttempts===5 && String(budget.maxMicrousd)==="495000" &&
+            const capacitySafe=Boolean(budget?.active && budget.maxAttempts===5 && String(budget.maxMicrousd)==="495000" &&
               budget.maxUnitMicrousd===99000 && !overrun && BigInt(exposure) <= 10000000n);
-            console.log("VN Production controlled readiness",JSON.stringify({verified,budget,allowance}));
+            if (controlled) verified=capacitySafe;
+            console.log("VN Production controlled readiness",JSON.stringify({verified:capacitySafe,budget,allowance}));
+            if (controlledEvidence) {
+              const id=process.env.MNML_NONCOMMERCIAL_BUDGET_ID;
+              const {rows:[mailbox]}=await db.query(`SELECT count(*)::int AS "verifiedSessions"
+                FROM "Verification" WHERE id LIKE 'vn:studio-mail:session:%' AND value=$1 AND "expiresAt">now()`,[principal]);
+              const {rows:batches}=await db.query(`SELECT j."submissionSettings"->>'batch' AS batch,
+                count(*)::int AS outputs, count(j."providerJobId")::int AS "providerJobs",
+                count(*) FILTER(WHERE j.state='SUCCEEDED')::int AS ready,
+                count(*) FILTER(WHERE a.state IN ('RESERVED','UNCERTAIN'))::int AS open,
+                count(*) FILTER(WHERE g."deliveredAt" IS NOT NULL)::int AS "emailAccepted",
+                coalesce(sum(j."chargedUsd"*1000000),0)::bigint AS "grossMicrousd",
+                coalesce(sum(a."settledMicrousd"),0)::bigint AS "settledMicrousd",
+                coalesce(jsonb_agg(jsonb_build_object('width',asset.width,'height',asset.height,
+                  'sha256',asset.sha256,'mime',asset."mimeType")) FILTER(WHERE asset.id IS NOT NULL),'[]') AS files
+                FROM "RetailSupplierAttempt" a JOIN "RenderJob" j ON j.id=a."jobId"
+                JOIN "GuestStudioAttempt" g ON g."jobId"=j.id
+                JOIN "AuditEvent" admission ON admission."workspaceId"=j."workspaceId"
+                  AND admission.action='studio.render.batch.admitted'
+                  AND admission.metadata->>'digest'=j."submissionSettings"->>'manifestDigest'
+                  AND (admission.metadata->'children') ? j.id
+                  AND admission.metadata#>>'{manifest,supplierScope}'='mnml-api-terms-20261023-private-synthetic-evaluation'
+                LEFT JOIN "Asset" asset ON asset.id=j."outputAssetId" AND asset."workspaceId"=j."workspaceId"
+                  AND asset."projectId"=j."projectId" AND asset.state='VALIDATED'
+                WHERE a."budgetId"=$1 AND g."emailHash"=$2
+                GROUP BY j."submissionSettings"->>'batch' ORDER BY min(j."createdAt")`,[id,principal]);
+              console.log("VN Production controlled outcomes",JSON.stringify({mailbox,batches}));
+            }
           }
         }
       }

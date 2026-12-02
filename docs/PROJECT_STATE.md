@@ -1,5 +1,12 @@
 # Vastu Nord — current project handoff (living document)
 
+## 2 December 2026 · Controlled Production activation
+
+Canonical Production serves `3d06b9054a29e906fd5985f5f14397712a096d97` at deployment `dpl_6eau4SE7e9MxwwF4Ez6rWL8X7UMn`, restricted to the `contact@vastu.no` test mailbox and synthetic internal evaluation. The rollback is `dpl_FZZkLrH43qkeHLHS4uz2BYx1Ss6T`. Both protected Turnstile keys passed the readiness check. The canonical site accepted mailbox challenge initialization and loaded the real widget. The operator browser stopped before CAPTCHA redemption or sending email.
+
+The protected preflight verified MNML v4.5-fast at USD 0.099, wallet balance for at least five outputs, five available units for the mailbox and five unspent attempts under `noncommercial-vn-20261202-controlled` (USD 0.495 maximum). It reported zero outstanding holds and zero settled spend for the current Oslo day. The controlled mailbox holder has the original synthetic test image and the single-output handoff. Record actual inbox, gallery and native file evidence, then run a two-output batch only if the approved allowance permits. Public rendering remains gated. [Protected stage](https://github.com/vastunord/MVP1/actions/runs/46958094192) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46958387521) · [Release record](GO_LIVE_EXECUTION.md)
+
+
 ## 2 December 2026 · Guarded rendering activation, canonical release and remaining input
 
 Verified-email guest rendering is implemented and isolated checks passed. The application supports one room-geometry image plus up to two design references, and reserves the selected 1–5 images atomically before separate one-output MNML calls. Each result has a marked native-resolution export, a 30-day private availability window and revocable passwordless gallery access. Guest publication permission remains separately requested and withdrawable. Support can restrict a private asset through an audited case.

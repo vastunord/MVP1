@@ -1,5 +1,17 @@
 # Production release execution
 
+## 2 December 2026 · Controlled canonical rendering activation
+
+| Item | Evidence |
+|---|---|
+| Published and promoted | Started from published `0c4ae4c35a881751551323106e0a046d495dee36`. Promoted `3d06b9054a29e906fd5985f5f14397712a096d97` to canonical `dpl_6eau4SE7e9MxwwF4Ez6rWL8X7UMn`. An independent HTTPS request and the rendered HTML matched the deployment. Rollback `dpl_FZZkLrH43qkeHLHS4uz2BYx1Ss6T`. [Protected promotion](https://github.com/vastunord/MVP1/actions/runs/46958387521) |
+| Recovery and credentials | Initial stage verified that both Turnstile settings were present but incorrectly expected table-wide INSERT on GuestStudioAttempt. The fix verifies INSERT on jobId, sessionHash and ipHash, and the required UPDATE permissions. The restricted-role fixture verified that removing the ipHash grant trips the check. No schema, grants or provider credentials changed. [Initial stage](https://github.com/vastunord/MVP1/actions/runs/46957684014) · [READY candidate](https://github.com/vastunord/MVP1/actions/runs/46958094192) |
+| Protected capacity, 20:59 Oslo | MNML v4.5-fast quote USD 0.099, configured reference support and sufficient existing balance for five outputs. The controlled ledger had zero attempts, zero held or uncertain charges and all five attempts / USD 0.495 available through 2 January 2027 01:00 Oslo. Mailbox had five available outputs. Company daily exposure was USD 0 out of USD 10. Historical ledger records one prior job and USD 0.099 gross. [Protected preflight](https://github.com/vastunord/MVP1/actions/runs/46958094192) |
+| Live verification so far | Anonymous mailbox returned HTTP 200 unverified. The canonical controlled page accepted challenge initialization for the authorised mailbox and loaded the real Cloudflare client. An address outside the test scope was refused. These probes submitted zero CAPTCHA tokens, sent zero mail and started zero renders. |
+| Human handoff and follow-up | The mailbox holder has been given an original synthetic room image (1200×800 PNG, SHA-256 `39391103ceebcf6d8404fa072b83d94c7205b55d50ee29f8f9611104b138c800`) for one output, email confirmation and a fresh-browser native download. Record the actual outcomes before proceeding to two outputs. Protected `vn-production-stage-evidence-<latest-published-SHA>` provides a separate read-only ledger snapshot with submission closed and a mode that promotion refuses. |
+| Scope | Contact QR must decode to https://vastunord-web.vercel.app/en/contact. Retention remains 30 days. Public rendering still needs actual account output-rights evidence and approved processing scope. See the [activation checklist](../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACCEPTANCE.md). |
+
+
 ## 2 December 2026 · Rendering activation and canonical closed release
 
 | Item | Evidence |
