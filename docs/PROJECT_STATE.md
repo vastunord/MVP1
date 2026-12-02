@@ -1,4 +1,11 @@
 # Vastu Nord — current project handoff (living document)
+## 2 December 2026 · Navigation, compact intake and private delivery
+
+The public header has one set of primary links across marketing and Studio. Header navigation crossfades between the outgoing and incoming pages, with a reduced-motion fallback. Old Studio Overview and Settings routes return to Studio. Contact uses a compact form and the Knowledge hero follows the olive palette. Prana’s highlighted Ask action uses its logo, and Quick Tips uses sage accents. VastuNord appears as one word in public navigation and copy.
+
+The homepage keeps up to three draft images as removable thumbnails. Users can upload from the plus menu, choose Paste screenshot when supported, paste directly into the editor or drop images on the composer. Private processing permission is requested at actual render submission. The signed-in homepage can submit a single supported still per request through the configured funded account path. Confirmed jobs use the server quota and existing provider reservation and idempotency. Completed renders display a masked private collection route and a four-field delivery enquiry. Sending the link requires matching verified email. The support enquiry is separate from the private download capability. The Production support mailbox defaults to `contact@vastu.no`.
+
+The Production workflow stages with guest and member submission closed. A real provider run requires protected funded provider configuration and evidence of account pricing, data scope and live delivery readiness. Local fixtures exercise job ownership and settlement, private collection recovery and free usage without real provider requests.
 ## 2 December 2026 · Olive refinement and render entitlements
 
 Production serves `d236e6876618f3c3261e1dfebb832d58ae0c28e2` on `vastunord-web.vercel.app`, deployment `dpl_BdrncJFHU3Us5knRJU253G3N7hBP`. The public browser checks verified persisted theme selection, Prajñā High, local brief review and the Contact form across English mobile and Norwegian desktop. [Stage](https://github.com/vastunord/MVP1/actions/runs/46896162672) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46896420516)

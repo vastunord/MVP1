@@ -15,8 +15,8 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 export const metadata: Metadata = {
-  title: { default: "Vastu Nord", template: "%s · Vastu Nord" },
-  description: "Studio · Vastu Nord",
+  title: { default: "VastuNord", template: "%s · VastuNord" },
+  description: "Studio · VastuNord",
   robots: { index: false, follow: false },
 };
 export default async function RootLayout({

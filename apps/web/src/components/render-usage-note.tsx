@@ -23,7 +23,7 @@ export function RenderUsageNote({ jobId, en }: { jobId: string; en: boolean }) {
     return () => controller.abort();
   }, [jobId]);
   if (entry?.source === "NONCOMMERCIAL") {
-    return <p>{en ? "Covered by Vastu Nord · 0 personal units used" : "Dekket av Vastu Nord · 0 personlige enheter brukt"}</p>;
+    return <p>{en ? "Covered by VastuNord · 0 personal units used" : "Dekket av VastuNord · 0 personlige enheter brukt"}</p>;
   }
   if (!entry) return null;
   const outcome = usageOutcome(entry);

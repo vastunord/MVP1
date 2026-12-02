@@ -73,8 +73,8 @@ export function AssetSharingConsent({
   }
   const names = {
     GALLERY: en
-      ? "Vastu Nord public gallery"
-      : "Vastu Nords offentlige galleri",
+      ? "VastuNord public gallery"
+      : "VastuNords offentlige galleri",
     PINTEREST: "Pinterest",
     YOUTUBE: "YouTube",
   };
@@ -94,8 +94,8 @@ export function AssetSharingConsent({
         <div>
           <p>
             {en
-              ? "Choose where Vastu Nord may feature this exact version. Each choice is optional and needs editorial review before publication. You can withdraw it here."
-              : "Velg hvor Vastu Nord kan vise akkurat denne versjonen. Hvert valg er frivillig og krever redaksjonell vurdering før publisering. Du kan trekke samtykket her."}
+              ? "Choose where VastuNord may feature this exact version. Each choice is optional and needs editorial review before publication. You can withdraw it here."
+              : "Velg hvor VastuNord kan vise akkurat denne versjonen. Hvert valg er frivillig og krever redaksjonell vurdering før publisering. Du kan trekke samtykket her."}
           </p>
           {!error && (!loaded || !versions.length) && (
             <p>

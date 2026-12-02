@@ -11,7 +11,7 @@ export const faqEntries = [
     "id": "studio",
     "category": "getting-started",
     "policyPath": "/features",
-    "source": "Vastu Nord Studio",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -59,7 +59,7 @@ export const faqEntries = [
     "id": "upload",
     "category": "getting-started",
     "policyPath": "/features",
-    "source": "Vastu Nord Studio",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -75,7 +75,7 @@ export const faqEntries = [
     "id": "profiles",
     "category": "getting-started",
     "policyPath": "/features",
-    "source": "Vastu Nord Studio",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -139,7 +139,7 @@ export const faqEntries = [
     "id": "account",
     "category": "getting-started",
     "policyPath": "/login",
-    "source": "Vastu Nord Studio",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -155,7 +155,7 @@ export const faqEntries = [
     "id": "reopen",
     "category": "getting-started",
     "policyPath": "/login",
-    "source": "Vastu Nord Studio",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -171,7 +171,7 @@ export const faqEntries = [
     "id": "visibility",
     "category": "privacy",
     "policyPath": "/privacy",
-    "source": "Vastu Nord privacy notice",
+    "source": "VastuNord privacy notice",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -187,7 +187,7 @@ export const faqEntries = [
     "id": "training",
     "category": "privacy",
     "policyPath": "/privacy",
-    "source": "Vastu Nord privacy notice",
+    "source": "VastuNord privacy notice",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -203,7 +203,7 @@ export const faqEntries = [
     "id": "processing",
     "category": "privacy",
     "policyPath": "/privacy",
-    "source": "Vastu Nord privacy notice",
+    "source": "VastuNord privacy notice",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -235,7 +235,7 @@ export const faqEntries = [
     "id": "delete",
     "category": "privacy",
     "policyPath": "/privacy",
-    "source": "Vastu Nord privacy notice",
+    "source": "VastuNord privacy notice",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -251,7 +251,7 @@ export const faqEntries = [
     "id": "newsletter",
     "category": "privacy",
     "policyPath": "/privacy",
-    "source": "Vastu Nord privacy notice",
+    "source": "VastuNord privacy notice",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -267,7 +267,7 @@ export const faqEntries = [
     "id": "price",
     "category": "billing",
     "policyPath": "/contact",
-    "source": "Vastu Nord project partnership brief",
+    "source": "VastuNord project partnership brief",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -283,15 +283,15 @@ export const faqEntries = [
     "id": "recurring",
     "category": "billing",
     "policyPath": "/contact",
-    "source": "Vastu Nord project partnership brief",
+    "source": "VastuNord project partnership brief",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
-      "question": "Hvordan kan firmaet mitt samarbeide med Vastu Nord?",
+      "question": "Hvordan kan firmaet mitt samarbeide med VastuNord?",
       "answer": "Velg samarbeid i kontaktskjemaet. Fortell hvor dere arbeider, hvilken type eiendoms- eller oppussingsprosjekt dere planlegger, og hvordan dere ønsker å bruke visualiseringer."
     },
     "en": {
-      "question": "How can my company work with Vastu Nord?",
+      "question": "How can my company work with VastuNord?",
       "answer": "Choose partnerships in the contact form. Tell us where you work, what kind of development or renovation you are planning, and how you would like to use visualizations."
     }
   },
@@ -315,7 +315,7 @@ export const faqEntries = [
     "id": "refund",
     "category": "billing",
     "policyPath": "/contact",
-    "source": "Vastu Nord pricing and terms",
+    "source": "VastuNord pricing and terms",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -395,7 +395,7 @@ export const faqEntries = [
     "id": "cookies",
     "category": "privacy",
     "policyPath": "/privacy",
-    "source": "Vastu Nord privacy notice",
+    "source": "VastuNord privacy notice",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -411,16 +411,16 @@ export const faqEntries = [
     "id": "support",
     "category": "getting-started",
     "policyPath": "/contact",
-    "source": "Vastu Nord Studio",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
       "question": "Hvor får jeg hjelp med Studio?",
-      "answer": "Kontakt Vastu Nord og oppgi hvilken arbeidsflyt det gjelder. Ved feil er en kort beskrivelse og en jobbreferanse nyttig."
+      "answer": "Kontakt VastuNord og oppgi hvilken arbeidsflyt det gjelder. Ved feil er en kort beskrivelse og en jobbreferanse nyttig."
     },
     "en": {
       "question": "Where can I get help with Studio?",
-      "answer": "Contact Vastu Nord and name the workflow. For a problem with a job, include a short description and the job reference."
+      "answer": "Contact VastuNord and name the workflow. For a problem with a job, include a short description and the job reference."
     }
   }
 ] as const;

@@ -30,8 +30,8 @@ export function VisualStudy({
           <Photo name={study.image} alt={study.intro} />
           <figcaption>
             {translate(
-              "Designstudie fra Vastu Nord",
-              "Vastu Nord design study",
+              "Designstudie fra VastuNord",
+              "VastuNord design study",
             )}
           </figcaption>
         </figure>

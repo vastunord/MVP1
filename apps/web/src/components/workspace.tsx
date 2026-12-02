@@ -154,7 +154,7 @@ export function StudioShell({
             <div key={group} className="vn-nav-group">
               <h2>{group}</h2>
               {destinations
-                .filter((d) => ["/app/dashboard", "/app/settings"].includes(d.href))
+                .filter((d) => ["/app/library", "/app/projects", "/app/renders"].includes(d.href))
                 .map((d) => (
                   <Link
                     key={d.href}

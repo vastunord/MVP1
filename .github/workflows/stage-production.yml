@@ -36,6 +36,26 @@ jobs:
           echo '{"orgId":"team_XXq1MkmBmNipFuTqB7Ozv6GV","projectId":"prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0"}' > "$RUNNER_TEMP/vn-release/.vercel/project.json"
       - name: Install the project's pinned Vercel CLI
         run: npm install --prefix "$RUNNER_TEMP/vn-cli" --no-audit --no-fund vercel@66.5.0
+      - name: Check Production rendering configuration names
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        shell: python
+        run: |
+          import json, os, urllib.request
+          from urllib.error import HTTPError
+          url = "https://api.vercel.com/v10/projects/prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0/env?teamId=team_XXq1MkmBmNipFuTqB7Ozv6GV&decrypt=false"
+          request = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["VERCEL_TOKEN"]})
+          try:
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  names = {item["key"] for item in json.load(response)["envs"] if "production" in item.get("target", [])}
+          except (HTTPError, OSError, ValueError, KeyError):
+              print("Production environment metadata unavailable")
+          else:
+              for required in ("STUDIO_TURNSTILE_SITE_KEY", "STUDIO_TURNSTILE_SECRET_KEY",
+                               "VN_STUDIO_EMAIL_ENABLED", "MNML_NONCOMMERCIAL_BUDGET_ID",
+                               "MNML_SUBMISSION_ENABLED", "MNML_GUEST_SUBMISSION_ENABLED",
+                               "RESEND_API_KEY", "AUTH_EMAIL_FROM"):
+                  print(required, "set" if required in names else "missing")
       - name: Stage without assigning the public alias
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

@@ -9,7 +9,7 @@ export default function NotFound() {
         This page does not exist.
       </h1>
       <Link className="button" href="/">
-        Vastu Nord →
+        VastuNord →
       </Link>
     </main>
   );

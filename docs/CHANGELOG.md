@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-02: Unified public navigation and route transitions, compacted Contact, corrected Knowledge and Prana accents, and added three-image drafts and a private render collection enquiry.
 - 2026-12-02: Applied the olive design system across public and Studio surfaces, restored the homepage theme control, added shared ambient lighting and transitions, and implemented verified daily free-render accounting, tier-specific exports and a private provider prompt prefix.
 - 2026-12-02: Rebuilt both homepages around a full-screen photograph and compact creation bar. Removed the homepage marketing sections and motion controls. Added custom Prajñā mode icons and stronger pointer-driven dither and refraction.
 - 2026-12-02: Redesigned the bilingual homepage with a responsive Astra composer, editable image preferences, inline Prana improvement and downloadable local design briefs.

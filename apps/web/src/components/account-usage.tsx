@@ -140,7 +140,7 @@ export function AccountUsage({ locale,revision }: { locale: Locale;revision:numb
                   <div>
                     <strong>{t("Bildejobb", "Render")}</strong>
                     <small>
-                      {sponsored ? t("Dekket av Vastu Nord", "Covered by Vastu Nord") : test
+                      {sponsored ? t("Dekket av VastuNord", "Covered by VastuNord") : test
                         ? t("Godkjent testkvote", "Authorized test allowance")
                         : t("Kjøpt kvote", "Purchased allowance")}
                     </small>

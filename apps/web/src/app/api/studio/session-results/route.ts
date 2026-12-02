@@ -13,6 +13,8 @@ import {
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
 import { notificationInbox } from "@/server/mail-identity";
+import { contactPolicy, parseSupport } from "@/lib/support";
+import { saveEnquiry } from "@/server/support-store";
 import { RenderError } from "@/server/mnml";
 import {
   isProductionDatabase,
@@ -148,13 +150,23 @@ export async function POST(request: NextRequest) {
       await db.$transaction(tx=>rotateCollection(tx,scope,jobId,emailHash));
       return reply({revoked:true});
     }
+    const details = input.enquiry;
+    const enquiry = details && typeof details === "object" && !Array.isArray(details)
+      ? parseSupport({
+          ...details, email, permission: input.consent, policy: contactPolicy,
+          locale: input.language === "en" ? "en" : "nb-NO", topic: "sales",
+        })
+      : null;
+    if (details !== undefined && (!enquiry || !enquiry.phone ||
+        typeof input.email !== "string" || input.email.trim().toLowerCase() !== email.toLowerCase()))
+      return reply({ error: "Use the verified email address and complete the contact details" }, 400);
     const copy = input.supportCopy === true,
       cc = copy ? notificationInbox(process.env) : null;
     if (copy && !cc) return reply({ error: "Support copy unavailable" }, 503);
     const id = input.id;
     const reservation = await db.$transaction(async (tx) => {
       await intakeQuota(tx, request, "guest-delivery");
-      return reserveSessionResults(
+      const result = await reserveSessionResults(
         tx,
         scope,
         id,
@@ -163,7 +175,22 @@ export async function POST(request: NextRequest) {
         secret,
         input.language === "en" ? "en" : "nb",
       );
+      if (enquiry && await saveEnquiry(tx, {...enquiry, message: enquiry.message + "\n\nStudio collection reference: " + id}) === "conflict")
+        throw new RenderError(409, "The enquiry changed. Submit it again.");
+      return result;
     });
+    if (enquiry) {
+      const support = notificationInbox(process.env);
+      const pending = support && await db.supportRequest.count({where:{id:enquiry.id,notifiedAt:null}});
+      if (support && pending) {
+        try {
+          await sendTransactionalEmail(support, "VastuNord · Studio enquiry",
+            [enquiry.name, enquiry.email, enquiry.phone, enquiry.message, "Studio reference: " + id].join("\n\n"),
+            "support-" + enquiry.id);
+          await db.supportRequest.update({where:{id:enquiry.id},data:{notifiedAt:new Date()}});
+        } catch { /* The enquiry already exists in the protected support inbox. */ }
+      }
+    }
     if (!reservation.sent) {
       const en = reservation.language === "en";
       const link = origin + "/guest-result#" + reservation.token;
@@ -171,8 +198,8 @@ export async function POST(request: NextRequest) {
         email,
         en ? "Your Studio session images" : "Bildene fra Studio-økten din",
         (en
-          ? "Download the watermarked images selected from your Studio session. Anyone with the link can download them for 24 hours."
-          : "Last ned de vannmerkede bildene fra Studio-økten din. Alle med lenken kan laste ned bildene i 24 timer.") +
+          ? "Download the images selected from your Studio session. Anyone with the link can download them for 24 hours."
+          : "Last ned bildene fra Studio-økten din. Alle med lenken kan laste ned bildene i 24 timer.") +
           "\n\n" +
           link,
         reservation.key,

@@ -83,11 +83,10 @@ export default async function Page({
 }) {
   const path = (await params).path ?? [];
   // Old customer bookmarks lead back to Studio without loading personal or billing records.
-  if (["profile", "credits", "wallet", "billing", "updates"].includes(path[0]) ||
-      (path[0] === "settings" && ["billing", "profile", "notifications"].includes(path[1]))) {
+  if (["profile", "credits", "wallet", "billing", "updates", "settings", "dashboard"].includes(path[0])) {
     redirect("/app");
   }
-  if (path.length === 2 && ["tools", "editor"].includes(path[0]) && findTool(path[1])) redirect("/app");
+  if (path.length === 2 && ["tools", "editor"].includes(path[0]) && findTool(path[1]) && process.env.MNML_SUBMISSION_ENABLED !== "true") redirect("/app");
   let locale = await savedLocale();
   const pref = (await cookies()).get("vn-theme")?.value;
   let theme: "light" | "dark" | "system" =
@@ -398,7 +397,6 @@ export default async function Page({
         locale={locale}
         theme={theme}
         workspace
-        composer={isLibrary}
         authReady={authEnabled}
         signedIn={signedIn}
       />

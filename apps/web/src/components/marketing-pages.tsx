@@ -313,11 +313,6 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
             <SupportForm locale={locale} topic={supportTopics[subject]} newsletter={newsletter}/>
           </div>
           <aside className="contact-desk" aria-labelledby="contact-topic-title">
-            <div className="contact-post" aria-hidden="true">
-              <span className="post-circle"/><span className="post-pencil"/><span className="post-card"><i/><i/><i/></span>
-              <span className="post-back"/><span className="post-note"><i/><i/><i/></span><span className="post-front"/>
-              <span className="post-seal"/><span className="post-fold"/>
-            </div>
             <div id="contact-paths">
               <h2 id="contact-topic-title">{t("Hva gjelder det?", "How can we help?")}</h2>
               <nav className="mp-contact-paths contact-topic-list" aria-labelledby="contact-topic-title">
@@ -329,7 +324,7 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
                 ))}
               </nav>
             </div>
-            <p className="contact-location">{t("Vastu Nord · Asker, Norge", "Vastu Nord · Asker, Norway")}</p>
+            <p className="contact-location">{t("VastuNord · Asker, Norge", "VastuNord · Asker, Norway")}</p>
           </aside>
         </div>
       </section>

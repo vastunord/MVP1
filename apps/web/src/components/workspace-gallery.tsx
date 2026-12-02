@@ -186,8 +186,8 @@ export function Gallery({
         <p>
           {publicCollection
             ? en
-              ? "Explore Vastu Nord’s architectural studies by subject. Open a photo to see its details or use it in Studio."
-              : "Utforsk Vastu Nords arkitekturstudier etter tema. Åpne et bilde for å se detaljene eller bruke det i Studio."
+              ? "Explore VastuNord’s architectural studies by subject. Open a photo to see its details or use it in Studio."
+              : "Utforsk VastuNords arkitekturstudier etter tema. Åpne et bilde for å se detaljene eller bruke det i Studio."
             : assets
               ? en
                 ? "Browse reference files for your Studio studies."

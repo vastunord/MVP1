@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
+import { HomeRender } from "./home-render";
 import { usePromptImprovement } from "./use-prompt-improvement";
 
 const examples = {
@@ -80,9 +81,9 @@ function Choices({ label, options, value, change, ratios = false }: {
   </fieldset>;
 }
 
-export function HomeComposer({ locale, value, change, chooseImages, images, reading, improveEnabled }: {
+export function HomeComposer({ locale, value, change, chooseImages, pasteImages, limit, thumbnails, renderFiles, images, reading, improveEnabled }: {
   locale: Locale; value: string; change: (v: string) => void; chooseImages: () => void;
-  images: string[]; reading: boolean; improveEnabled: boolean;
+  images: string[]; reading: boolean; improveEnabled: boolean; pasteImages?: () => void; limit: number; thumbnails: ReactNode; renderFiles?: File[];
 }) {
   const en = locale === "en";
   const [model, setModel] = useState<(typeof models)[number]>(models[0]);
@@ -133,16 +134,22 @@ export function HomeComposer({ locale, value, change, chooseImages, images, read
   }
   return <>
     <div className="home-brief-tools">
-      <button className="composer-pill composer-upload" type="button" disabled={reading || images.length === 5} onClick={chooseImages} aria-label={uploadLabel} title={uploadLabel}>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        {images.length > 0 && <span aria-hidden="true">{images.length}</span>}
-      </button>
+      {thumbnails}
       <div className="composer-field">
         <textarea id="home-brief" ref={editor} aria-label={prompts[0]} placeholder={prompts[0]} rows={1}
           maxLength={4000} value={value} onChange={e => edit(e.target.value)}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}/>
         {!focus && !value && <span key={hint} className="composer-hint" aria-hidden="true">{prompts[hint]}</span>}
       </div>
+      <ComposerDialog id="composer-upload" title={uploadLabel} closeLabel={closeLabel} triggerClass="composer-upload"
+        triggerLabel={uploadLabel} disabled={reading || images.length >= limit}
+        triggerContent={<span aria-hidden="true">+</span>}>
+        <form method="dialog" className="composer-upload-options">
+          <button onClick={chooseImages}>{en ? "Upload images" : "Last opp bilder"}</button>
+          {pasteImages && <button onClick={pasteImages}>{en ? "Paste screenshot" : "Lim inn skjermbilde"}</button>}
+        </form>
+        <small>{en ? "You can also paste directly into the prompt." : "Du kan også lime inn direkte i tekstfeltet."}</small>
+      </ComposerDialog>
       <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
         triggerLabel={(en ? "Model" : "Modell") + " · Prajñā " + model.tier} closeLabel={closeLabel}
         triggerContent={<><ModelIcon path={model.icon}/><span>Prajñā <span className="composer-tier">{model.tier}</span></span><i className="composer-chevron"/></>}>
@@ -187,7 +194,7 @@ export function HomeComposer({ locale, value, change, chooseImages, images, read
         {value.trim() && <p className="review-prompt">{value.trim()}</p>}
         <p>{selected}</p>
         {images.length > 0 && <ul>{images.map((name, i) => <li key={i}>{name}</li>)}</ul>}
-        <p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button>
+        {renderFiles ? <HomeRender key={JSON.stringify([value,ratio,images])} en={en} files={renderFiles} text={value} ratio={ratio}/> : <p>{status}</p>}<button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button>
       </ComposerDialog>
     </div>
     {canUndo && <div className="composer-feedback" role="status">{en ? "Prana refined your prompt." : "Prana har forbedret teksten."} <button type="button" onClick={undo}>{en ? "Undo" : "Angre"}</button></div>}

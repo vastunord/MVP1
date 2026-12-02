@@ -60,7 +60,7 @@ export function NewsletterInvitation({
         <Image
           className="vn-ticket-wordmark"
           src="/brand/vastunord-primary-ivory.svg"
-          alt="Vastu Nord"
+          alt="VastuNord"
           width={146}
           height={14}
         />
@@ -84,8 +84,8 @@ export function NewsletterInvitation({
           <form className="vn-newsletter-form" onSubmit={submit}>
             <p className="vn-ticket-intro">
               {en
-                ? "Get room ideas, renovation advice and selected design studies from Vastu Nord in your inbox."
-                : "Få romidéer, oppussingsråd og utvalgte designstudier fra Vastu Nord på e-post."}
+                ? "Get room ideas, renovation advice and selected design studies from VastuNord in your inbox."
+                : "Få romidéer, oppussingsråd og utvalgte designstudier fra VastuNord på e-post."}
             </p>
             <div className="vn-ticket-email-row">
               <label className="vn-visually-hidden" htmlFor="vn-news-email">
@@ -138,8 +138,8 @@ export function NewsletterInvitation({
               />
               <span>
                 {en
-                  ? "I agree to receive Vastu Nord’s newsletter by email. I can unsubscribe at any time."
-                  : "Jeg samtykker til å motta nyhetsbrev fra Vastu Nord på e-post. Jeg kan melde meg av når som helst."}
+                  ? "I agree to receive VastuNord’s newsletter by email. I can unsubscribe at any time."
+                  : "Jeg samtykker til å motta nyhetsbrev fra VastuNord på e-post. Jeg kan melde meg av når som helst."}
               </span>
             </label>
             <div className="vn-ticket-links">

@@ -97,8 +97,8 @@ export function PranaConsultation({
       if (response.status === 401 || response.status === 403)
         throw new ConsultationFailure(
           en
-            ? "Open Prana on the Vastu Nord website and try again."
-            : "Åpne Prana på nettstedet til Vastu Nord og prøv igjen.",
+            ? "Open Prana on the VastuNord website and try again."
+            : "Åpne Prana på nettstedet til VastuNord og prøv igjen.",
         );
       if (response.status === 429) {
         const limit = await response.json().catch(() => null);

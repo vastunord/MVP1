@@ -472,7 +472,9 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
     requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined,
     Boolean(row.submissionSettings && typeof row.submissionSettings === "object" && "outputPolicy" in row.submissionSettings
       && row.submissionSettings.outputPolicy === renderWatermarkPolicy)) : master;
-  const markedHash = branded ? createHash("sha256").update(data).digest("hex") : null;
+  const paidExport = Boolean(!video && row.submissionSettings && typeof row.submissionSettings === "object" &&
+    "outputPolicy" in row.submissionSettings && row.submissionSettings.outputPolicy === paidRenderPolicy);
+  const markedHash = branded || paidExport ? createHash("sha256").update(data).digest("hex") : null;
   const masterKey = renderMasterKey(actor.workspaceId, assetId);
   const mime = video ? "video/mp4" : "image/webp";
   const objectKey =
@@ -515,9 +517,7 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
           ] } } : {}),
         },
       });
-      const usePrivateRetention = !video && (requiresRenderDisclosure(row.submissionSettings) ||
-        (row.submissionSettings && typeof row.submissionSettings === "object" &&
-          "outputPolicy" in row.submissionSettings && row.submissionSettings.outputPolicy === paidRenderPolicy));
+      const usePrivateRetention = !video && (requiresRenderDisclosure(row.submissionSettings) || paidExport);
       if (usePrivateRetention) {
         await tx.auditEvent.create({data:{id:privateReadyId(assetId),workspaceId:actor.workspaceId,
           action:"studio.result.private-ready",targetType:"asset",targetId:assetId,metadata:{policy:"30-days-v1"}}});

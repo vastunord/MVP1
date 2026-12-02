@@ -12,8 +12,8 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       <h1>{privacyTitle(locale)}</h1>
       <p>
         {t(
-          "Slik behandler Vastu Nord opplysninger når du bruker nettstedet.",
-          "Here is how Vastu Nord handles information when you use this website.",
+          "Slik behandler VastuNord opplysninger når du bruker nettstedet.",
+          "Here is how VastuNord handles information when you use this website.",
         )}
       </p>
       <section className="privacy-summary">
@@ -22,7 +22,7 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
           <li>{t("Bildene dine er private i Studio. Som gjest får du et eget arbeidsområde i nettleserøkten.", "Your Studio photos are private. As a guest, you have a workspace specific to your browser session.")}</li>
           <li>{t("Når du godkjenner behandling og starter en generering, sendes det valgte bildet, referansene og beskrivelsen til MNML.", "When you consent and start a render, MNML receives the selected photo, references and brief.")}</li>
           <li>{t("Det lagrede resultatet er privat. Publisering krever et eget valg fra deg.", "Your saved result is private. Publication requires a separate choice from you.")}</li>
-          <li>{t("Når du ber om bilder på e-post, får du en tidsbegrenset lenke til resultater fra økten med Vastu Nords vannmerke. Alle som har lenken, kan åpne disse bildene.", "If you request your images by email, you receive an expiring link to watermarked results from your session. Anyone who has the link can open those images.")}</li>
+          <li>{t("Når du ber om bilder på e-post, får du en tidsbegrenset lenke til resultater fra økten med VastuNords vannmerke. Alle som har lenken, kan åpne disse bildene.", "If you request your images by email, you receive an expiring link to watermarked results from your session. Anyone who has the link can open those images.")}</li>
           <li>{t("For nye visualiseringer lagrer vi også en privat kopi uten vannmerke til bruk ved eventuell prosjektoppfølging. Den følger ikke med i e-postlenken.", "For new renders, we also retain a private unwatermarked copy for construction project follow-up. The email link gives access only to the watermarked version.")}</li>
         </ul>
         <a href={publicHref("/contact", locale) + "#contact-form"}>{t("Still et personvernspørsmål", "Ask a privacy question")}</a>
@@ -64,7 +64,7 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       <section>
         <h2>Prana</h2>
         <p>{t("Prana og forbedring av tekst deler time- og døgnkvoter. Vi bruker kortvarige, nøkkelbaserte koder for nettverksadresse og innlogget konto i et privat lager. Kvoteposten inneholder verken rå adresser eller samtaletekst, og neste aktive UTC-døgn erstatter det forrige.", "Prana and brief improvement share hourly and daily limits. We use short-lived keyed codes for the network address and signed-in account in private storage. The quota record contains neither raw addresses nor conversation text. The next active UTC day replaces the previous one.")}</p>
-        <p>{t("Når du ber Prana om hjelp, sendes teksten og relevante meldinger fra samtalen til Azure OpenAI. Unngå adresser og andre personopplysninger. Utvekslingen vises midlertidig i appen. Vastu Nord lagrer ingen samtalehistorikk i appdatabasen.", "When you ask Prana for help, your text and relevant conversation turns go to Azure OpenAI. Leave out addresses and other personal details. The exchange is displayed temporarily. Vastu Nord does not save a conversation history in its database.")}</p>
+        <p>{t("Når du ber Prana om hjelp, sendes teksten og relevante meldinger fra samtalen til Azure OpenAI. Unngå adresser og andre personopplysninger. Utvekslingen vises midlertidig i appen. VastuNord lagrer ingen samtalehistorikk i appdatabasen.", "When you ask Prana for help, your text and relevant conversation turns go to Azure OpenAI. Leave out addresses and other personal details. The exchange is displayed temporarily. VastuNord does not save a conversation history in its database.")}</p>
       </section>
       <section>
         <h2>{t("Bilder, film og favoritter", "Images, films and favourites")}</h2>
@@ -93,11 +93,11 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       <section>
         <h2>{t("Kontakt om personvern", "Privacy enquiries")}</h2>
         <p>{t("Kontaktskjemaet lagrer navnet, e-postadressen, eventuelt telefonnummer og meldingen i vår private supportinnboks. Resend varsler supportteamet. Påmelding til nyhetsbrevet er et eget valg.", "The contact form saves your name, email, optional phone number and message in our private support inbox. Resend notifies our support team. Newsletter signup is a separate choice.")}</p>
-        <p>{t("Vastu Nord drives av", "Vastu Nord is operated by")} {billingMerchant.legalName} ({t("org.nr.", "organisation number")} {billingMerchant.registrationNumber}).</p>
+        <p>{t("VastuNord drives av", "VastuNord is operated by")} {billingMerchant.legalName} ({t("org.nr.", "organisation number")} {billingMerchant.registrationNumber}).</p>
         <p>
           {t(
-            "Du kan kontakte Vastu Nord om lagrede opplysninger eller be om innsyn, retting eller sletting.",
-            "Contact Vastu Nord about information held about you or to request access, correction or deletion.",
+            "Du kan kontakte VastuNord om lagrede opplysninger eller be om innsyn, retting eller sletting.",
+            "Contact VastuNord about information held about you or to request access, correction or deletion.",
           )}{" "}
           <a href={publicHref("/contact", locale) + "#contact-form"}>{t("Åpne kontaktskjemaet", "Open the contact form")}</a>
         </p>

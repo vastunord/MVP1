@@ -29,6 +29,7 @@ for (const [width, en] of [[390,false],[768,true],[1440,true]] as const) {
     await expect(form.locator("textarea")).toHaveValue(en?"I would like to partner on ":"Jeg ønsker å samarbeide om ");
     const paths = page.locator("#contact-paths");
     await expect(paths.getByRole("link")).toHaveCount(5);
+    await expect(page.locator("#contact-form button[type=submit]")).toBeInViewport({ratio:1});
     const writing = (await page.locator(".contact-writing").boundingBox())!;
     const desk = (await page.locator(".contact-desk").boundingBox())!;
     if (width > 760) expect(writing.x+writing.width).toBeLessThan(desk.x);

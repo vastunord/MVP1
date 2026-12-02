@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { guestIdentity, reserveDelivery, tokenHash } from "./guest-studio.ts";
 import { RenderError } from "./mnml.ts";
+import { paidRenderPolicy } from "../lib/render-output-policy.ts";
 
 type Reader = Pick<PrismaClient, "$queryRaw">;
 type Scope = {
@@ -20,6 +21,7 @@ async function watermarkedResults(
   db: Reader,
   scope: Pick<Scope, "workspaceId" | "userId">,
   ids: string[],
+  includePaid = false,
 ) {
   return db.$queryRaw<
     { jobId: string; tool: string; key: string; sha256: string | null; byteSize: bigint; width:number|null; height:number|null; createdAt:Date; expiresAt:Date|null; index: number }[]
@@ -30,7 +32,7 @@ async function watermarkedResults(
     JOIN "RenderJob" j ON j.id=requested.id
     JOIN "Asset" a ON a.id=j."outputAssetId" AND a."workspaceId"=j."workspaceId" AND a."projectId"=j."projectId"
     LEFT JOIN "AuditEvent" ready ON ready.id='studio-private-ready:'||a.id
-    JOIN "AssetVersion" v ON v."workspaceId"=a."workspaceId" AND v."assetId"=a.id AND v.version=2
+    LEFT JOIN "AssetVersion" v ON v."workspaceId"=a."workspaceId" AND v."assetId"=a.id AND v.version=2
       AND v."privateObjectKey"=a."privateObjectKey" AND v."byteSize"=a."byteSize"
     JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."archivedAt" IS NULL AND p."deletedAt" IS NULL
     JOIN "Workspace" w ON w.id=p."workspaceId" AND w."personalOwnerId" IS NOT DISTINCT FROM a."ownerId"
@@ -38,6 +40,9 @@ async function watermarkedResults(
         ready."occurredAt" > (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days')
       AND a."ownerId" IS NOT DISTINCT FROM ${scope.userId}::text AND a.state='VALIDATED' AND a."mimeType"='image/webp'
       AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
+      AND (v.id IS NOT NULL OR (${includePaid} AND a."ownerId" IS NOT NULL AND a.sha256 IS NOT NULL
+        AND j."submissionSettings"->>'outputPolicy'=${paidRenderPolicy}
+        AND EXISTS (SELECT FROM "PaidRenderReservation" paid WHERE paid."jobId"=j.id)))
       AND (a."ownerId" IS NULL OR EXISTS(SELECT FROM "User" u WHERE u.id=a."ownerId" AND u."deletionRequestedAt" IS NULL))
     ORDER BY requested.ordinal`;
 }
@@ -56,7 +61,7 @@ async function collectionVersion(db: Pick<PrismaClient,"auditEvent">, workspaceI
 
 export async function rotateCollection(tx: Prisma.TransactionClient,scope:Scope,jobId:string,verifiedEmailHash:string) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-links:"+jobId},0))`;
-  if (!(await watermarkedResult(tx,scope,jobId))) throw missing();
+  if (!(await watermarkedResults(tx,scope,[jobId],true)).length) throw missing();
   if (!scope.userId && !await tx.guestStudioAttempt.count({where:{jobId,sessionHash:scope.sessionHash,emailHash:verifiedEmailHash}})) throw missing();
   await tx.auditEvent.create({data:{workspaceId:scope.workspaceId,actorId:scope.userId,action:rotationAction,
     targetType:"renderJob",targetId:jobId}});
@@ -90,7 +95,7 @@ export async function reserveSessionResults(
   language: string,
 ) {
   const emailHash = guestIdentity("email", email, secret);
-  if (!(await watermarkedResult(tx, scope, jobId))) throw missing();
+  if (!(await watermarkedResults(tx, scope, [jobId], true)).length) throw missing();
   if (!scope.userId)
     await reserveDelivery(
       tx,
@@ -141,7 +146,7 @@ export async function reserveSessionResults(
   const chosen = candidates.some((row) => row.id === jobId)
     ? candidates.map((row) => row.id)
     : [jobId];
-  const ids = (await watermarkedResults(tx, scope, chosen)).map(
+  const ids = (await watermarkedResults(tx, scope, chosen, true)).map(
     (row) => row.jobId,
   );
   if (!ids.includes(jobId)) throw missing();
@@ -188,11 +193,11 @@ export async function readCollectionGrant(db:Pick<PrismaClient,"auditEvent"|"$qu
       index >= ids.length
     )
       throw missing();
-    const item = await watermarkedResult(db, scope, ids[index]);
+    const [item] = await watermarkedResults(db, scope, [ids[index]], true);
     if (!item) throw missing();
     return { key: item.key, sha256:item.sha256, byteSize:Number(item.byteSize) };
   }
-  const items = (await watermarkedResults(db, scope, ids)).map(
+  const items = (await watermarkedResults(db, scope, ids, true)).map(
     ({index,tool,width,height,createdAt,expiresAt}) => ({index,tool,width,height,createdAt,expiresAt}),
   );
   return { items, collection: grantId };

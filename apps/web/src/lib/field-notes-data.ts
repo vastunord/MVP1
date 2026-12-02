@@ -1,4 +1,4 @@
-// Editorial photography and observations from the Vastu Nord visual-study collection.
+// Editorial photography and observations from the VastuNord visual-study collection.
 export const fieldNotes = [
  {
   "id": "renovation-follow-dusk-across-an-upper-floor-of-timber",

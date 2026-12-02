@@ -331,10 +331,10 @@ export function StudioRenderAction({
   return (
     <div className="primary-action" id="review-render">
       <h2>{en ? "Review and render" : "Se over og generer"}</h2>
-      {canSubmit && fundingSource === "noncommercial" && <p>{en ? "Vastu Nord covers this image. It is free to you." : "Vastu Nord dekker denne visualiseringen. Den er gratis for deg."}</p>}
+      {canSubmit && fundingSource === "noncommercial" && <p>{en ? "VastuNord covers this image. It is free to you." : "VastuNord dekker denne visualiseringen. Den er gratis for deg."}</p>}
       {canSubmit && fundingSource === "acceptance" && <p>{en ? "This submission uses one authorized test attempt." : "Denne innsendingen bruker ett godkjent testforsøk."}</p>}
       {canSubmit && fundingSource === "retail" && <p>{en ? "This image reserves one purchased image unit." : "Dette bildet reserverer én kjøpt bildeenhet."}</p>}
-      {canSubmit && <p>{en ? "New results carry a Vastu Nord watermark." : "Nye resultater får Vastu Nords vannmerke."}{" "}
+      {canSubmit && <p>{en ? "New results carry a VastuNord watermark." : "Nye resultater får VastuNords vannmerke."}{" "}
         <Link href={(en ? "/en" : "") + "/contact?topic=watermark#contact-form"}>
           {en ? "Request an unmarked copy" : "Be om en kopi uten vannmerke"}
         </Link></p>}
@@ -424,10 +424,10 @@ export function StudioRenderAction({
                       : ""}
       </p>
       {job && <p role="status">{statuses[job.state]}</p>}
-      {job?.state==="SUCCEEDED" && job.media==="image" && hasRenderWatermark(job.submissionSettings) &&
+      {job?.state==="SUCCEEDED" && job.media==="image" &&
         <><SessionDelivery key={job.id} id={job.id} en={en} guest={Boolean(guest)}/>
-          <Link href={(en?"/en":"")+"/contact?topic=watermark&render="+encodeURIComponent(job.id)+"#contact-form"}>
-            {en?"Request construction review of this image":"Be om byggefaglig gjennomgang av bildet"}</Link></>}
+          {hasRenderWatermark(job.submissionSettings) && <Link href={(en?"/en":"")+"/contact?topic=watermark&render="+encodeURIComponent(job.id)+"#contact-form"}>
+            {en?"Request construction review of this image":"Be om byggefaglig gjennomgang av bildet"}</Link>}</>}
       {!guest && job && ["SUCCEEDED", "FAILED", "CANCELLED"].includes(job.state) && <RenderUsageNote key={job.id} jobId={job.id} en={en}/>}
       {job?.state === "SUCCEEDED" && <button type="button" onClick={() => {
         setJob(null);

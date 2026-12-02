@@ -45,7 +45,7 @@ test("global controls preserve the current route, query, language and theme", as
     header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),
   ).toBeFocused();
   await expect(header.getByRole("link",{name:"Open Studio"})).toHaveCount(0);
-  await header.getByRole("link",{name:"Vastu Nord home"}).click();
+  await header.getByRole("link",{name:"VastuNord home"}).click();
   await expect(page.locator("#home-brief")).toBeVisible();
 
 });
@@ -67,7 +67,7 @@ for (const width of [390, 768, 1280, 1440]) {
         ).toBeInViewport();
       }
       await expect(
-        header.getByRole("link", { name: "Vastu Nord hjem" }),
+        header.getByRole("link", { name: "VastuNord hjem" }),
       ).toBeInViewport();
       await expect(
         header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),

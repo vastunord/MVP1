@@ -31,7 +31,7 @@ body:has(.ambient-background) :is(.mk-site,.vn-workspace) {
 .ambient-background .hero-light canvas {
   opacity: 0;
   filter: saturate(.6) contrast(.64);
-  mix-blend-mode: soft-light;
+  mix-blend-mode: normal;
 }
 .ambient-background .hero-light::before {
   opacity: .24;
@@ -72,10 +72,10 @@ html[data-theme-changing] :is(main, .vg-header, .vn-visitor-dialog, .contact-she
 
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {navigation:auto;}
-  ::view-transition-old(root) {animation: vn-crossfade-out 280ms cubic-bezier(.23,1,.32,1) both;}
-  ::view-transition-new(root) {animation: vn-crossfade-in 360ms cubic-bezier(.23,1,.32,1) both;}
+  ::view-transition-old(root) {animation: vn-crossfade-out 400ms cubic-bezier(.23,1,.32,1) both;}
+  ::view-transition-new(root) {animation: vn-crossfade-in 400ms cubic-bezier(.23,1,.32,1) both;}
   @keyframes vn-crossfade-out {to {opacity:0;filter:blur(2px);}}
-  @keyframes vn-crossfade-in {from {opacity:0;filter:blur(3px);transform:scale(.995);}}
+  @keyframes vn-crossfade-in {from {opacity:0;filter:blur(3px);transform:scale(.998);}}
 }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .ambient-background .hero-light::before {animation:none;}
@@ -148,4 +148,25 @@ html[data-theme-changing] :is(main, .vg-header, .vn-visitor-dialog, .contact-she
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   html body .home-brief-tools {background:var(--olive-deep);}
+}
+.masked-folder {color:var(--muted);font-size:.8em;margin-inline-start:.5rem;overflow-wrap:anywhere;}
+.result-delivery summary {cursor:pointer;}
+.result-delivery .guest-delivery fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:.7rem;border:1px solid var(--glass-edge);border-radius:.8rem;}
+.result-delivery .guest-delivery :is(label,textarea) {display:grid;min-width:0;width:100%;}
+.result-delivery .guest-delivery :is(small,button[type="submit"],label:has(textarea)) {grid-column:1/-1;}
+@media (max-width:380px) {
+  html body .vg-header .vg-bar {
+    display:flex;
+    gap:.12rem;
+    padding-inline:.5rem;
+    min-height:3.25rem;
+  }
+  html body .vg-header .vg-brand img {width:clamp(5rem,26vw,6.15rem);}
+  .vg-header .vg-brand {margin-inline-end:auto;}
+  .vg-header .vg-prana span {display:none;}
+  .vg-header .vg-prana {padding:.12rem .2rem;}
+  .vg-header .vg-prana img {width:26px;height:26px;}
+  .vg-header .vg-segment button {min-width:1.65rem;padding-inline:.12rem;font-size:.72rem;}
+  .vg-header .vg-bar .vg-menu-toggle {min-width:30px;}
+  .vg-header .vg-account {font-size:.74rem;}
 }

@@ -308,7 +308,7 @@ export function MyStudio({
           {en ? "My projects" : "Mine prosjekter"}{" "}
           <span aria-hidden="true">↗</span>
         </Link>
-        <Link href="/app/dashboard#current-renders">
+        <Link href="/app/renders">
           {en ? "Recent activity" : "Nylig aktivitet"}{" "}
           <span aria-hidden="true">↗</span>
         </Link>

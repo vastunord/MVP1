@@ -69,7 +69,6 @@ export const translated = (pair: readonly [string, string], locale: Locale) =>
   pair[locale === "en" ? 1 : 0];
 
 export const destinations = [
-  { group: 0, href: "/app/dashboard", description: ["Gjenåpne arbeid og studier.", "Return to recent work and studies."], title: ["Oversikt", "Overview"], icon: "grid" },
   { group: 0, href: "/app/my-studio", description: ["Dine private bilder og lagrede resultater.", "Your private images and saved results."], title: ["Mitt Studio", "My Studio"], icon: "image" },
   {
     group: 0,
@@ -121,10 +120,4 @@ export const destinations = [
     icon: "users",
   },
   { group: 2, href: "/app/team", description: ["Se hvem som kan samarbeide.", "Review collaboration access."], title: ["Team", "Team"], icon: "users" },
-  {
-    group: 2,
-    href: "/app/settings", description: ["Administrer språk og kontovalg.", "Manage account preferences."],
-    title: ["Innstillinger", "Settings"],
-    icon: "tools",
-  },
 ] as const;

@@ -25,8 +25,9 @@ function Preview({ file }: { file: File }) {
   return <img ref={image} alt="" />;
 }
 
-export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; home?: boolean }) {
+export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, renderEnabled = false, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; renderEnabled?: boolean; home?: boolean }) {
   const en = locale === "en";
+  const limit = home ? 3 : 5;
   const [files, setFiles] = useState<Attachment[]>([]);
   const canPaste = useSyncExternalStore(subscribeClipboard,clipboardAvailable,() => false);
   const [text, setText] = useState("");
@@ -41,8 +42,8 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
   const picker = useRef<HTMLInputElement>(null);
   async function add(input: File[], replaceId: string | null = null) {
     if (!input.length || busy.current) return;
-    if ((replaceId && input.length !== 1) || files.length + input.length - (replaceId ? 1 : 0) > 5) {
-      setNotice(en ? "Choose up to five images in total." : "Velg inntil fem bilder totalt.");
+    if ((replaceId && input.length !== 1) || files.length + input.length - (replaceId ? 1 : 0) > limit) {
+      setNotice(en ? `Choose up to ${limit} images.` : `Velg inntil ${limit} bilder.`);
       return;
     }
     busy.current = true;
@@ -143,9 +144,16 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
       </div>
       </>}
       {home && <HomeComposer locale={locale} value={text} change={setText} chooseImages={chooseImages}
-        images={files.map(item => item.file.name)} reading={reading} improveEnabled={improveEnabled}/>}
+        pasteImages={canPaste ? pasteImages : undefined} limit={limit}
+        renderFiles={renderEnabled ? files.map(item => item.file) : undefined}
+        images={files.map(item => item.file.name)} reading={reading} improveEnabled={improveEnabled}
+        thumbnails={files.length > 0 && <ul className="home-thumbnails">{files.map(({id,file},i) => <li key={id}>
+          <Preview file={file}/>
+          <button type="button" disabled={reading} aria-label={(en ? "Remove image " : "Fjern bilde ") + (i + 1)}
+            onClick={() => setFiles(list => list.filter(item => item.id !== id))}>×</button>
+        </li>)}</ul>}/>}
       {notice && <p role="status">{notice}</p>}
-      {files.length > 0 && <ul className="free-studio-files">{files.map(({id, file, basis,holder,restrictions}, i) => <li key={id}>
+      {!home && files.length > 0 && <ul className="free-studio-files">{files.map(({id, file, basis,holder,restrictions}, i) => <li key={id}>
         <Preview file={file}/><strong>{file.name || (en ? "Screenshot " : "Skjermbilde ") + (i+1)}</strong>
         <label>{en ? "Image rights" : "Bilderettigheter"}<select disabled={reading || Boolean(saved[id])} value={basis} onChange={event => {
           const next = event.target.value;
@@ -178,11 +186,11 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
       <StudioDictation en={en} append={words => setText(current => [current, words].filter(Boolean).join(" ").slice(0, 4000))}/>
       </>}
       {(sitekey || member) && <StudioMailbox en={en} sitekey={sitekey} member={member}/>}
-      {sitekey && intakeEnabled && owned.length>0 && <fieldset disabled={reading}>
+      {!home && sitekey && intakeEnabled && owned.length>0 && <fieldset disabled={reading}>
         <legend>{en?"Private design exploration":"Privat designutforsking"}</legend>
         <label><input type="checkbox" checked={declaration===selection} onChange={e=>setDeclaration(e.target.checked?selection:"")}/>
-          {en ? "I created the selected images and authorize Vastu Nord to store and validate them privately for 24 hours." :
-            "Jeg har laget de valgte bildene og gir Vastu Nord tillatelse til å lagre og validere dem privat i 24 timer."}</label>
+          {en ? "I created the selected images and authorize VastuNord to store and validate them privately for 24 hours." :
+            "Jeg har laget de valgte bildene og gir VastuNord tillatelse til å lagre og validere dem privat i 24 timer."}</label>
         <button type="button" disabled={declaration!==selection}
           onClick={saveSelected}>{en ? "Save my selected images privately" : "Lagre mine valgte bilder privat"} ({owned.length})</button>
         {files.some(item=>item.basis!=="owned") && <p>{en ? "Only images marked “I created it” are included. Other images stay in this tab." :

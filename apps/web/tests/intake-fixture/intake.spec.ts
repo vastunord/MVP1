@@ -25,7 +25,7 @@ test("guest Studio sends only a selected source, applied country brief and expli
   const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a66kAAAAASUVORK5CYII=","base64");
   let uploads=0, submissions=0, copies=0;
   await page.route("**/api/studio/session-results",route=>{
-    const body=route.request().postDataJSON();expect(body.action).toBe("send");expect(body.guest).toBe(true);expect(body.supportCopy).toBe(true);
+    const body=route.request().postDataJSON();expect(body.action).toBe("send");expect(body.guest).toBe(true);expect(body.enquiry).toMatchObject({name:"Fixture Visitor",phone:"+47 12345678"});
     expect(body.consent).toBe(true);copies++;return route.fulfill({json:{sent:true}});
   });
   await page.route("**/api/guest/studio**",async route=>{
@@ -53,10 +53,12 @@ test("guest Studio sends only a selected source, applied country brief and expli
   await expect(generate).toBeEnabled();
   await generate.click();
   const delivery=page.locator(".guest-delivery");
+  await page.locator(".result-delivery summary").click();
   await expect(delivery).toBeVisible();
-  await expect(delivery.getByRole("checkbox")).not.toBeChecked();
-  await delivery.getByRole("textbox").fill("fixture@example.invalid");
-  await delivery.getByRole("checkbox").check();
+  await delivery.getByRole("textbox", {name:"Name",exact:true}).fill("Fixture Visitor");
+  await delivery.getByRole("textbox", {name:"Verified email address"}).fill("fixture@example.invalid");
+  await delivery.getByRole("textbox", {name:"Contact number"}).fill("+47 12345678");
+  await delivery.getByRole("textbox", {name:"How can we help you build this?"}).fill("Can you help source the oak finishes?");
   await delivery.getByRole("button",{name:"Send my link"}).click();
   await expect(delivery.getByRole("status")).toContainText("Link sent");
   expect(copies).toBe(1);expect(submissions).toBe(1);

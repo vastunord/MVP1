@@ -83,7 +83,6 @@ export function Footer({ locale, compact = false }: { locale: Locale; compact?: 
     [
       "Studio",
       [
-        [locale === "en" ? "Overview" : "Oversikt", "/app"],
         [locale === "en" ? "Gallery" : "Galleri", publicHref("/gallery", locale)],
       ],
     ],
@@ -107,7 +106,7 @@ export function Footer({ locale, compact = false }: { locale: Locale; compact?: 
               src="/brand/vastunord-primary-ivory.svg"
               width={217}
               height={20}
-              alt="Vastu Nord"
+              alt="VastuNord"
             />
             <p>{t.foot}</p>
           </div>

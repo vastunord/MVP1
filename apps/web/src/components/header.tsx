@@ -10,7 +10,7 @@ import {
   switchLocalePath,
   type Locale,
 } from "@/lib/i18n";
-import { destinations, translated } from "@/lib/workspace-catalog";
+import { transitionToPage } from "./page-arrival";
 import "./header-v7.css";
 
 export type Theme = "light" | "dark" | "system";
@@ -52,9 +52,7 @@ function Preferences({ locale, theme, signedIn, showTheme }: { locale: Locale; t
     const target = switchLocalePath(path, next);
     if (target === path) router.refresh();
     else
-      router.push(target + window.location.search + window.location.hash, {
-        scroll: false,
-      });
+      transitionToPage(() => router.push(target + window.location.search + window.location.hash, {scroll:false}));
   }
   async function chooseTheme(next: Theme) {
     if(!await persist({preferredTheme:next}))return;
@@ -107,14 +105,12 @@ export function Header({
   locale,
   theme,
   workspace = false,
-  composer = false,
   home = false,
   signedIn = false,
 }: {
   locale: Locale;
   theme: Theme;
   workspace?: boolean;
-  composer?: boolean;
   home?: boolean;
   authReady?: boolean;
   signedIn?: boolean;
@@ -122,6 +118,7 @@ export function Header({
   const t = messages(locale);
   const en = locale === "en";
   const path = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
@@ -157,14 +154,8 @@ export function Header({
     { href: publicHref("/contact", locale), label: t.contact },
     { href: publicHref("/about", locale), label: en ? "About Us" : "Om oss" },
   ];
-  const studioLinks = destinations
-    .filter(item => ["/app/dashboard", "/app/settings"].includes(item.href))
-    .map(item => ({href:item.href, label:translated(item.title, locale)}));
-  const primaryLinks = composer ? marketingLinks.filter(item => [t.contact, en ? "Gallery" : "Galleri"].includes(item.label)) : workspace ? studioLinks : marketingLinks;
-  const account = signedIn
-    ? { href: "/app/settings", label: en ? "Settings" : "Innstillinger" }
-    : { href: publicHref("/login", locale), label: t.login };
-  const compactLinks = primaryLinks.filter(item => item.href !== account.href);
+  const primaryLinks = marketingLinks;
+  const account = { href: publicHref("/login", locale), label: t.login };
   function link(item: HeaderLink) {
     const active =
       path === item.href ||
@@ -176,7 +167,12 @@ export function Header({
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        onClick={() => setMenuOpen(false)}
+        onNavigate={event => {
+          setMenuOpen(false);
+          if (path === item.href) return;
+          event.preventDefault();
+          transitionToPage(() => router.push(item.href));
+        }}
       >
         {item.label}
       </Link>
@@ -207,7 +203,13 @@ export function Header({
           <Link
             href={publicHref("/", locale)}
             className="vg-brand"
-            aria-label={en ? "Vastu Nord home" : "Vastu Nord hjem"}
+            onNavigate={event => {
+              const href = publicHref("/", locale);
+              if (path === href) return;
+              event.preventDefault();
+              transitionToPage(() => router.push(href));
+            }}
+            aria-label={en ? "VastuNord home" : "VastuNord hjem"}
           >
             {(["olive", "ivory"] as const).map((tone) => (
               <Image
@@ -228,7 +230,7 @@ export function Header({
             {primaryLinks.map(link)}
           </nav>
           <Preferences key={locale+theme} locale={locale} theme={theme} signedIn={signedIn} showTheme />
-          {!home && <button
+          <button
             type="button"
             className="vg-prana"
             aria-label={en ? "Ask Prana" : "Spør Prana"}
@@ -246,8 +248,8 @@ export function Header({
               unoptimized
             />
             <span>{en ? "Ask Prana" : "Spør Prana"}</span>
-          </button>}
-          {!composer && (!home || !signedIn) && <div className="vg-account">{link(account)}</div>}
+          </button>
+          {!signedIn && <div className="vg-account">{link(account)}</div>}
           <button
             className="vg-menu-toggle"
             type="button"
@@ -280,7 +282,7 @@ export function Header({
             className="vg-panel"
             aria-label={t.menu}
           >
-            {compactLinks.map(link)}
+            {primaryLinks.map(link)}
           </nav>
         </div>
       </header>

@@ -56,31 +56,46 @@ export function GuestSource({en,ready,selection,allowReferences,select,preview}:
 export function SessionDelivery({id,en,guest}:{id:string;en:boolean;guest:boolean}) {
   const [state,setState]=useState<"idle"|"sending"|"sent"|"failed">("idle");
   const form = useRef<HTMLFormElement>(null);
-  return <form ref={form} className="guest-delivery" onSubmit={async e=>{
-    e.preventDefault();
-    if(state==="sending" || state==="sent")return;
-    const body=new FormData(e.currentTarget);setState("sending");
-    try{const r=await fetch("/api/studio/session-results",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"send",guest,id,email:guest?body.get("email"):undefined,consent:true,supportCopy:body.has("supportCopy"),language:en?"en":"nb-NO"})});if(!r.ok)throw Error();setState("sent");}
-    catch{setState("failed");}
-  }}>
-    {guest?<label>{en?"Email me my session results (optional)":"Send øktens resultater på e-post (valgfritt)"}
-      <input name="email" required type="email" autoComplete="email" maxLength={254} disabled={state==="sent"}/></label>:
-      <p>{en?"Send a download link to my verified account email.":"Send en nedlastingslenke til den bekreftede e-postadressen min."}</p>}
-    <label><input name="supportCopy" type="checkbox" disabled={state==="sending"||state==="sent"}/>
-      {en?"Also send a copy to Vastu Nord support. They will see my email address and can download the linked images for 24 hours.":"Send også en kopi til Vastu Nord kundestøtte. De kan se e-postadressen min og laste ned de tilknyttede bildene i 24 timer."}</label>
-    <button type="submit" disabled={state==="sending"||state==="sent"}>{en?"Send my link":"Send lenken min"}</button>
-    {state==="sent" && <button type="button" onClick={async () => {
-      const email=form.current?.querySelector<HTMLInputElement>('input[name="email"]')?.value;
+  const enquiry = useRef<{id: string; fingerprint: string} | null>(null);
+  return <details className="result-delivery">
+    <summary>{en ? "Private image folder" : "Privat bildemappe"} <span className="masked-folder">/guest-result#••••••••</span></summary>
+    <form ref={form} className="guest-delivery" onSubmit={async e=>{
+      e.preventDefault();
+      if(state==="sending" || state==="sent")return;
+      const fields=new FormData(e.currentTarget);
+      const email=fields.get("email");
+      const details={name:fields.get("name"),phone:fields.get("phone"),message:fields.get("message")};
+      const fingerprint=JSON.stringify({email,...details});
+      if(enquiry.current?.fingerprint!==fingerprint) enquiry.current={id:crypto.randomUUID(),fingerprint};
       setState("sending");
       try {
-        const r=await fetch("/api/studio/session-results",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({action:"rotate",id,guest,email})});
-        if (!r.ok) throw Error();
-        setState("idle");
-      } catch { setState("failed"); }
-    }}>{en ? "Revoke shared links for this collection" : "Trekk tilbake delte lenker til denne samlingen"}</button>}
-    <small>{en?"Anyone with this link can download the completed watermarked images from this session for 24 hours. For a result reopened from an earlier session, the link includes only that image.":"Alle med lenken kan laste ned de ferdige, vannmerkede bildene fra denne økten i 24 timer. Åpner du et resultat fra en tidligere økt, gjelder lenken bare det bildet."}</small>
-    <span role="status">{state==="sent"?(en?"Link sent. Check your inbox.":"Lenken er sendt. Sjekk innboksen."):state==="failed"?(en?"Could not send the link. You can still download here.":"Kunne ikke sende lenken. Du kan fortsatt laste ned her."):""}</span>
-  </form>;
+        const response=await fetch("/api/studio/session-results",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"send",guest,id,email,consent:true,enquiry:{...details,id:enquiry.current.id},language:en?"en":"nb-NO"})});
+        if(!response.ok)throw Error();
+        setState("sent");
+      } catch {setState("failed");}
+    }}>
+      <p>{en ? "Studio collection" : "Studio-samling"} · {id.slice(0,8)}…</p>
+      <fieldset disabled={state==="sending"||state==="sent"}>
+        <label>{en?"Name":"Navn"}<input name="name" required autoComplete="name" maxLength={100}/></label>
+        <label>{en?"Verified email address":"Bekreftet e-postadresse"}<input name="email" required type="email" autoComplete="email" maxLength={254}/></label>
+        <label>{en?"Contact number":"Telefonnummer"}<input name="phone" required type="tel" autoComplete="tel" minLength={5} maxLength={32}/></label>
+        <label>{en?"How can we help you build this?":"Hvordan kan vi hjelpe deg med å realisere dette?"}
+          <textarea name="message" required minLength={10} maxLength={4000} rows={2}/></label>
+        <small>{en?"VastuNord receives your enquiry and sends the private link to your verified email. The link expires after 24 hours.":"VastuNord mottar henvendelsen og sender den private lenken til din bekreftede e-post. Lenken utløper etter 24 timer."}</small>
+        <button type="submit">{en?"Send my link":"Send lenken min"}</button>
+      </fieldset>
+      {state==="sent" && <button type="button" onClick={async () => {
+        const email=form.current?.querySelector<HTMLInputElement>('[name="email"]')?.value;
+        setState("sending");
+        try {
+          const response=await fetch("/api/studio/session-results",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({action:"rotate",id,guest,email})});
+          if(!response.ok)throw Error();
+          setState("idle");
+        } catch {setState("failed");}
+      }}>{en?"Revoke shared links":"Trekk tilbake delte lenker"}</button>}
+      <span role="status">{state==="sent"?(en?"Link sent. Check your inbox.":"Lenken er sendt. Sjekk innboksen."):state==="failed"?(en?"Could not send the link. Check your verified email and try again.":"Lenken kunne ikke sendes. Sjekk e-postadressen og prøv igjen."):""}</span>
+    </form>
+  </details>;
 }

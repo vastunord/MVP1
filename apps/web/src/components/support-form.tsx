@@ -135,10 +135,11 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
     <fieldset disabled={state === "saving"}><legend>{t("Dine kontaktopplysninger", "Your contact details")}</legend>
       <label>{t("Navn", "Name")}<input required name="name" autoComplete="name" maxLength={100}/></label>
       <label>{t("E-post", "Email")}<input required type="email" name="email" autoComplete="email" maxLength={254}/></label>
-      <label>{t("Telefon (valgfritt)", "Phone (optional)")}<input type="tel" name="phone" autoComplete="tel" maxLength={32} pattern={String.raw`[+0-9\(\). \-]{5,32}`}/></label>
+      <label className="support-phone">{t("Telefon (valgfritt)", "Phone (optional)")}<input type="tel" name="phone" autoComplete="tel" maxLength={32} pattern={String.raw`[+0-9\(\). \-]{5,32}`}/></label>
       <label className="vn-intake-trap" aria-hidden="true">Website<input name="website" autoComplete="off" tabIndex={-1}/></label>
-      <label>{t("Melding", "Message")}<textarea name="message" value={message} onChange={e => setMessage(e.target.value)} required minLength={10} maxLength={4000} rows={5}/></label>
+      <label className="support-message">{t("Melding", "Message")}<textarea name="message" value={message} onChange={e => setMessage(e.target.value)} required minLength={10} maxLength={4000} rows={2}/></label>
       {fromPrana && <small>{t("Du kan redigere utdraget. Det deles med support når du sender skjemaet.", "You can edit this excerpt. Support receives it when you submit the form.")}</small>}
+      <details className="vn-support-assist"><summary>{t("Skrivehjelp", "Writing tools")}</summary>
       <small>{t("Velger du «Forbedre med Prana», sendes bare meldingsteksten til Azure OpenAI. Fjern adresser og private opplysninger først. Diktering kan bruke nettleserens taletjeneste.", "Choosing “Improve with Prana” sends only the message text to Azure OpenAI. Remove addresses and personal details first. Dictation may use your browser’s speech service.")}</small>
       <div className="vn-support-tools"><button type="button" disabled={improving || message.trim().length < 3} onClick={improve}>
         <Image src="/brand/prana.svg" alt="" width={24} height={24}/>
@@ -146,9 +147,10 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
         <button type="button" disabled={!hasVoice} onClick={dictate} aria-pressed={listening}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
           {listening ? t("Stopp diktering", "Stop dictation") : hasVoice ? t("Dikter melding","Dictate message") : t("Diktering støttes ikke i denne nettleseren","Dictation unavailable in this browser")}</button></div>
-      <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("Vastu Nord kan lagre meldingen og kontakte meg om denne henvendelsen.", "Vastu Nord may save this enquiry and contact me about it.")}</label>
-      {construction && <label className="vn-support-check"><input type="checkbox" name="review"/>{t("Jeg gir autoriserte saksbehandlere hos Vastu Nord tilgang til en privat kopi uten vannmerke for vurdering av denne henvendelsen. Bruk samme e-postadresse som i Studio.","I authorize Vastu Nord staff to retrieve a private, unmarked copy for construction review of this enquiry. Use your Studio account email.")}</label>}
-      {topic==="support" && <label className="vn-support-check"><input type="checkbox" name="device"/>{t("Ta med nettleserens navn og hovedversjon for feilsøking (valgfritt).","Include browser name and major version for troubleshooting (optional).")}</label>}
+      </details>
+      <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("VastuNord kan lagre meldingen og kontakte meg om denne henvendelsen.", "VastuNord may save this enquiry and contact me about it.")}</label>
+      {construction && <label className="vn-support-check"><input type="checkbox" name="review"/>{t("Jeg gir autoriserte saksbehandlere hos VastuNord tilgang til en privat kopi uten vannmerke for vurdering av denne henvendelsen. Bruk samme e-postadresse som i Studio.","I authorize VastuNord staff to retrieve a private, unmarked copy for construction review of this enquiry. Use your Studio account email.")}</label>}
+      {topic==="support" && <label hidden className="vn-support-check"><input type="checkbox" name="device"/>{t("Ta med nettleserens navn og hovedversjon for feilsøking (valgfritt).","Include browser name and major version for troubleshooting (optional).")}</label>}
       <Link href={publicHref("/privacy", locale)}>{t("Personvern", "Privacy and cookies")}</Link>
       {newsletter && <label className="vn-support-check"><input type="checkbox" name="newsletter"/>{t("Send meg en egen e-post for å bekrefte påmelding til nyhetsbrevet.", "Send me a separate email to confirm newsletter signup.")}</label>}
       <button className="mk-action" type="submit">{state === "saving" ? t("Sender …", "Sending …") : t("Send melding", "Send message")}</button>

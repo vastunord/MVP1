@@ -35,10 +35,12 @@ export function StudioMailbox({ en, sitekey, member }: { en: boolean; sitekey?: 
     }
     void refresh();
     window.addEventListener("focus", refresh);
+    window.addEventListener("vn:render-allowance", refresh);
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
     return () => {
       controller.abort();
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("vn:render-allowance", refresh);
       window.clearInterval(timer);
     };
   }, []);

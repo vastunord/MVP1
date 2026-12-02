@@ -80,8 +80,8 @@ export function AuthScreen({
     const wrongOrigin = ["INVALID_ORIGIN", "INVALID_CALLBACK_URL", "INVALID_REDIRECT_URL", "INVALID_ERROR_CALLBACK_URL", "INVALID_NEW_USER_CALLBACK_URL"].includes(error.code ?? "");
     setNeedsCanonicalOrigin(wrongOrigin);
     if (wrongOrigin) throw new Error(en
-      ? "Open Vastu Nord's main address to sign in or recover your account."
-      : "Åpne Vastu Nords hovedadresse for å logge inn eller gjenopprette kontoen din.");
+      ? "Open VastuNord's main address to sign in or recover your account."
+      : "Åpne VastuNords hovedadresse for å logge inn eller gjenopprette kontoen din.");
     const failures: Record<string, [string, string]> = {
       ACCEPTANCE_INVITATION_REQUIRED: ["This test is available to invited participants.", "Denne testen er tilgjengelig for inviterte deltakere."],
       INVALID_EMAIL_OR_PASSWORD: ["The email or password is incorrect.", "E-postadressen eller passordet er feil."],
@@ -100,7 +100,7 @@ export function AuthScreen({
   const intent = studioAuthQuery(roomUpload, destination);
   const workspaceEntry = roomUpload
     ? "/app/tools/room-reimagination#source-image"
-    : destination ?? "/app/dashboard";
+    : destination ?? "/app";
   const href = (path: string) => {
     const localized = publicHref(path, locale);
     return intent

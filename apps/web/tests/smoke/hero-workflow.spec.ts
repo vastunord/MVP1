@@ -26,7 +26,8 @@ for (const mobile of [false, true]) {
     await expect(settings).toHaveAccessibleName(/16:9 · 2K · 4/);
     await composer.getByRole("textbox").fill("Keep the daylight.");
     await composer.locator('input[type=file]').setInputFiles(resolve("public/media/hero/timber-loft-before.webp"));
-    await composer.getByRole("combobox").selectOption("owned");
+    await expect(composer.locator(".home-thumbnails img")).toHaveCount(1);
+    await expect(composer.getByRole("combobox")).toHaveCount(0);
     await expect(composer.getByRole("textbox")).toHaveValue("Keep the daylight.");
     await composer.locator(".home-generate").click();
     const review = page.locator("#composer-review");

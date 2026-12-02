@@ -26,10 +26,10 @@ export function PranaFilm({ locale, featured, playbackAllowed, allowPlayback }: 
 
   return (
     <>
-      <h2>{en ? "Vastu Nord films" : "Filmer fra Vastu Nord"}</h2>
+      <h2>{en ? "VastuNord films" : "Filmer fra VastuNord"}</h2>
       {video ? <>
         {playbackAllowed ? (
-          <iframe className="prana-film" title={en ? "Vastu Nord film" : "Film fra Vastu Nord"}
+          <iframe className="prana-film" title={en ? "VastuNord film" : "Film fra VastuNord"}
             src={`https://www.youtube-nocookie.com/embed/${video}?autoplay=1&mute=0&playsinline=1`}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
         ) : <>

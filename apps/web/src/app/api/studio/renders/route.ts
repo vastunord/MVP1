@@ -5,8 +5,11 @@ import {
   mnmlConfig,
   RenderError,
   jobIdPattern,
+  parseRender,
+  assertFundedStill,
 } from "@/server/mnml";
-import { syncJob, projectJobs } from "@/server/studio-jobs";
+import { syncJob, projectJobs, startJob } from "@/server/studio-jobs";
+import { existingRenderFunding, renderFunding } from "@/server/retail-render-budget";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -56,7 +59,16 @@ async function handle(request: Request, write: boolean) {
         { headers: privateHeaders },
       );
     }
-    throw new RenderError(503, "New rendering is unavailable");
+    if (process.env.MNML_SUBMISSION_ENABLED !== "true")
+      throw new RenderError(503, "New rendering is unavailable");
+    const brief = parseRender(input);
+    assertFundedStill(brief);
+    const funding = await existingRenderFunding(ctx.db, ctx.userId, id, brief.id) ??
+      await renderFunding(ctx.db, ctx.userId);
+    if (!funding) throw new RenderError(503, "Funded rendering is unavailable");
+    return Response.json(await startJob(ctx.db, {
+      key: provider!.key, campaignId: funding.id, fundingSource: funding.source, quoteMicrousd: 99000,
+    }, actor, brief), {headers: privateHeaders});
   } catch (error) {
     if (error instanceof RenderError)
       return Response.json(

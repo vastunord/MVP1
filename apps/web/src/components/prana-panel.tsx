@@ -13,8 +13,8 @@ import "./prana-panel.css";
 const options = [
   {id:"ask", label:["Spør Prana","Ask Prana"], description:["Still et spørsmål om rommet ditt.","Ask a question about your space."], icon:"M4 5h16v11H9l-5 4z"},
   {id:"tips", label:["Hurtigtips","Quick Tips"], description:["Finn en idé til ditt neste steg.","Find an idea for your next step."], icon:"M9 16c0-3-3-3-3-7a6 6 0 0 1 12 0c0 4-3 4-3 7z M9.5 19h5 M11 22h2"},
-  {id:"contact", label:["Kontakt oss","Contact us"], description:["Ta kontakt med Vastu Nord.","Get in touch with Vastu Nord."], icon:"M3 5h18v14H3z M3 6l9 7 9-7"},
-  {id:"film", label:["Film","Film"], description:["Se filmer fra Vastu Nord.","Watch films from Vastu Nord."], icon:"M7 4l13 8-13 8z"},
+  {id:"contact", label:["Kontakt oss","Contact us"], description:["Ta kontakt med VastuNord.","Get in touch with VastuNord."], icon:"M3 5h18v14H3z M3 6l9 7 9-7"},
+  {id:"film", label:["Film","Film"], description:["Se filmer fra VastuNord.","Watch films from VastuNord."], icon:"M7 4l13 8-13 8z"},
 ] as const;
 
 export function PranaPanel({ locale, enabled, filmId, dismiss }: { locale: Locale; enabled: boolean; filmId?: string; dismiss?:()=>void }) {
@@ -34,7 +34,7 @@ export function PranaPanel({ locale, enabled, filmId, dismiss }: { locale: Local
     {!view && <div ref={list} className="prana-menu">
       <h2>{lang ? "How can we help?" : "Hva kan vi hjelpe deg med?"}</h2>
       {options.map(item => {
-        const content = <><span className="prana-menu-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={item.icon}/></svg></span>
+        const content = <><span className="prana-menu-icon">{item.id === "ask" ? <Image src="/brand/prana.svg" alt="" width={34} height={34} unoptimized/> : <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={item.icon}/></svg>}</span>
           <span><strong>{item.label[lang]}</strong><small>{item.description[lang]}</small></span><span aria-hidden="true">›</span></>;
         const choice = item.id;
         return choice === "contact" ? <Link key={item.id} href={publicHref("/contact",locale)} onClick={dismiss}>{content}</Link>

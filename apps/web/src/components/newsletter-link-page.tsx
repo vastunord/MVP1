@@ -36,11 +36,11 @@ export async function NewsletterLinkPage({
           <p>
             {confirm
               ? english
-                ? "Confirm that you want design ideas and updates from Vastu Nord by email."
-                : "Bekreft at du ønsker designideer og oppdateringer fra Vastu Nord på e-post."
+                ? "Confirm that you want design ideas and updates from VastuNord by email."
+                : "Bekreft at du ønsker designideer og oppdateringer fra VastuNord på e-post."
               : english
-                ? "Stop future Vastu Nord newsletters and invitations to this address."
-                : "Stopp fremtidige nyhetsbrev og invitasjoner fra Vastu Nord til denne adressen."}
+                ? "Stop future VastuNord newsletters and invitations to this address."
+                : "Stopp fremtidige nyhetsbrev og invitasjoner fra VastuNord til denne adressen."}
           </p>
           <NewsletterLinkForm action={action} locale={locale} />
         </section>
