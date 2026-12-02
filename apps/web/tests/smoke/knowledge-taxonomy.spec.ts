@@ -10,7 +10,7 @@ for (const locale of ["en", "no"] as const) {
     await page.context().addCookies([{ name:"vn-locale", value:locale === "en" ? "en" : "nb-NO", url:baseURL! }]);
     for (const path of [locale === "en" ? "/en/resources" : "/resources", "/app/knowledge"]) {
       await page.goto(path);
-      const group = page.getByRole("group", { name:path === "/app/knowledge" ? (locale === "en" ? "Topic" : "Tema") : (locale === "en" ? "Filter by topic" : "Filtrer på tema") });
+      const group = page.getByRole("navigation", {name: locale === "en" ? "Filter by topic" : "Filtrer på tema"});
       for (const [index, label] of topics[locale].entries()) {
         const choice = group.getByRole("button", { name:label, exact:true });
         await choice.click();

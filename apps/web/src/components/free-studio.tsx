@@ -145,7 +145,7 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
       </div>
       </>}
       {home && <HomeComposer locale={locale} value={text} change={setText} chooseImages={chooseImages}
-        pasteImages={canPaste ? pasteImages : undefined} limit={limit}
+        limit={limit}
         renderFiles={guestRendering ? files.map(item => item.file) : undefined} guestSitekey={guestRendering ? sitekey : undefined}
         images={files.map(item => item.file.name)} reading={reading} improveEnabled={improveEnabled}
         thumbnails={files.length > 0 && <ul className="home-thumbnails">{files.map(({id,file},i) => <li key={id}>

@@ -103,6 +103,13 @@ export default async function Page({
     (path.length === 1 && ["library", "studio", "tools"].includes(path[0]));
   if (path.length === 1 && path[0] === "prana")
     redirect(publicHref("/", locale) + "?assistant=prana");
+  if (path.length === 1 && ["knowledge","explore"].includes(path[0])) {
+    const query = new URLSearchParams();
+    for (const [key,value] of Object.entries(await searchParams)) {
+      if (["q","topic","page","kind"].includes(key) && typeof value==="string") query.set(key,value);
+    }
+    redirect(publicHref("/resources",locale) + (query.size ? "?" + query : ""));
+  }
   if (isLibrary && guestActivation()) redirect(publicHref("/", locale));
   const tool =
     path.length === 2 && path[0] === "tools" ? findTool(path[1]) : undefined;

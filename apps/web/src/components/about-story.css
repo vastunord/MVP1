@@ -118,3 +118,16 @@
 @media (max-width: 26rem) {
   .about-steps { grid-template-columns: minmax(0,1fr); }
 }
+
+.about-compact .about-hero {min-height:clamp(29rem,68svh,43rem);padding-block:clamp(1rem,4vw,4rem);}
+.about-compact .about-hero-copy {padding:clamp(1.15rem,3vw,2.5rem);}
+.about-compact h1 {font-size:clamp(2.05rem,5vw,4.7rem);}
+@media (max-width:600px) {
+  .about-compact .about-hero {min-height:0;padding:1rem;}
+  .about-compact .about-hero-photo {inset:0;}
+  .about-compact .about-hero-copy {margin-block:0;width:100%;}
+}
+@media (max-width:600px) {
+  .about-compact .about-hero-photo {position:absolute;height:auto;}
+  .about-compact .about-hero-copy {background:color-mix(in srgb,var(--navy) 86%,transparent);}
+}

@@ -45,7 +45,7 @@ export function PranaPanel({ locale, enabled, filmId, dismiss }: { locale: Local
     <div hidden={view!=="ask"}><PranaConsultation key={locale} locale={locale} enabled={enabled}/></div>
     {view==="tips" && <><TopicChoices label={lang?"Choose a topic":"Velg tema"} options={guides.map((g,id)=>({id,name:g.topic[lang]}))} value={topic} onChange={setTopic}/>
       <article className="prana-guide-card"><Image src={"/reference/"+guide.image+".webp"} alt="" width={480} height={180} unoptimized/><div><h2>{guide.title[lang]}</h2><p>{guide.body[lang]}</p></div></article>
-      <Link href="/app/knowledge">{lang?"Browse guides":"Se alle guider"} ↗</Link></>}
+      <Link href={publicHref("/resources",locale)} onClick={dismiss}>{lang?"Browse guides":"Se alle guider"} ↗</Link></>}
     {view==="film" && <PranaFilm locale={locale} featured={filmId} playbackAllowed={allowed} allowPlayback={()=>setAllowed(true)}/>}
   </div>;
 }

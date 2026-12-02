@@ -1,5 +1,12 @@
 # Vastu Nord — current project handoff (living document)
 
+## 2 December 2026 · Website and controlled Studio refinement
+
+The homepage uses direct file selection, a microphone icon, a compact Render disclosure and verification, a visible cookie control, distinct themes and subdued autonomous light movement. Knowledge merges the legacy guides into the public route. Contact, About, footer and the shared Prana mark use the updated brand presentation.
+
+For controlled guest renders, source images are optional. Verification triggers Prana brief refinement and the existing MNML budget/debit workflow. The private result link is emailed automatically on completion. Protected Studio activity records verified email, coarse device/browser and a masked network for 30 days. It omits the Transactions tab. Prompt-only scenes, automated delivery and protected reporting must be distinguished from live customer outcomes in the release record.
+
+
 ## 2 December 2026 · Controlled Production activation
 
 Canonical Production serves `3d06b9054a29e906fd5985f5f14397712a096d97` at deployment `dpl_6eau4SE7e9MxwwF4Ez6rWL8X7UMn`, restricted to the `contact@vastu.no` test mailbox and synthetic internal evaluation. The rollback is `dpl_FZZkLrH43qkeHLHS4uz2BYx1Ss6T`. Both protected Turnstile keys passed the readiness check. The canonical site accepted mailbox challenge initialization and loaded the real widget. The operator browser stopped before CAPTCHA redemption or sending email.

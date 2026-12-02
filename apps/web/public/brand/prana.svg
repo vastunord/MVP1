@@ -12,7 +12,7 @@
     <rect width="64" height="64" rx="4" fill="none" stroke="#3A4330" stroke-width="2.2"/>
     <path d="M21.33 0v64M42.66 0v64M0 21.33h64M0 42.66h64" stroke="#3A4330" stroke-width="1.5"/>
     <rect x="23" y="23" width="18" height="18" rx="2" fill="#EAD0B6"/>
-    <path d="M32 24c1.5 5 3 6.5 8 8-4.5 1.5-6.5 3-8 8-1.5-4.5-3-6.5-8-8 5-1.5 6.5-3 8-8Z" fill="#C8BD90"/>
+    <path d="M32 24c1.5 5 3 6.5 8 8-4.5 1.5-6.5 3-8 8-1.5-4.5-3-6.5-8-8 5-1.5 6.5-3 8-8Z" fill="#85602e"/>
     <circle cx="53.3" cy="10.6" r="3.2" fill="#3A4330"/>
   </g>
 </svg>

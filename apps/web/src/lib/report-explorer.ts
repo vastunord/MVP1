@@ -1,8 +1,8 @@
-export const reportTabs=["newsletter","enquiries","prana","activity","transactions"] as const;
+export const reportTabs=["newsletter","enquiries","prana","activity"] as const;
 export type ReportTab=typeof reportTabs[number];
 export const reportStates:Record<ReportTab,readonly string[]>={
   newsletter:["confirmed","pending","withdrawn"],enquiries:["open","resolved"],prana:["open","resolved"],
-  activity:["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELLED"],transactions:["PAID","PENDING","FAILED","REFUNDED","PARTIAL_REFUND"],
+  activity:["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELLED"],
 };
 export type ReportFilter={tab:ReportTab;search:string;state:string;from:string;to:string;ascending:boolean;page:number};
 export const defaultFilters:ReportFilter={tab:"newsletter",search:"",state:"",from:"",to:"",ascending:false,page:1};

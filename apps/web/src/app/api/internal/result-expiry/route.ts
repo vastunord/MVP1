@@ -5,6 +5,7 @@ import { guestActivation } from "@/server/studio-activation";
 import { advanceQueuedGuestBatch, expireUnclaimedGuestJob, guestRenderUnitPrice } from "@/server/studio-batches";
 import { mnmlConfig } from "@/server/mnml";
 import { expireStagedSource } from "@/server/studio-source-intake";
+import { deliverCompletedGuestBatches, renderContactPrefix } from "@/server/studio-auto-delivery";
 import { expirePrivateResult } from "@/server/private-result-expiry";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
 
@@ -35,7 +36,10 @@ export async function GET(request:Request) {
       progressed=await advanceQueuedGuestBatch(db,{key:provider.key,fundingSource:"noncommercial",
         campaignId:activation.budget,quoteMicrousd:guestRenderUnitPrice});
     }
-    return Response.json({deleted,expiredSources,cancelled,progressed},{headers});
+    const secret = process.env.BETTER_AUTH_SECRET;
+    const delivered = secret && Date.now()<deadline ? await deliverCompletedGuestBatches(db,secret) : 0;
+    await db.verification.deleteMany({where:{id:{startsWith:renderContactPrefix},expiresAt:{lte:new Date()}}});
+    return Response.json({deleted,expiredSources,cancelled,progressed,delivered},{headers});
   } catch { return new Response(null,{status:503,headers}); }
   finally { await db.$disconnect(); }
 }

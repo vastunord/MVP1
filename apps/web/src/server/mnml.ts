@@ -62,7 +62,7 @@ function assetId(value: unknown) {
     throw new RenderError(400, "Invalid image selection");
   return value;
 }
-export function parseRender(input: Record<string, unknown>) {
+export function parseRender(input: Record<string, unknown>, allowGuestConcept = false) {
   const acceptedKeys = new Set(["id", "consent", "workflow", "projectId", "sourceAssetId", "referenceIds", "toolId", "profile", "engine", "prompt", "avoid", "values"]);
   if (Object.keys(input).some((key) => !acceptedKeys.has(key)))
     throw new RenderError(400, "Unknown render request field");
@@ -93,7 +93,8 @@ export function parseRender(input: Record<string, unknown>) {
   if (tool.id === "object-placement") throw new RenderError(400, "Object placement is available locally only");
   if (renderMode(tool.id) && !engine.verified)
     throw new RenderError(400, "This image model is not available yet");
-  if (!supportedWorkflows(tool.id, Boolean(tool.reference)).includes(workflow as import("../lib/studio-render.ts").StudioWorkflow))
+  const guestConcept = allowGuestConcept && workflow === "concept" && tool.id === "room-reimagination" && engine.id === "fast";
+  if (!guestConcept && !supportedWorkflows(tool.id, Boolean(tool.reference)).includes(workflow as import("../lib/studio-render.ts").StudioWorkflow))
     throw new RenderError(400, "Workflow unavailable for this tool");
   const prompt = text(input.prompt, tool.briefLimit ?? 4000),
     avoid = text(input.avoid ?? "", tool.avoidLimit ?? 1000);

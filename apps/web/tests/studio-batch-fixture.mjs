@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { reserveSessionResults, readSessionResult, recoverGuestResults, rotateCollection } from "../src/server/session-results.ts";
 import { advanceGuestBatch, admitGuestBatch, batchStatus, guestBatchRequest, ownedGuestBatch } from "../src/server/studio-batches.ts";
 import { guestIdentity, guestDailyAllowance, guestSession, guestToken, tokenHash } from "../src/server/guest-studio.ts";
+import { renderContact, renderContactPrefix, sendReadyGuestBatch } from "../src/server/studio-auto-delivery.ts";
 import { recordGuestRights } from "../src/server/studio-guest-rights.ts";
 import { expirePrivateResult } from "../src/server/private-result-expiry.ts";
 import { intakeSelection, prepareSourceBatch, receiveSource } from "../src/server/studio-source-intake.ts";
@@ -75,6 +76,14 @@ export async function checkStudioBatches(db) {
   await db.asset.update({where:{id:a.ids[0]},data:{state:"DELETED"}});
   await assert.rejects(submit(a,wrong),/Image rights or source revision unavailable/);
   assert.throws(()=>guestBatchRequest({...wrong,model:"fast",permission:"guest-owned-mnml-v1",quote:1}),/Invalid render/);
+  const textOnly=await principal(8);
+  const concept=request({...textOnly,ids:[]},1);
+  await admitGuestBatch(db,config,textOnly.actor,textOnly.projectId,textOnly.email,concept,async()=>{},"fixture","Refined brief for an oak study");
+  const conceptBatch=await ownedGuestBatch(db,textOnly.actor,textOnly.projectId,textOnly.email,concept.id);
+  const [conceptJob]=await db.renderJob.findMany({where:{id:{in:conceptBatch.children}},select:{sourceAssetId:true,submissionSettings:true}});
+  assert.equal(conceptJob.sourceAssetId,null);
+  assert.equal(conceptJob.submissionSettings.resolved.fields.mode,"text-to-render");
+  assert.match(conceptJob.submissionSettings.resolved.fields.prompt,/Refined brief for an oak study/);
   const delivery=await principal(7);
   const output=await sharp({create:{width:960,height:720,channels:3,background:"#696c51"}}).webp().toBuffer();
   const manifest=request(delivery,2);
@@ -103,6 +112,20 @@ export async function checkStudioBatches(db) {
   assert.equal(new Set(ids).size,2);
   await advance();
   assert.equal(ids.length,2);
+  const contactId=renderContactPrefix+batch.children[0];
+  const contact=renderContact(delivery.address,"en",new Request("https://example.invalid",{
+    headers:{"x-vercel-forwarded-for":"192.0.2.81","user-agent":"Chrome/125"}}));
+  assert.deepEqual(contact,{email:delivery.address,language:"en",network:"192.0.2.0/24",device:"Desktop",browser:"Chrome"});
+  await db.verification.create({data:{id:contactId,identifier:contactId,value:JSON.stringify(contact),expiresAt:new Date(Date.now()+3600000)}});
+  let sends=0;
+  assert.equal(await sendReadyGuestBatch(db,batch,delivery.workspaceId,results,secret,async (to,_subject,body,key)=>{
+    sends++;
+    assert.equal(to,delivery.address);
+    assert.match(body,/https:\/\/vastunord-web\.vercel\.app\/guest-result#s_/);
+    assert.match(key,/^session-mail-/);
+  }),"sent");
+  assert.equal(await sendReadyGuestBatch(db,batch,delivery.workspaceId,results,secret,async()=>assert.fail("Duplicate mail")),"sent");
+  assert.equal(sends,1);
   const scope={workspaceId:delivery.workspaceId,userId:null,sessionHash:delivery.actor.guest.sessionHash};
   const reserve=(id)=>db.$transaction(tx=>reserveSessionResults(tx,scope,id,delivery.address,false,secret,"en"));
   const grant=await reserve(results[0].id);

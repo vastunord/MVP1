@@ -37,6 +37,10 @@ export function usePromptImprovement(value: string, change: (value: string) => v
         );
         return;
       }
+      if (response.status === 429) {
+        setMessage(en?"Prana has reached its current allowance. Your draft is still here.":"Prana har nådd sin kvote. Utkastet ditt er bevart.");
+        return;
+      }
       if (!response.ok) throw Error();
       const result = await response.json();
       if (request.signal.aborted) return;

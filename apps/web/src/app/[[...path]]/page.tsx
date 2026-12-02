@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     features: ["Oppdag arbeidsflyter for interiør, fasader og uterom i Studio.", "Discover Studio workflows for interiors, façades and outdoor spaces."],
     faq: ["Finn svar om bilder, rendring, prosjekter, personvern og betaling.", "Find answers about photos, rendering, projects, privacy and payment."],
     about: ["Les om VastuNord og Shenoy Gruppen i Asker.", "Meet VastuNord and its operator, Shenoy Gruppen in Asker."],
-    contact: ["Kontakt VastuNord om kontoen din, bilder eller betaling.", "Contact VastuNord about your account, images or billing."],
+    contact: ["Snakk med VastuNord om å gjøre ideene dine til virkelighet.", "Talk to VastuNord about bringing your ideas to life."],
     privacy: ["Se hvordan VastuNord behandler private bilder, kontodata og personvernvalg.", "Learn how VastuNord handles private images, account data and privacy choices."],
     terms: ["Les vilkårene for bruk av VastuNord og KI-genererte bilder.", "Read the terms for using VastuNord and AI-generated images."],
   };

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { publicHref } from "@/lib/i18n";
 import { dailyFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
 
-export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified }: { en: boolean; sitekey?: string; member?: boolean; freeGuest?:boolean; onVerified?:(value:boolean)=>void }) {
+export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified, onAddressVerified }: { en: boolean; sitekey?: string; member?: boolean; freeGuest?:boolean; onVerified?:(value:boolean)=>void; onAddressVerified?:(email:string)=>void }) {
+  const compact = Boolean(onAddressVerified);
   const upgrade = useRef<HTMLDialogElement>(null);
   const editingAddress = useRef(false);
   const [step, setStep] = useState<"email" | "code" | "verified">("email");
@@ -18,6 +19,7 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
+    if (compact) return;
     const controller = new AbortController();
     async function refresh() {
       try {
@@ -44,7 +46,7 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
       window.removeEventListener("vn:render-allowance", refresh);
       window.clearInterval(timer);
     };
-  }, [freeGuest,onVerified]);
+  }, [compact,freeGuest,onVerified]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -70,6 +72,7 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
         if (!send) {
           editingAddress.current = false;
           onVerified?.(true);
+          if (onAddressVerified) { onAddressVerified(email.trim().toLowerCase()); return; }
           const usage = await fetch("/api/studio/mailbox" + (freeGuest ? "?guest=1" : ""),{cache:"no-store"});
           if (usage.ok) setAllowance((await usage.json()).allowance ?? null);
         }
@@ -82,19 +85,22 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
     finally { setBusy(false); }
   }
   return <>
-  {!member && sitekey && <form className="studio-mailbox" onSubmit={submit}>
-    {step === "verified" ? <p role="status">{en ? "Email verified for this browser." : "E-posten er bekreftet for denne nettleseren."}</p> :
+  {!member && sitekey && <form className={compact ? "studio-mailbox studio-mailbox-inline" : "studio-mailbox"} onSubmit={submit}>
+    {step === "verified" ? compact ? null : <p role="status">{en ? "Email verified for this browser." : "E-posten er bekreftet for denne nettleseren."}</p> :
       <>
-        <p>{en ? "Your email is used for private gallery delivery, recovery and your daily allowance." :
-          "E-posten din brukes til levering og gjenoppretting av privat galleri og til dagskvoten din."}</p>
-        {step === "email" ? <label>{en ? "Email address" : "E-postadresse"}<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => {setEmail(e.target.value); setBinding(""); setToken("");}} disabled={busy}/></label> :
-          <label>{en ? "Enter the eight-digit code from your email" : "Skriv den åttesifrede koden fra e-posten"}<input type="text" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value)}/></label>}
+        {!compact && <p>{en ? "Your email is used for private gallery delivery, recovery and your daily allowance." :
+          "E-posten din brukes til levering og gjenoppretting av privat galleri og til dagskvoten din."}</p>}
+        {step === "email" ? <label><span className={compact?"sr-only":undefined}>{en ? "Email address" : "E-postadresse"}</span><input type="email" placeholder={compact?(en?"Email address":"E-postadresse"):undefined} autoComplete="email" required maxLength={254} value={email} onChange={e => {setEmail(e.target.value); setBinding(""); setToken("");}} disabled={busy}/></label> :
+          <label><span className={compact?"sr-only":undefined}>{en ? "Eight-digit email code" : "Åttesifret e-postkode"}</span><input type="text" placeholder={compact?(en?"Email code":"E-postkode"):undefined} inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value)}/></label>}
         {binding && <StudioHumanCheck binding={binding} sitekey={sitekey} en={en} onToken={setToken}/>}
         {binding && !token && <button type="button" onClick={() => {setBinding(""); setToken("");}}>{en ? "Restart verification" : "Start bekreftelsen på nytt"}</button>}
-        <button disabled={busy || Boolean(binding && !token)}>{step === "email" && !binding ? (en ? "Continue to verification" : "Fortsett til bekreftelse") : step === "email" ? (en ? "Send code" : "Send kode") : (en ? "Verify code" : "Bekreft kode")}</button>
+        <button title={compact ? (step==="code" ? (en?"Verify the code and start your render":"Bekreft koden og start genereringen") : (en?"Verify your email address":"Bekreft e-postadressen")) : undefined} disabled={busy || Boolean(binding && !token)}>{compact ? (en?"Verify":"Bekreft") : step === "email" && !binding ? (en ? "Continue to verification" : "Fortsett til bekreftelse") : step === "email" ? (en ? "Send code" : "Send kode") : (en ? "Verify code" : "Bekreft kode")}</button>
       </>}
-    {step !== "email" && <button type="button" disabled={busy} onClick={() => { editingAddress.current = true; onVerified?.(false); setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
+    {!compact && step !== "email" && <button type="button" disabled={busy} onClick={() => { editingAddress.current = true; onVerified?.(false); setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
     {message && <p role="alert">{message}</p>}
+    {compact && step==="code" && message && <button type="button" onClick={()=>{
+      setStep("email");setCode("");setMessage("");
+    }}>{en?"Request a new code":"Be om en ny kode"}</button>}
   </form>}
   {step === "verified" && allowance && <div className="studio-allowance">
     <p role="status">{remainingRendersLabel(allowance.remaining, en)}</p>

@@ -11,7 +11,6 @@ import { workflowThumbnail } from "@/lib/workflow-thumbnail";
 import { knowledgeSearch, readKnowledgeState, type KnowledgeState } from "@/lib/knowledge-state";
 import type { StudyCard } from "@/lib/visual-studies";
 import { StudyPagination, studyPageSize } from "./study-pagination";
-import { TopicChoices } from "./topic-choices";
 import { KnowledgeReturn } from "./knowledge-return";
 import { Action, Closing, Photo, Section } from "./marketing-elements";
 import { MarketingStudies, FaqLink } from "./marketing-studies";
@@ -153,12 +152,12 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
     window.history.replaceState(window.history.state, "", window.location.pathname + knowledgeSearch(state) + window.location.hash);
   }
   const collection = [...articles, ...studyCards];
-  const topics = categories.map((name, id) => ({name, id, count:collection.filter(item => item.tags.includes(id)).length})).sort((a,b) => b.count - a.count);
+  const topics = categories.map((name,id) => ({name,id}));
   const results = collection.filter(
     (a) =>
       (filter < 0 || a.tags.includes(filter)) &&
       (!kind || (kind === "guide") === ("body" in a)) &&
-      [a.name, a.intro, ...a.tags.map((i) => categories[i])]
+      [a.name, a.intro, ...("body" in a ? [a.body] : []), ...a.tags.map((i) => categories[i])]
         .join(" ")
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase()),
@@ -166,18 +165,10 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
   const visiblePage = Math.min(page, Math.max(0, Math.ceil(results.length / studyPageSize) - 1));
   return (
     <>
-      <Hero
-        caption={t("Ressurser", "Resource center")}
-        title={t(
-          "Lær. Utforsk. Bli inspirert.",
-          "Learn. Explore. Get inspired.",
-        )}
-        body={t(
-          "Finn en idé, utforsk en stil eller lær å bruke Studio.",
-          "Find inspiration, explore a style or learn your way around Studio.",
-        )}
-        photo="editorial/resources-hero"
-      >
+      <Section id="articles">
+        <header className="knowledge-heading"><h1>{t("Kunnskap", "Knowledge")}</h1></header>
+        <div className="knowledge-layout">
+        <aside className="knowledge-filters" aria-label={t("Søk og filtre", "Search and filters")}>
         <label className="mp-search">
           {t("Søk i ressurser", "Search resources")}
           <input
@@ -190,23 +181,20 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
             )}
           />
         </label>
-      </Hero>
-      <Section id="articles">
         <div className="resource-kinds" role="group" aria-label={t("Ressurstype", "Resource type")}>
           {([undefined, "guide", "study"] as const).map(type => <button key={type ?? "all"} type="button" aria-pressed={kind === type}
             onClick={() => update({kind: type, topic:filter, page:0, query})}>
             {type === "guide" ? t("Praktiske guider", "Practical guides") : type === "study" ? t("Bildestudier", "Visual studies") : t("Alle ressurser", "All resources")}
           </button>)}
         </div>
-        <div className="mp-section-line">
-          <h2>{t("Guider og bildestudier", "Guides and visual studies")}</h2>
-          <TopicChoices
-            label={t("Filtrer på tema", "Filter by topic")}
-            options={[{ id: -1, name: t("Alle temaer", "All topics") }, ...topics]}
-            value={filter}
-            onChange={(id) => update({query, topic: id, page: 0})}
-          />
-        </div>
+        <nav aria-label={t("Filtrer på tema", "Filter by topic")}>
+          <h2>{t("Temaer", "Topics")}</h2>
+          {[{id:-1,name:t("Alle temaer", "All topics")},...topics].map(({id,name}) =>
+            <button key={id} type="button" aria-pressed={filter===id} onClick={()=>update({query,topic:id,page:0})}>{name}</button>)}
+        </nav>
+        </aside>
+        <div className="knowledge-results">
+        <h2>{t("Guider og bildestudier", "Guides and visual studies")}</h2>
         <div className="mp-reads">
           {results.slice(visiblePage * studyPageSize, (visiblePage + 1) * studyPageSize).map((a) => (
             <article key={a.id} className="mp-read">
@@ -243,28 +231,9 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
             </button>
           </div>
         )}
-      </Section>
-      <Section tone="sand">
-        <h2>{t("Utforsk etter tema", "Explore by topic")}</h2>
-        <div className="mp-topics">
-          {topics.map(({name:c,id:i}) => (
-            <a
-              key={c}
-              href="#articles"
-              onClick={() => {
-                update({topic: i, query: "", page: 0});
-              }}
-            >
-              {c} <span aria-hidden="true">↗</span>
-            </a>
-          ))}
+        </div>
         </div>
       </Section>
-      <Closing
-        photo="resources-close"
-        locale={locale}
-        title={t("Gå fra idé til romstudie.", "Take an idea into Studio.")}
-      />
     </>
   );
 }
@@ -306,8 +275,8 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
           <div className="contact-writing">
             <header>
             <p className="mp-kicker">{paths[subject][0]}</p>
-              <h1 id="contact-title">{t("La oss snakke.", "Let’s talk.")}</h1>
-              <p>{t("Hva tenker du på? Fortell oss om rommet ditt eller spør om Studio. Vi svarer på e-post.", "What’s on your mind? Tell us about your space or ask about Studio. We’ll reply by email.")}</p>
+              <h1 id="contact-title">{t("Fra idé til virkelighet", "From imagination to reality")}</h1>
+              <p>{t("Vi gjør ideene dine synlige. Vi setter pris på muligheten til å hjelpe deg videre fra digital visualisering til et ferdig prosjekt.", "We help you turn ideas into digital designs. We’d welcome the opportunity to help you build what you imagine.")}</p>
               <a className="contact-topic-jump" href="#contact-paths">{t("Bytt tema", "Change topic")} <span aria-hidden="true">↘</span></a>
             </header>
             <SupportForm locale={locale} topic={supportTopics[subject]} newsletter={newsletter}/>
@@ -372,12 +341,9 @@ export function MarketingPages({
           <Section>
             <div className="mp-article-body">
               <p>{article.body}</p>
-              <h2>{t("Sammenlign alternativene", "Compare the options")}</h2>
-              <p>{article.compare}</p>
-              <h2>{t("Dette kan ikke bildet bekrefte", "What the image cannot confirm")}</h2>
-              <p>{article.limitation}</p>
-              <h2>{t("Neste steg", "Next step")}</h2>
-              <p>{article.nextStep}</p>
+              {article.compare && <><h2>{t("Sammenlign alternativene", "Compare the options")}</h2><p>{article.compare}</p></>}
+              {article.limitation && <><h2>{t("Dette kan ikke bildet bekrefte", "What the image cannot confirm")}</h2><p>{article.limitation}</p></>}
+              {article.nextStep && <><h2>{t("Neste steg", "Next step")}</h2><p>{article.nextStep}</p></>}
 
             </div>
           </Section>

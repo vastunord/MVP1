@@ -115,5 +115,18 @@ export function marketingResources(locale: Locale) {
       nextStep: t("Sammenlign rommet morgen og kveld før du velger lyskilder. Bestem hvor du trenger arbeidslys og hvor et mykere lys er nyttig; bruk en kvalifisert elektriker til elektrisk arbeid.", "Compare the room in the morning and evening before choosing lights. Decide where task lighting helps and where softer light is useful; use a qualified electrician for electrical work."),
     },
   ];
-  return { categories, articles:[...articles,...fieldGuides(locale)] };
+  const quickTips = guides.map((guide,index) => ({
+    id: "quick-guide-" + guide.id,
+    name: t(...guide.title),
+    image: guide.image,
+    detailImage: guide.image,
+    tags: [[6], [5], [7], [2,4], [4,7], [0,7]][index],
+    intro: t(...guide.topic),
+    body: t(...guide.body),
+    compare: "",
+    limitation: "",
+    tool: "room-reimagination",
+    nextStep: "",
+  }));
+  return { categories, articles:[...articles,...quickTips,...fieldGuides(locale)] };
 }

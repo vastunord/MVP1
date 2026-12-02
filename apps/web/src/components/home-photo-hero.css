@@ -1,11 +1,3 @@
-@font-face {
-  font-family: "Zalando Sans Expanded";
-  src: url("/fonts/zalando/expanded-latin.woff2") format("woff2");
-  font-weight: 200 900;
-  font-style: normal;
-  font-display: swap;
-}
-body:has(.photo-hero) { --font-brand: "Zalando Sans Expanded", "Inter Variable", sans-serif; font-family: var(--font-brand); }
 .photo-hero {
   color:var(--paper);
   background:#161d1b;
@@ -339,3 +331,40 @@ html body .mk-footer.home-footer {padding:.65rem 0;background:#171e1b;color:var(
 .guest-batch input:not([type="checkbox"]) {width:100%;padding:.35rem;color:var(--ink);background:var(--paper);border-radius:.4rem;}
 .guest-batch :is(form,ul,li) {display:grid;gap:.45rem;min-width:0;}
 .guest-batch img {display:block;width:100%;height:auto;border-radius:.55rem;}
+
+.photo-hero {--hero-shade:linear-gradient(180deg,#302a25a1,transparent 38%,#40362935 55%,#352f28a8),radial-gradient(ellipse at 50% 45%,#28261c94,transparent 67%);}
+.hero-aperture::after {background:var(--hero-shade);}
+[data-theme="dark"] .photo-hero {--hero-shade:linear-gradient(180deg,#131a17e0,#10161267 33%,#151b1780 74%,#111812ec),radial-gradient(ellipse at 50% 45%,#151811a0,transparent 70%);}
+@media (prefers-color-scheme:dark) {
+  [data-theme="system"] .photo-hero {--hero-shade:linear-gradient(180deg,#131a17e0,#10161267 33%,#151b1780 74%,#111812ec),radial-gradient(ellipse at 50% 45%,#151811a0,transparent 70%);}
+}
+[data-theme="light"] .photo-hero .home-brief-tools {background:linear-gradient(120deg,#f2ebdbf2,#e8e2d2ec);color:#283227;border-color:#faf5eb;}
+[data-theme="light"] .photo-hero :is(.home-composer textarea#home-brief,.composer-hint) {color:#283227;}
+[data-theme="light"] .photo-hero .home-brief-tools .composer-pill {color:#283227;border-color:#49574375;}
+[data-theme="light"] .photo-hero .home-brief-tools .composer-pill:hover {background:#35402d13;}
+
+.home-brief-tools {grid-template-columns:44px minmax(0,1fr) 44px 44px 44px max-content;}
+.home-brief-tools .composer-mic {grid-column:4;position:relative;}
+.home-brief-tools .composer-prana {grid-column:5;}
+.home-brief-tools .home-generate {grid-column:6;}
+.home-brief-tools .composer-mic button {width:100%;padding:0;justify-content:center;}
+.home-brief-tools .composer-mic button[aria-pressed="true"] {box-shadow:inset 0 0 0 2px var(--olive-sage);}
+.composer-mic-notice {position:absolute;bottom:100%;right:0;width:max-content;max-width:min(14rem,60vw);padding:.45rem;background:var(--surface);color:var(--text);z-index:1;}
+.composer-dialog#composer-model {width:min(15rem,calc(100vw - 20px));}
+.composer-dialog .model-option {min-height:38px;padding:.28rem .5rem;}
+.composer-dialog.composer-verify {width:min(24rem,calc(100vw - 20px));padding:.55rem .7rem;}
+.composer-verify > header {float:right;border:0;padding:0;margin-left:.35rem;}
+.composer-verify > header button {min-width:34px;height:44px;}
+.composer-verify .studio-mailbox-inline {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem;}
+.composer-verify .studio-mailbox-inline > :is(div,p,[type="button"]) {grid-column:1/-1;}
+.composer-verify .studio-mailbox-inline input {min-height:44px;}
+.composer-verify .render-first-consent p {margin:.1rem 0 .45rem;}
+.composer-verify .guest-batch {overflow:hidden;}
+
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .hero-aperture .hero-light::before {translate:var(--drift-x,0) var(--drift-y,0);transition:translate 12s ease-in-out;}
+}
+@media (max-width:380px) {
+  .home-brief-tools {grid-template-columns:40px minmax(38px,1fr) 40px 40px 40px max-content;}
+  .home-brief-tools .composer-pill {min-width:0;}
+}

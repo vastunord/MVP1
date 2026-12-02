@@ -14,7 +14,7 @@ for (const mobile of [false, true]) {
     await modelTrigger.press("Enter");
     const model = page.getByRole("dialog", {name: en ? "Model" : "Modell", exact: true});
     await expect(model.locator("form button")).toHaveCount(5);
-    await model.getByRole("button", {name: /^Prajñā Medium/}).click();
+    await model.getByRole("button", {name: "Prajñā Medium"}).click();
     await expect(modelTrigger).toBeFocused();
     await expect(modelTrigger).toHaveAccessibleName(/Prajñā Medium/);
     const settings = composer.getByRole("button", {name: en ? /Image settings/ : /Bildeinnstillinger/});

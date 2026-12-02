@@ -54,6 +54,7 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
     const yesNo = (value:boolean) => value ? (en ? "Yes" : "Ja") : (en ? "No" : "Nei");
     const dollars = (micro: bigint | number) => new Intl.NumberFormat(en ? "en-GB" : "nb-NO",
       {style:"currency",currency:"USD",maximumFractionDigits:6}).format(Number(micro) / 1000000);
+    const operationalReports=Object.fromEntries(Object.entries(ops).filter(([name])=>!["pendingPayments","failedPayments"].includes(name)));
     const metricLabels:Record<string,string>=en?
       {newEnquiries:"Open enquiries",notificationUnconfirmed:"Unconfirmed notifications",failedRenders:"Failed renders",openPermissions:"Active sharing permissions",pendingPayments:"Pending payments",failedPayments:"Failed payments",uncertainAttempts:"Uncertain test attempts",unresolvedRetail:"Uncertain supplier attempts",newAccounts30d:"New accounts · 30 days",renderJobs30d:"Studio jobs · 30 days",guestJobs30d:"Guest jobs · 30 days",guestEmailDeliveries30d:"Guest deliveries · 30 days"}:
       {newEnquiries:"Åpne henvendelser",notificationUnconfirmed:"Ubekreftede varsler",failedRenders:"Mislykkede visualiseringer",openPermissions:"Aktive delingstillatelser",pendingPayments:"Ventende betalinger",failedPayments:"Mislykkede betalinger",uncertainAttempts:"Uavklarte testforsøk",unresolvedRetail:"Uavklarte leverandørforsøk",newAccounts30d:"Nye kontoer · 30 dager",renderJobs30d:"Studiojobber · 30 dager",guestJobs30d:"Gjestejobber · 30 dager",guestEmailDeliveries30d:"Gjesteresultater sendt · 30 dager"};
@@ -93,7 +94,7 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
       </details>
       <ReportExplorer key={locale+filter.tab+filter.state} en={en} initialFilter={filter} initialResult={report}/>
       <details className="vn-report-ops"><summary>{en?"Operations and permissions":"Drift og tillatelser"}</summary>
-        <dl>{Object.entries({...ops,...activity}).map(([key,n])=><div key={key}><dt>{metricLabels[key]||key.replace(/^tool\./,"").replaceAll("-"," ")}</dt><dd>{n}</dd></div>)}</dl>
+        <dl>{Object.entries({...operationalReports,...activity}).map(([key,n])=><div key={key}><dt>{metricLabels[key]||key.replace(/^tool\./,"").replaceAll("-"," ")}</dt><dd>{n}</dd></div>)}</dl>
         <a href="/api/admin/support" download>{en?"Download operations CSV":"Last ned driftstall som CSV"}</a>
         <h3>{en?"Recent sharing permissions":"Nyeste delingstillatelser"}</h3>
         {grants.length?<ul>{grants.map(g=><li key={g.id}>{g.channel} · {g.policyVersion} · {g.id}</li>)}</ul>:<p>{en?"No active grants.":"Ingen aktive tillatelser."}</p>}

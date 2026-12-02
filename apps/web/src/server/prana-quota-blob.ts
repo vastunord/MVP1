@@ -1,7 +1,7 @@
 import "server-only";
-import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
+import { get, head, put, BlobNotFoundError, BlobPreconditionFailedError } from "@vercel/blob";
 import { productionStore } from "./production-target";
-import type { QuotaStore } from "./prana-quota";
+import { BlobQuotaChanged, type QuotaStore } from "./prana-quota";
 
 const pathname = "operations/prana/visitor-quota-v1.json";
 export function visitorQuotaStore(): QuotaStore {
@@ -11,6 +11,10 @@ export function visitorQuotaStore(): QuotaStore {
     throw Error("Private quota store unavailable");
   return {
     async read() {
+      const before = await head(pathname,{storeId:productionStore}).catch(error=>{
+        if (error instanceof BlobNotFoundError) return null;
+        throw error;
+      });
       const result = await get(pathname, { access: "private", storeId: productionStore, useCache: false });
       if (result === null) return null;
       if (result.statusCode !== 200) throw Error("Quota read failed");
@@ -18,9 +22,14 @@ export function visitorQuotaStore(): QuotaStore {
         await result.stream.cancel();
         throw Error("Quota read failed");
       }
-      // The ETag comes from the same response as the bytes. Concurrent writes
-      // therefore retry through the existing conditional-save path.
-      return { window: await new Response(result.stream).json(), etag:result.blob.etag };
+      const after = await head(pathname,{storeId:productionStore});
+      const window = await new Response(result.stream).json();
+      // Compare the edge response with the object API's current version. The
+      // object API supplies the exact validator accepted by conditional puts.
+      const normalize=(etag:string)=>etag.replace(/^W\//,"").replace(/^"|"$/g,"");
+      if (!before || before.etag!==after.etag || normalize(after.etag)!==normalize(result.blob.etag))
+        throw new BlobQuotaChanged();
+      return { window, etag:after.etag };
     },
     async save(value, etag) {
       try {

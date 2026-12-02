@@ -565,3 +565,10 @@
 .mk-outdoor {
   background: var(--navy);
 }
+
+.mk-footer address {font-style:normal;font-size:.82rem;line-height:1.5;}
+.mk-footer-main nav {display:flex;flex-wrap:wrap;gap:.55rem 1rem;align-content:start;}
+.mk-footer-main {grid-template-columns:repeat(3,minmax(0,1fr));}
+@media (max-width:650px) {
+  .mk-footer-main {grid-template-columns:minmax(0,1fr);}
+}

@@ -25,7 +25,7 @@ export async function POST(request:NextRequest) {
       if (request.headers.get("content-type")?.split(";")[0]!=="application/json") return reply({error:"Invalid request"},415);
       const input=await requestBody(request);
       if (input.declaration!=="private-intake-v1") return reply({error:"Confirm private storage and validation"},400);
-      const selection=intakeSelection(input.files);
+      const selection=Array.isArray(input.files) && input.files.length===0 ? [] : intakeSelection(input.files);
       const batch=await db.$transaction(tx=>prepareSourceBatch(tx,principal,selection,request.cookies.get(draftCookie)?.value));
       const response=reply({ids:batch.ids},201);
       response.cookies.set(draftCookie,batch.token,{secure:true,httpOnly:true,sameSite:"strict",path:"/",maxAge:draftLifetimeSeconds});

@@ -148,7 +148,6 @@ export function Header({
   }, [menuOpen]);
 
   const marketingLinks: HeaderLink[] = [
-    { href: publicHref("/features", locale), label: t.features },
     { href: publicHref("/gallery", locale), label: en ? "Gallery" : "Galleri" },
     { href: publicHref("/resources", locale), label: t.resources },
     { href: publicHref("/contact", locale), label: t.contact },

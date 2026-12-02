@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 type Recognition = {
   lang: string; start(): void; stop(): void; abort(): void;
@@ -7,7 +7,8 @@ type Recognition = {
   onend: (() => void) | null; onerror: (() => void) | null;
 };
 type SpeechBrowser = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-export function StudioDictation({ en, append }: { en:boolean; append:(text:string)=>void }) {
+export function StudioDictation({ en, append, compact = false }: { en:boolean; append:(text:string)=>void; compact?:boolean }) {
+  const id = useId();
   const active = useRef<Recognition | null>(null);
   const [listening,setListening] = useState(false);
   const [notice,setNotice] = useState("");
@@ -42,6 +43,18 @@ export function StudioDictation({ en, append }: { en:boolean; append:(text:strin
     };
     try { recognition.start(); setListening(true); setNotice(""); }
     catch { recognition.onerror(); }
+  }
+  if (compact) {
+    const label=listening ? (en?"Stop dictation":"Stopp diktering") : (en?"Use microphone":"Bruk mikrofon");
+    return <div className="composer-mic">
+      <button type="button" className="composer-pill" aria-label={label} aria-pressed={listening} aria-describedby={id}
+        title={label} onClick={()=>listening ? active.current?.stop() : start()}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"/></svg>
+      </button>
+      <span id={id} className={notice ? "composer-mic-notice" : "sr-only"} role="status">
+        {notice || (listening ? (en?"Listening…":"Lytter …") : (en?"Your browser may send speech to its dictation service.":"Nettleseren kan sende tale til dikteringstjenesten."))}
+      </span>
+    </div>;
   }
   return <div>
     <small>{en ? "Your browser may send speech to its dictation service." : "Nettleseren kan sende tale til dikteringstjenesten sin."}</small>

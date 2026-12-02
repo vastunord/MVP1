@@ -26,8 +26,9 @@ type Manifest = {
   policy: typeof guestRenderPolicy;
   quote: number;
   supplierScope?: string;
+  refinedPrompt?: string;
 };
-type Batch = { manifest: Manifest; children: string[]; digest: string; budget: string; projectId: string };
+export type Batch = { manifest: Manifest; children: string[]; digest: string; budget: string; projectId: string };
 
 export function guestBatchRequest(value: Record<string,unknown>) {
   const { id, prompt, ratio, count, ids } = value;
@@ -35,7 +36,7 @@ export function guestBatchRequest(value: Record<string,unknown>) {
       typeof prompt !== "string" || prompt.trim().length < 3 || prompt.length > 4000 ||
       typeof ratio !== "string" || !guestRenderRatios.some(item => item === ratio) ||
       typeof count !== "number" || !Number.isSafeInteger(count) || count < 1 || count > maxRenderBatch ||
-      !Array.isArray(ids) || ids.length < 1 || ids.length > maxRenderInputs ||
+      !Array.isArray(ids) || ids.length > maxRenderInputs ||
       ids.some(item => typeof item !== "string" || !jobIdPattern.test(item)) || new Set(ids).size !== ids.length ||
       value.model !== "fast" || value.permission !== guestRenderPolicy ||
       Object.keys(value).some(key => !["id","prompt","ratio","count","ids","model","permission"].includes(key)))
@@ -48,19 +49,22 @@ function childId(id: string, ordinal: number) {
   return value.slice(0,8)+"-"+value.slice(8,12)+"-4"+value.slice(13,16)+"-8"+value.slice(17,20)+"-"+value.slice(20,32);
 }
 
+export const childContactId = (requestId:string) => childId(requestId,0);
+
 function childBrief(batch: Batch, id: string) {
   const manifest = batch.manifest;
   const ids = manifest.source.map(item=>item.id);
-  const brief = parseRender({id,projectId:batch.projectId,sourceAssetId:ids[0],referenceIds:ids.slice(1),
-    toolId:"room-reimagination",workflow:"design",
+  const brief = parseRender({id,projectId:batch.projectId,sourceAssetId:ids[0] ?? null,referenceIds:ids.slice(1),
+    toolId:"room-reimagination",workflow:ids.length ? "design" : "concept",
     engine:manifest.model,values:manifest.ratio === "Auto" ? {} : {ratio:manifest.ratio},
-    prompt:manifest.prompt,consent:true});
+    prompt:manifest.refinedPrompt ?? manifest.prompt,consent:true},true);
   assertFundedStill(brief);
   return {...brief,hash:hash([batch.digest,id,brief.hash]),snapshot:{...brief.snapshot,outputPolicy:galleryWatermarkPolicy,batch:batch.children[0],manifestDigest:batch.digest}};
 }
 
 type ReadRepo = Pick<PrismaClient,"asset"|"auditEvent"|"$queryRaw">;
 async function revisions(db:ReadRepo, actor:Actor, projectId:string, ids:string[], principal:string) {
+  if (!ids.length) return [];
   const rows = await db.$queryRaw<{id:string;digest:string}[]>`
     SELECT a.id,a.sha256 AS digest FROM "Asset" a
     JOIN "AuditEvent" d ON d.id='studio-declaration:'||a.id AND d."workspaceId"=a."workspaceId"
@@ -91,7 +95,7 @@ async function assertGuestDispatch(tx: Prisma.TransactionClient) {
 }
 
 export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Actor, projectId:string, principal:string,
-  input:ReturnType<typeof guestBatchRequest>, consume:(tx:Prisma.TransactionClient)=>Promise<void>, supplierScope?:string) {
+  input:ReturnType<typeof guestBatchRequest>, consume:(tx:Prisma.TransactionClient)=>Promise<void>, supplierScope?:string, refinedPrompt?:string) {
   if (!actor.guest || config.fundingSource !== "noncommercial" || config.quoteMicrousd !== guestRenderUnitPrice)
     throw new RenderError(403,"Guest funding unavailable");
   const guest=actor.guest;
@@ -101,12 +105,16 @@ export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Acto
     if (await studioMailbox(tx,guest.mailboxToken)!==principal) throw new RenderError(403,"Verified mailbox required");
     const source=await revisions(tx,actor,projectId,input.ids,principal);
     const manifest:Manifest={requestId:input.id,principal,session:guest.sessionHash,source,prompt:input.prompt,ratio:input.ratio,
-      model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice, ...(supplierScope ? {supplierScope} : {})};
+      model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice, ...(supplierScope ? {supplierScope} : {}), ...(refinedPrompt ? {refinedPrompt} : {})};
     const digest=hash(manifest);
     const prior=await tx.auditEvent.findUnique({where:{id:eventId(input.id)}});
     if (prior) {
       if (prior.workspaceId!==actor.workspaceId || prior.action!==batchAction ||
-          (prior.metadata as Batch | null)?.digest!==digest)
+          !(prior.metadata as Batch | null))
+        throw new RenderError(409,"Batch key is already bound to another request");
+      const saved=prior.metadata as Batch;
+      checkBatchReplay(saved,input);
+      if (saved.manifest.principal!==principal || saved.manifest.session!==guest.sessionHash || hash(saved.manifest.source)!==hash(source))
         throw new RenderError(409,"Batch key is already bound to another request");
       return input.id;
     }

@@ -1,5 +1,12 @@
 @import "tailwindcss";
 @font-face {
+  font-family: "Zalando Sans Expanded";
+  src: url("/fonts/zalando/expanded-latin.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
   font-family: "Inter Variable";
   src: url("/fonts/inter/InterVariable.woff2") format("woff2");
   font-weight: 100 900;
@@ -64,7 +71,7 @@
   --border: var(--sage);
   --focus: var(--navy);
   --soft: var(--sand);
-  --font-brand: "Inter Variable", Arial, sans-serif;
+  --font-brand: "Zalando Sans Expanded", "Inter Variable", Arial, sans-serif;
   --weight-body: 400;
   --weight-ui: 500;
   --weight-emphasis: 600;

@@ -22,7 +22,7 @@ export function HomePhotoHero({locale, signedIn}: {locale:Locale; signedIn?:bool
       <div className="hero-entry">
         <div className="photo-hero-copy">
           <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}<br/>{en ? "before it exists." : "før det finnes."}</h1>
-          <p>{en ? "Add a room photo or floor plan. Describe what you’d like to change." : "Legg til et rombilde eller en plantegning. Beskriv hva du vil endre."}</p>
+          <p>{en ? "Describe the space you imagine, with or without a reference image." : "Beskriv rommet du ser for deg, med eller uten referansebilde."}</p>
         </div>
         <FreeStudio home locale={locale} member={signedIn} guestRendering={Boolean(guestActivation())} improveEnabled={Boolean(pranaSettings(process.env))}
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}

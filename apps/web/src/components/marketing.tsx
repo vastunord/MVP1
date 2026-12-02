@@ -73,29 +73,14 @@ export function Marketing({
 
 export function Footer({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   const t = messages(locale);
-  const groups = [
-    [
-      locale === "en" ? "Solutions" : "Løsninger",
-      [
-        [t.features, publicHref("/features", locale)],
-      ],
-    ],
-    [
-      "Studio",
-      [
-        [locale === "en" ? "Gallery" : "Galleri", publicHref("/gallery", locale)],
-      ],
-    ],
-    [
-      locale === "en" ? "Company" : "Om oss",
-      [
-        [t.about, publicHref("/about", locale)],
-        [t.resources, publicHref("/resources", locale)],
-        [t.contact, publicHref("/contact", locale)],
-        [t.faq, publicHref("/faq", locale)],
-      ],
-    ],
-  ] as const;
+  const links = [
+    [locale === "en" ? "Gallery" : "Galleri", publicHref("/gallery", locale)],
+    [t.about, publicHref("/about", locale)],
+    [t.resources, publicHref("/resources", locale)],
+    [t.contact, publicHref("/contact", locale)],
+    ["FAQs", publicHref("/faq", locale)],
+  ];
+  const company = <address>Shenoy Gruppen · {locale === "en" ? "Company no." : "Org.nr."} 936 191 371<br/>Rundtom 99, 1385 Asker</address>;
   return (
     <footer className={compact ? "mk-footer home-footer" : "mk-footer"}>
       <div className="mk-wrap">
@@ -110,19 +95,13 @@ export function Footer({ locale, compact = false }: { locale: Locale; compact?: 
             />
             <p>{t.foot}</p>
           </div>
-          {groups.map(([label, links]) => (
-            <div key={label}>
-              <strong>{label}</strong>
-              {links.map(([name, url]) => (
-                <Link href={url} key={url}>
-                  {name}
-                </Link>
-              ))}
-            </div>
-          ))}
+          <div>{company}</div>
+          <nav aria-label={locale === "en" ? "Footer" : "Bunnmeny"}>
+            {links.map(([name,url]) => <Link href={url} key={url}>{name}</Link>)}
+          </nav>
         </div>}
         <div className="vn-footer-privacy">
-          {compact && <Link href={publicHref("/faq", locale)}>{t.faq}</Link>}
+          {compact && <>{company}<Link href={publicHref("/faq", locale)}>FAQs</Link></>}
           <Link href={publicHref("/terms", locale)}>{locale === "en" ? "Terms of use" : "Bruksvilkår"}</Link>
           <Link href={publicHref("/privacy", locale)}>{locale === "en" ? "Privacy and cookies" : "Personvern og informasjonskapsler"}</Link>
           <CookieSettingsButton locale={locale} />

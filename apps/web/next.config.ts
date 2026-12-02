@@ -5,6 +5,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: {
     "/api/studio/renders": ["./public/brand/vastunord-primary-*.svg"],
+    "/api/studio/batches": ["./public/brand/vastunord-primary-*.svg"],
     "/api/guest/studio": ["./public/brand/vastunord-primary-*.svg"],
     "/api/internal/*": ["./public/brand/vastunord-primary-*.svg"],
   },

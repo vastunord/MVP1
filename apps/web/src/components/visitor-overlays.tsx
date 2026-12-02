@@ -513,6 +513,7 @@ export function VisitorExperience({
     >
       {children}
       <div className="vn-visitor-dock">
+        {home && <button type="button" className="vn-dock-button vn-cookie-dock" aria-label={en ? "Cookie settings" : "Innstillinger for informasjonskapsler"} title={en ? "Cookie settings" : "Innstillinger for informasjonskapsler"} onClick={() => launch("preferences")}><DockIcon kind="cookie"/></button>}
         {!home && dockRoute && display === "minimized" && choices && (
           <button
             ref={newsletterDock}
@@ -535,7 +536,7 @@ export function VisitorExperience({
           aria-expanded={layer === "prana"}
           onClick={() => layer === "prana" ? document.querySelector<HTMLButtonElement>(".vn-prana-dialog .vn-panel-close")?.click() : launch("prana")}
         >
-          <Image alt="" src="/brand/prana.svg" width={33} height={33} />
+          <Image alt="" src="/brand/prana.svg" unoptimized width={33} height={33} />
         </button>
       </div>
       {layer && (

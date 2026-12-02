@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 
+export class BlobQuotaChanged extends Error {}
+
 type Entry = {hour: number; visitor: string; user?: string};
 type DailyWindow = {day: number; entries: Entry[]};
 type LegacyWindow = {hour: number; callers: string[]};
@@ -46,7 +48,11 @@ export async function reserveConsultation(store: QuotaStore, client: string, sec
   }
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const record = await store.read();
+    const record = await store.read().catch(error => {
+      if (error instanceof BlobQuotaChanged) return undefined;
+      throw error;
+    });
+    if (record===undefined) continue;
     if (record && !record.etag) throw Error("Quota record unavailable");
     const entries = record ? activeEntries(record.window, day, hour) : [];
     const current = entries.filter(e => e.hour === hour);
@@ -59,5 +65,5 @@ export async function reserveConsultation(store: QuotaStore, client: string, sec
     const next = {day, entries: [...entries, {hour, visitor: visitorKey(hour), ...(user ? {user} : {})}]};
     if (await store.save(next, record?.etag)) return true;
   }
-  return false;
+  throw new BlobQuotaChanged("Quota record changed repeatedly");
 }

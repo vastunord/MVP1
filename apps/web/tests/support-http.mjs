@@ -16,7 +16,8 @@ const require = createRequire(import.meta.url);
 const dev = createRequire(createRequire(require.resolve("prisma/package.json")).resolve("@prisma/dev"));
 const { PGlite } = dev("@electric-sql/pglite");
 const { PGLiteSocketServer } = dev("@electric-sql/pglite-socket");
-const origin = "http://127.0.0.1:3187";
+const fixturePort=process.env.VN_SUPPORT_FIXTURE_PORT || "3187";
+const origin = "http://127.0.0.1:"+fixturePort;
 const localOnly = "data:text/javascript," + encodeURIComponent(`
   import {appendFile} from "node:fs/promises";
   const fetchLocal = globalThis.fetch;
@@ -51,7 +52,7 @@ test("built support routes authenticate two local users, protect admin operation
     const port = Number(socket.getServerConn().split(":").at(-1));
     assert.ok(port>0 && port<65536);
     const env = Object.fromEntries(["PATH","Path","SystemRoot","WINDIR","TEMP","TMP","HOME","USERPROFILE"].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
-    server = spawn(process.execPath,["--import",localOnly,"node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port","3187"],{
+    server = spawn(process.execPath,["--import",localOnly,"node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",fixturePort],{
       cwd:new URL("../",import.meta.url),stdio:["ignore","pipe","pipe"],
       env:{...env,NODE_ENV:"production",APP_ENV:"development",VERCEL:"",VERCEL_ENV:"",BETTER_AUTH_URL:origin,
         AUTH_EMAIL_PROVIDER:"resend",AUTH_EMAIL_FROM:"fixture@example.invalid",RESEND_API_KEY:"fixture-disabled",
@@ -61,9 +62,10 @@ test("built support routes authenticate two local users, protect admin operation
     });
     let ready = false;
     server.stdout.on("data",chunk=>{if(/ready in/i.test(chunk.toString()))ready=true;});
-    server.stderr.resume();
+    let failure="";
+    server.stderr.on("data",chunk=>{failure+=chunk.toString();});
     for(let i=0;i<120 && !ready && server.exitCode===null;i++) await new Promise(resolve=>setTimeout(resolve,250));
-    assert.ok(ready && server.exitCode===null,"Fixture application must start on its dedicated loopback port");
+    assert.ok(ready && server.exitCode===null,"Fixture application must start on its dedicated loopback port. "+failure.slice(0,600));
     const send = (path,body,cookie,method="POST",site=origin)=>fetch(origin+path,{method,redirect:"manual",
       headers:{"content-type":"application/json",origin:site,...(cookie?{cookie}:{})},body:JSON.stringify(body)});
     async function login(id) {
@@ -106,19 +108,24 @@ test("built support routes authenticate two local users, protect admin operation
     }
     assert.equal((await send("/api/admin/support/report",{tab:"enquiries"},operator,"POST","https://example.invalid")).status,403);
     assert.equal((await send("/api/admin/support/report",{tab:"secret"},operator)).status,400);
-    for(const tab of ["newsletter","activity","transactions","prana"]){
+    for(const tab of ["newsletter","activity","prana"]){
       const res=await send("/api/admin/support/report",{tab},operator);
       assert.equal(res.status,200,tab+" report");const report=await res.json();
       assert.equal(report.filtered,tab==="newsletter"?1:0);assert.ok(!JSON.stringify(report).includes(input.email));
     }
-    await memory.exec(`INSERT INTO "BillingAgreement"(id,"userId",provider,"merchantId","planSnapshot")
-      VALUES('fixture-agreement','customer','stripe','fixture-private-merchant','{}');
-      INSERT INTO "BillingCharge"(id,"agreementId","providerRef",amount,currency,"periodStart","periodEnd","includedUnits",state,"capturedAmount","refundedAmount")
-      VALUES('fixture-charge','fixture-agreement','fixture-private-reference',12500,'NOK','2026-10-24T22:00Z','2026-11-24T23:00Z',1,'PARTIAL_REFUND',12500,2500);`);
-    const filteredTransaction=await send("/api/admin/support/report",{tab:"transactions",state:"PARTIAL_REFUND",from:"2026-10-25",to:"2026-10-25"},operator);
-    assert.equal(filteredTransaction.status,200);const charge=await filteredTransaction.json();
-    assert.equal(charge.rows[0].status,"PARTIAL_REFUND");assert.match(charge.rows[0].detail,/NOK 125\.00/);
-    assert.equal(JSON.stringify(charge).includes("fixture-private-"),false,"safe internal references only");
+    assert.equal((await send("/api/admin/support/report",{tab:"transactions"},operator)).status,400);
+    await memory.exec(`INSERT INTO "Project"(id,"workspaceId",name,"updatedAt") VALUES ('fixture-report-project','customer','Report project',now());
+      INSERT INTO "RenderJob"(id,"workspaceId","projectId","toolId",state,"submissionSettings","updatedAt") VALUES
+      ('fixture-report-job','customer','fixture-report-project','room-reimagination','SUCCEEDED','{"batch":"fixture-report-job"}',now());
+      INSERT INTO "Verification"(id,identifier,value,"expiresAt","createdAt","updatedAt") VALUES
+      ('vn:studio-mail:render-contact:fixture-report-job','fixture-report-contact','{"email":"render@example.invalid","device":"Desktop","browser":"Chrome","network":"192.0.2.0/24","language":"en"}',NOW()+interval '1 day',now(),now())`);
+    const activity=await send("/api/admin/support/report",{tab:"activity",search:"render@example.invalid"},operator);
+    assert.equal(activity.status,200);
+    const recorded=(await activity.json()).rows[0];
+    assert.equal(recorded.email,"render@example.invalid");
+    assert.match(recorded.detail,/Desktop \/ Chrome.*192\.0\.2\.0\/24/);
+    await memory.query(`UPDATE "Verification" SET "expiresAt"=now()-interval '1 second' WHERE identifier='fixture-report-contact'`);
+    assert.equal((await (await send("/api/admin/support/report",{tab:"activity",search:"render@example.invalid"},operator)).json()).filtered,0);
     // These columns hold UTC without timezone. Oslo's clock change on October 25,
     // 2026 makes this local report date 25 hours, from 22:00Z to 23:00Z.
     for(const [index,utc] of ["2026-10-24 21:59:59","2026-10-24 22:00:00","2026-10-25 22:59:59","2026-10-25 23:00:00"].entries()){

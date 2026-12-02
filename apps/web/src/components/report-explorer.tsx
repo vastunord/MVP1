@@ -3,10 +3,9 @@ import {useRef,useState,type FormEvent} from "react";
 import {defaultFilters,reportStates,reportTabs,type ReportFilter,type ReportResult,type ReportTab} from "@/lib/report-explorer";
 
 const words:Record<string,[string,string]>={newsletter:["Nyhetsbrev","Newsletter"],enquiries:["Henvendelser","Enquiries"],
-  prana:["Delte Prana-samtaler","Shared Prana conversations"],activity:["Studioaktivitet","Studio activity"],transactions:["Transaksjoner","Transactions"],
+  prana:["Delte Prana-samtaler","Shared Prana conversations"],activity:["Studioaktivitet","Studio activity"],
   confirmed:["Bekreftet","Confirmed"],pending:["Venter","Pending"],withdrawn:["Avmeldt","Unsubscribed"],open:["Åpen","Open"],resolved:["Løst","Resolved"],
   QUEUED:["I kø","Queued"],RUNNING:["Pågår","Running"],SUCCEEDED:["Fullført","Completed"],FAILED:["Mislykket","Failed"],CANCELLED:["Avbrutt","Cancelled"],
-  PAID:["Betalt","Paid"],PENDING:["Venter","Pending"],REFUNDED:["Refundert","Refunded"],PARTIAL_REFUND:["Delvis refundert","Partially refunded"],
   account:["Konto","Account"],guest:["Gjest","Guest"]};
 
 export function ReportExplorer({en,initialFilter,initialResult}:{en:boolean;initialFilter:ReportFilter;initialResult:ReportResult}){
@@ -44,8 +43,7 @@ export function ReportExplorer({en,initialFilter,initialResult}:{en:boolean;init
   const descriptions:Record<ReportTab,string>={newsletter:t("Påmeldinger, bekreftelser og avmeldinger.","Subscriptions, confirmations and withdrawals."),
     enquiries:t("Meldinger fra kontaktskjemaet og status for oppfølging.","Messages from the contact form and their follow-up status."),
     prana:t("Bare samtaleutdrag som brukere selv har delt med support.","Only excerpts people explicitly shared with support."),
-    activity:t("Registrerte jobber i Studio og tilhørende utfall.","Recorded Studio jobs and their outcomes."),
-    transactions:t("Registrerte betalinger og perioder. Ingen betalingshandlinger utføres her.","Recorded charges and billing periods. This view is read-only.")};
+    activity:t("Jobbstatus, bekreftet e-post og begrensede enhets- og nettverksopplysninger.","Job status, verified email, and limited device and network details.")};
   return <section className="vn-report-browser" aria-busy={busy}>
     <div className="vn-report-title"><h2>{t("Utforsk rapporter","Explore reports")}</h2>
       <button type="button" disabled={busy} onClick={()=>void fetchReport(filter)}>↻ {t("Oppdater","Refresh")}</button></div>

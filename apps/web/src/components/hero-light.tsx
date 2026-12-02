@@ -17,6 +17,28 @@ export function HeroLight({ viewport = false }: { viewport?: boolean }) {
     let visible = false, unavailable = false, frame = 0, last = 0, lastMove = 0;
     let x = 0, y = 0, targetX = 0, targetY = 0, intensity = 0;
     let renderer: ReturnType<typeof createRefraction> = null;
+    let driftTimer = 0, driftX = .22, driftY = .3, nextX = .65, nextY = .39, driftSince = 0;
+    const driftPeriod = 16000;
+    function ambient(now: number) {
+      if (viewport || !visible || document.hidden || !motion.matches || transparency.matches) return;
+      if (!pointer.matches || unavailable || !image!.complete || !image!.naturalWidth) return;
+      if (!renderer) {
+        renderer = createRefraction(canvas!, image!, viewport);
+        if (!renderer) { unavailable = true; return; }
+        resize();
+      }
+      if (!driftSince) driftSince = now;
+      const elapsed = Math.min(1, (now - driftSince) / driftPeriod);
+      if (elapsed === 1) {
+        driftX = nextX; driftY = nextY;
+        nextX = .16 + Math.random() * .68; nextY = .2 + Math.random() * .55;
+        driftSince = now;
+      }
+      const blend = elapsed * elapsed * (3 - 2 * elapsed);
+      renderer.draw((driftX + (nextX - driftX) * blend) * stage!.clientWidth,
+        (driftY + (nextY - driftY) * blend) * stage!.clientHeight, .16, (now % 600000) * .00025);
+      canvas!.style.opacity = "1";
+    }
 
     function stop() {
       cancelAnimationFrame(frame);
@@ -29,6 +51,19 @@ export function HeroLight({ viewport = false }: { viewport?: boolean }) {
       const active = visible && !document.hidden && motion.matches && !transparency.matches;
       light!.dataset.moving = String(active);
       if (!active || !pointer.matches) stop();
+      window.clearInterval(driftTimer);
+      if (active && !viewport) {
+        light!.style.setProperty("--drift-x",(Math.random()*5-2.5)+"%");
+        light!.style.setProperty("--drift-y",(Math.random()*5-2.5)+"%");
+        driftTimer = window.setInterval(() => {
+          const now=performance.now();
+          if (!frame) ambient(now);
+          if (Math.floor(now/12000)!==Math.floor((now-100)/12000)) {
+            light!.style.setProperty("--drift-x",(Math.random()*5-2.5)+"%");
+            light!.style.setProperty("--drift-y",(Math.random()*5-2.5)+"%");
+          }
+        }, 85);
+      }
     }
     function resize() {
       if (renderer) renderer.resize(stage!.clientWidth, stage!.clientHeight);
@@ -47,8 +82,8 @@ export function HeroLight({ viewport = false }: { viewport?: boolean }) {
       y += (targetY - y) * follow;
       const target = now - lastMove < 115 ? 1 : 0;
       intensity += (target - intensity) * (1 - Math.exp(-dt / (target ? 85 : 410)));
-      if (!target && intensity < .01) { stop(); return; }
-      renderer?.draw(x, y, intensity, (now % 600000) * .0007);
+      if (!target && intensity < .01) { stop(); ambient(now); return; }
+      renderer?.draw(x, y, viewport ? intensity : Math.max(.16,intensity), (now % 600000) * .0007);
       canvas!.style.opacity = "1";
       frame = requestAnimationFrame(draw);
     }
@@ -86,6 +121,7 @@ export function HeroLight({ viewport = false }: { viewport?: boolean }) {
     pointerTarget.addEventListener("pointermove", move as EventListener, { passive: true });
     return () => {
       stop();
+      window.clearInterval(driftTimer);
       renderer?.dispose();
       bounds.disconnect();
       visibility.disconnect();

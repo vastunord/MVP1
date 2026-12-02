@@ -1,7 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { isProduction, isTrustedMutationOrigin } from "./auth-readiness";
 import { requestBody, requestContext } from "./request-auth";
-import { reserveConsultation } from "./prana-quota";
+import { BlobQuotaChanged, reserveConsultation } from "./prana-quota";
 import { visitorQuotaStore } from "./prana-quota-blob";
 import {
   askPrana,
@@ -112,6 +112,7 @@ export async function answerTextRequest(
       mode === "improve" && result.kind !== "home" ? 422 : 200,
     );
   } catch (error) {
+    if (error instanceof BlobQuotaChanged) return reply({status:"unavailable",reason:"quota_store_busy"},503);
     if (!(error instanceof GroqLimitReached)) console.warn("prana_request_unavailable", {stage, reason: error instanceof Error && ["Invalid response","Incomplete response","Consultation unavailable","Invalid provider response"].includes(error.message) ? error.message : "request_failed"});
     return error instanceof GroqLimitReached
       ? reply({ status: "limited", reason: "provider_capacity" }, 429)
