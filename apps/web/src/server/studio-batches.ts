@@ -15,6 +15,7 @@ const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(valu
 const eventId = (id: string) => "studio-batch:" + id;
 type AssetRevision = {id:string; digest:string};
 type Manifest = {
+  requestId: string;
   principal: string;
   session: string;
   source: AssetRevision[];
@@ -99,7 +100,7 @@ export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Acto
     await guestScopeCheck(tx,guest,actor.workspaceId,projectId);
     if (await studioMailbox(tx,guest.mailboxToken)!==principal) throw new RenderError(403,"Verified mailbox required");
     const source=await revisions(tx,actor,projectId,input.ids,principal);
-    const manifest:Manifest={principal,session:guest.sessionHash,source,prompt:input.prompt,ratio:input.ratio,
+    const manifest:Manifest={requestId:input.id,principal,session:guest.sessionHash,source,prompt:input.prompt,ratio:input.ratio,
       model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice, ...(supplierScope ? {supplierScope} : {})};
     const digest=hash(manifest);
     const prior=await tx.auditEvent.findUnique({where:{id:eventId(input.id)}});
@@ -206,7 +207,7 @@ export async function advanceQueuedGuestBatch(db:PrismaClient, config:Config) {
     JOIN "GuestStudioAttempt" g ON g."jobId"=j.id
     JOIN "GuestStudioSession" s ON s."keyHash"=g."sessionHash" AND s."expiresAt">now()
     JOIN "AuditEvent" e ON e.action=${batchAction} AND e."workspaceId"=j."workspaceId"
-      AND e.metadata->>'digest'=j."submissionSettings"->>'manifestDigest'
+      AND e.metadata->>'digest'=j."submissionSettings"->>'manifestDigest' AND (e.metadata->'children') ? j.id
     WHERE r."budgetId"=${config.campaignId} AND (
       j.state='RUNNING' OR (j.state='QUEUED' AND r.state='RESERVED'
         AND j."createdAt">((clock_timestamp() AT TIME ZONE 'UTC')-interval '23 hours')))

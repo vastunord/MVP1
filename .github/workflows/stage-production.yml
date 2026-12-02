@@ -46,12 +46,15 @@ jobs:
         run: |
           import json, os, urllib.request
           from urllib.error import HTTPError
+          active = os.environ["GITHUB_REF_NAME"].startswith(("vn-production-activate-", "vn-production-stage-controlled-", "vn-production-stage-public-"))
           url = "https://api.vercel.com/v10/projects/prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0/env?teamId=team_XXq1MkmBmNipFuTqB7Ozv6GV&decrypt=false"
           request = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["VERCEL_TOKEN"]})
           try:
               with urllib.request.urlopen(request, timeout=15) as response:
                   names = {item["key"] for item in json.load(response)["envs"] if "production" in item.get("target", [])}
           except (HTTPError, OSError, ValueError, KeyError):
+              if active:
+                  raise SystemExit("Cannot verify protected configuration for guest activation")
               print("Production environment metadata unavailable")
           else:
               for required in ("STUDIO_TURNSTILE_SITE_KEY", "STUDIO_TURNSTILE_SECRET_KEY",
@@ -60,6 +63,12 @@ jobs:
                                "VN_STUDIO_PRIVATE_INTAKE", "VN_STUDIO_MNML_PROCESSING_SCOPE", "VN_STUDIO_TEST_EMAIL",
                                "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET", "NeonCodexAdmin", "DIRECT_DATABASE_URL"):
                   print(required, "set" if required in names else "missing")
+              if active:
+                  prerequisites = {"STUDIO_TURNSTILE_SITE_KEY", "STUDIO_TURNSTILE_SECRET_KEY", "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET"}
+                  if "public-" in os.environ["GITHUB_REF_NAME"]:
+                      prerequisites.update({"MNML_NONCOMMERCIAL_BUDGET_ID", "VN_STUDIO_MNML_PROCESSING_SCOPE"})
+                  if missing := sorted(prerequisites - names):
+                      raise SystemExit("Missing protected Production activation settings: " + ", ".join(missing))
       - name: Stage without assigning the public alias
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
