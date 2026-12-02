@@ -1,5 +1,16 @@
 # Production release execution
 
+## 2 December 2026 · Website refinements and shorter controlled rendering flow
+
+Canonical Production serves `cb39cd6a5edc21d39ade57afe00d8a7a44a3f2df` at `dpl_F3VfGvNDjukLYVy9yVZg731Q3KMM`. The previous compatible controlled deployment is `dpl_6eau4SE7e9MxwwF4Ez6rWL8X7UMn`. Public render admission remains closed. [Protected build and readiness](https://github.com/vastunord/MVP1/actions/runs/46983202607) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46983436314)
+
+Both chat and brief improvement returned HTTP 200 with actual Groq answers after using the object API's exact conditional-write validator for the shared quota. Chromium exercised the canonical homepage, cookie and upload controls, light/dark contrast, passive WebGL drift, compact verification opening, the shared brand, and the Knowledge, About, Gallery, Contact, FAQ and legal pages at 320 and 1440 px. About fits within one viewport of scrolling at those sizes. The legacy Knowledge redirect preserves search. The protected report redirected anonymous visitors to sign-in.
+
+No live render was submitted during this refinement. The isolated fixture validated the compact verification sequence, prompt-only MNML request with Prana's refined brief, automatic passwordless result email and deduplication. The protected report fixture verified permission checks, masked network, device and email expiry. Build, typecheck, lint and 176 unit tests passed. The new automatic email path still needs a human-verified Production render.
+
+The read-only 23:18 Oslo result found two existing verified sessions under the controlled mailbox, and two separate completed single-output batches. Stored marked WebP dimensions were 2752×1536 and 2048×2048. USD 0.198 settled, no unresolved or pending holds, USD 9.802 company headroom and three remaining campaign attempts (USD 0.297). The operator observed zero accepted result emails. Actual inbox receipt, reopening, byte-level download verification and a separate two-output batch remain open. [Read-only outcome snapshot](https://github.com/vastunord/MVP1/actions/runs/46983523056)
+
+
 ## 2 December 2026 · Controlled canonical rendering activation
 
 | Item | Evidence |
