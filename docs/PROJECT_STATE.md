@@ -1,6 +1,8 @@
 # Vastu Nord — current project handoff (living document)
 ## 2 December 2026 · Astra homepage design workspace
 
+Production serves application source `b15cb9aa15800561e0e3d94cb4e34fbe4b4981ab` from `feat/v7-brand-photo-entry` on `vastunord-web.vercel.app`, deployment `dpl_6tft67AdSJswQdZacKNWzwfJakFv`. Vercel verified the canonical alias. Public Chromium sessions verified the released source and used the composer at 320, 390, 768 and 1440 CSS pixels across English and Norwegian. One English design prompt received a genuine HTTP 200 Prana rewrite, which appeared inline and was successfully undone. File previews, settings and downloaded drafts worked on the public site. The local build also passed 12 Playwright tests and separate drag-and-drop and clipboard checks. The previous deployment is `dpl_9zxXeK1rt3Nt4MUTq3jYgS84A27f`. [Stage](https://github.com/vastunord/MVP1/actions/runs/46870945796) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46871177746)
+
 The English and Norwegian homepages use the original living-room photograph and a dark glass composer. The editor expands while typing and cycles through architectural briefs while idle. A visitor can attach local room photos or plans, choose Astra, a requested aspect ratio, quality and output count, and download the brief. Explore Possibilities reviews the local draft. These settings express design intent. Supplier dispatch, customer funding and private intake retain their existing gates.
 
 Improve Prompt uses the existing protected Prana text endpoint. Only the prompt and locale are sent on an explicit click. A successful suggestion replaces the text inline and can be undone. An unavailable service leaves the text in the editor.
