@@ -7,9 +7,9 @@ The [activation checklist](../../prompts/20261202/VASTUNORD_RENDERING_TESTING_AC
 | Item | Required evidence |
 |---|---|
 | Canonical Turnstile | Matching real widget site and server keys for `vastunord-web.vercel.app` in protected Vercel Production settings. |
-| Supplier and budget | Read-only confirmation of account entitlement, applicable pricing and existing balance, documented processing scope for the selected test media, and the corresponding durable budget binding. |
+| Supplier and budget | The tested USD 0.099 quote and balance for five units passed. The protected operator provisioned a five-attempt USD 0.495 ledger and wired it into controlled mode. Public output rights still require the account’s paid-API-balance provenance and a reviewed processing scope. |
 | Controlled test | After guarded activation, observe real code redemption and result delivery using the controlled mailbox, then reopen and download in a fresh browser. |
-| Public rollout and operations | Complete guest publication/restriction review, observe the controlled journey, verify the protected admin and worker, then stage public mode separately. |
+| Public rollout and operations | Observe the controlled journey, verify authenticated admin and scheduled lifecycle operations, and stage public mode separately after the actual account rights and scope are confirmed. |
 
 [Deployment and evidence](../GO_LIVE_EXECUTION.md)
 

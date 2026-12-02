@@ -10,7 +10,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { PrismaClient } from "../../../apps/web/src/generated/prisma/client.ts";
 import { checkStudioExposure, readStudioExposure } from "../../../apps/web/src/server/studio-daily-cost.ts";
 
-import { admitGuestBatch, guestBatchRequest } from "../../../apps/web/src/server/studio-batches.ts";
+import { admitGuestBatch, expireUnclaimedGuestJob, guestBatchRequest } from "../../../apps/web/src/server/studio-batches.ts";
 import { guestDailyAllowance, guestIdentity, guestToken, tokenHash } from "../../../apps/web/src/server/guest-studio.ts";
 import { intakeSelection, prepareSourceBatch, receiveSource } from "../../../apps/web/src/server/studio-source-intake.ts";
 
@@ -64,6 +64,25 @@ try {
   assert.equal((await guestDailyAllowance(db,principal)).remaining,0);
   const reserved=await db.retailSupplierAttempt.count({where:{budgetId:budget}});
   assert.equal(reserved,5);
+  const [neverSent,uncertain]=await db.retailSupplierAttempt.findMany({where:{budgetId:budget},take:2,select:{jobId:true}});
+  await db.renderJob.updateMany({where:{id:{in:[neverSent.jobId,uncertain.jobId]}},data:{createdAt:new Date(Date.now()-25*3600000)}});
+  await db.retailSupplierAttempt.update({where:{jobId:uncertain.jobId},data:{state:"UNCERTAIN"}});
+  assert.equal(await expireUnclaimedGuestJob(db),true);
+  assert.equal(await expireUnclaimedGuestJob(db),false);
+  assert.equal((await db.renderJob.findUniqueOrThrow({where:{id:neverSent.jobId}})).state,"CANCELLED");
+  assert.equal((await db.retailSupplierAttempt.findUniqueOrThrow({where:{jobId:neverSent.jobId}})).settledMicrousd,0);
+  assert.equal((await db.retailSupplierAttempt.findUniqueOrThrow({where:{jobId:uncertain.jobId}})).state,"UNCERTAIN");
+  console.log("The expiry worker released only the never-dispatched hold and preserved the uncertain hold.");
+  const {rows:[dst]}=await migrationClient.query(`
+    WITH local_days(day,expect_hours) AS (VALUES (DATE '2026-03-29',23),(DATE '2026-10-25',25)),
+    periods AS (
+      SELECT day,expect_hours, day::timestamp AT TIME ZONE 'Europe/Oslo' AS start,
+        (day+1)::timestamp AT TIME ZONE 'Europe/Oslo' AS end_at FROM local_days
+    ) SELECT bool_and(extract(epoch FROM (end_at-start))/3600=expect_hours AND
+      ((end_at-interval '1 second') AT TIME ZONE 'Europe/Oslo')::date=day AND
+      (end_at AT TIME ZONE 'Europe/Oslo')::date=day+1) AS valid FROM periods`);
+  assert.equal(dst.valid,true);
+  console.log("Europe/Oslo spring and autumn calendar days roll over correctly at midnight after 23 and 25 hours.");
   // Move the purely local admission holds out of the separate company-cap scenario below.
   await db.retailSupplierAttempt.updateMany({where:{budgetId:budget},data:{state:"SETTLED",settledMicrousd:0}});
   console.log("Two independent PostgreSQL sessions raced for the same verified mailbox's fifth output unit. Exactly one request committed.");

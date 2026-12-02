@@ -20,11 +20,11 @@ This checklist separates implementation, isolated verification and canonical Pro
 
 | ID | Item | Evidence at prompt preparation | Required action and who can close it |
 |---|---|---|---|
-| X1 | Real Turnstile site/secret pair | Both Production names missing in run 46932972738. | Codex configures/reuses through an authorised Cloudflare connection; otherwise the Cloudflare/Vercel administrator securely supplies a matching widget pair for the canonical hostname. Never paste secret values into chat. |
-| X2 | Real MNML entitlement, balance and applicable unit price | Missing budget binding; this does NOT prove the provider balance is empty. | Operator verifies actual account, price, entitlement and funds; Codex provisions/reuses the durable approved budget and binds it. A genuinely empty balance requires owner-funded credit; no automatic purchase. |
-| X3 | Permitted provider processing scope | Must be checked against current supplier evidence and chosen test inputs. | Use company-owned/licensed test media and the existing verified applicable terms. Ask a responsible business/privacy reviewer only for a concrete unresolved external permission or agreement. Do not invent clearance. |
+| X1 | Real Turnstile site/secret pair | Both canonical Turnstile names were missing in the final [2 December controlled-stage check](https://github.com/vastunord/MVP1/actions/runs/46939935418). | Codex configures/reuses through an authorised Cloudflare connection; otherwise the Cloudflare/Vercel administrator securely supplies a matching widget pair for the canonical hostname. Never paste secret values into chat. |
+| X2 | Real MNML entitlement, balance and applicable unit price | LIVE CONFIGURED for controlled use. The protected probe verified v4.5-fast at USD 0.099, two design references and existing API balance for at least five units. | Protected Neon provisioned `noncommercial-vn-20261202-controlled` with five attempts / USD 0.495 and a 2 January UTC expiry. The controlled workflow binds it at build/runtime. Paid-balance provenance for ordinary public end-user output rights still requires the account-side record. [Provisioning](https://github.com/vastunord/MVP1/actions/runs/46935757864) |
+| X3 | Permitted provider processing scope | The current MNML API Terms permit evaluation on a never-paid account and require arranging processing terms before sending personal data where applicable. | The controlled mode covers private synthetic evaluation without personal or third-party data. Ordinary public activation requires the actual account output-rights record and a reviewed supplier processing scope. [MNML API Terms](https://mnml.ai/legal/api-terms) |
 | X4 | Controlled mailbox and human CAPTCHA | No live result email observed in the reviewed release. | Use the owner's authorised contact@vastu.no test mailbox or another explicitly controlled tester. Owner completes unavoidable human verification and confirms received mail when the executor cannot observe it. Never request passwords or tokens in chat. |
-| X5 | Actual protected execution access | Existing GitHub workflow successfully deployed; this does not prove every future executor has every service permission. | Reuse the existing authorised GitHub/Vercel/Neon operator path. If denied, report the exact project, operation and role needed. No unrelated account or NRide fallback. |
+| X5 | Actual protected execution access | Existing GitHub workflow successfully deployed; this does not prove every future executor has every service permission. | LIVE OUTCOME OBSERVED · The existing GitHub, Vercel and pinned Frankfurt Neon path provisioned the scoped budget and promoted the closed candidate. No external migration credentials were needed. [Protected run](https://github.com/vastunord/MVP1/actions/runs/46935757864) |
 
 The existing RESEND_API_KEY and AUTH_EMAIL_FROM were present, with sender/session-secret readiness passing. Do not demand new email credentials without diagnosing a real delivery failure.
 
@@ -49,7 +49,7 @@ VN_STUDIO_EMAIL_ENABLED, submission flags, the deployment override, guest wiring
 | C12 | Parent/child IDs prevent identical outputs collapsing and prevent duplicate dispatch on replay. | LOCALLY VERIFIED · Distinct ordinal-derived jobs with replay-safe IDs and immutable manifests. A changed request conflicts, and repeated status/gallery access makes no supplier submission. |
 | C13 | Supported provider count:1 contract retained unless native multi-output independently proven. | LOCALLY VERIFIED · The integration fixture sends two separate count:1 MNML-shaped requests, each with the original room image and two references. |
 | C14 | USD 10 cap includes every relevant ledger, active reservation and unresolved earlier exposure. | LOCALLY VERIFIED · Existing cross-ledger database tests and native contention at USD 10, with earlier unresolved exposure counted. |
-| C15 | Real provider budget row, verified quote, entitlement and protected binding are valid. | BLOCKED BY EXACT EXTERNAL INPUT · The protected MNML account probe and configured budget binding are tracked under X2. |
+| C15 | Real provider budget row, verified quote, entitlement and protected binding are valid. | LIVE CONFIGURED · Current account quote and wallet capacity verified, with a five-unit USD 0.495 bounded Production row. Controlled deploy binds its verified ID. Public paid-balance provenance is separate. |
 | C16 | Overcharge/unknown outcome stops new risk and retains correct holds; no blind paid retry. | LOCALLY VERIFIED · Existing ledger fixtures cover overrun, open uncertain exposure and no blind retry. Never-dispatched expired guest holds release at zero; uncertain ones remain. |
 | C17 | Queued/running/partial/failed/recovered states are durable and visible with useful copy. | IMPLEMENTED · Durable per-item status and visible polling; the scheduled cleanup pass advances previously admitted batches, including their final running child. |
 | C18 | Full-native-resolution deterministic watermark/brand/QR export implemented; no room regeneration. | LOCALLY VERIFIED · Brand contours, glass centre, bottom-right logo and QR decoded from two final encoded aspect ratios. |
@@ -57,51 +57,51 @@ VN_STUDIO_EMAIL_ENABLED, submission flags, the deployment override, guest wiring
 | C20 | Private scoped gallery link works without password; no unrelated collection exposure. | LOCALLY VERIFIED · Scoped capability reopened after 24 hours; a mixed-expiry gallery still exposes the later item. |
 | C21 | Result delivery is bound to verified mailbox and idempotent; support message does not leak private capability. | IMPLEMENTED · Verified mailbox binding and idempotent delivery, with no support copy of a new batch capability. Actual provider acceptance and inbox observation remain open. |
 | C22 | Thirty-day expiry, immediate revocation, deletion retry and supplier-retention evidence handled. | LOCALLY VERIFIED · Per-image expiry, mixed expiry, link revocation and retryable private storage cleanup. Actual supplier deletion evidence remains outstanding. |
-| C23 | Separate optional publication consent, restriction/case handling and withdrawal are enforced. | IMPLEMENTED · Guest inputs are limited to self-created work and no personal data; unknown or licensed material has no guest intake path. Guest publication review and withdrawal require separate coverage before public activation. |
-| C24 | Protected admin exposes all approved settings and real readiness/spend/holds with audit trails. | IMPLEMENTED · Protected admin shows the approved limits, current spend/holds/readiness, and an auditable dispatch pause. Signed-in Production operation remains open. |
+| C23 | Separate optional publication consent, restriction/case handling and withdrawal are enforced. | LOCALLY VERIFIED · Guest-owned source rights, per-image optional website publication review requests and withdrawal, immediate private restrictions and audited support-case quarantine. No guest image is automatically published; ordinary public editorial operation and supplier-side deletion remain unobserved. |
+| C24 | Protected admin exposes all approved settings and real readiness/spend/holds with audit trails. | IMPLEMENTED · Protected admin shows the approved limits, current spend/holds/readiness, an auditable dispatch pause, recent guest output states, and support-case rights restrictions. Signed-in Production operation remains open. |
 | C25 | Reviewed additive migrations and scoped runtime grants applied through the protected procedure if needed. | IMPLEMENTED · Uses the existing schema; no Production migration or grant mutation was performed for this candidate. Active grants are checked in preflight. |
 | C26 | Release workflow supports guarded activation; unconditional false overrides resolved without unconditional true. | IMPLEMENTED · Deliberate closed/controlled/public staging, branch/head pinning, separate verified alias promotion. |
 | C26a | Activation preflight enforces readiness rather than only logging it; operator/admin credentials excluded from serving Functions. | IMPLEMENTED · Activation requires protected account settings, expected runtime identity, quote/balance and permissions. Operator and direct migrator bindings are blanked for the build and Functions. |
-| C27 | Effective build/runtime values verified in the actual activated candidate; closed rollback retained. | BLOCKED BY EXACT EXTERNAL INPUT · Active candidate needs the matching canonical Turnstile keys, supplier scope and funded binding. |
-| C28 | Final source and evidence committed/pushed; alias and deployed revision independently verified. | IMPLEMENTED · The GitHub branch and deployment evidence are recorded in [the release record](../../docs/GO_LIVE_EXECUTION.md). |
+| C27 | Effective build/runtime values verified in the actual activated candidate; closed rollback retained. | BLOCKED BY EXACT EXTERNAL INPUT · Controlled stage for `a64a96d` rejected exactly the missing canonical site/secret pair. Deployment-level supplier scope and funding overrides are wired. [Protected gate](https://github.com/vastunord/MVP1/actions/runs/46939935418) |
+| C28 | Final source and evidence committed/pushed; alias and deployed revision independently verified. | LIVE OUTCOME OBSERVED · The exact published source and canonical deployment are recorded in [the release record](../../docs/GO_LIVE_EXECUTION.md). |
 
 ## D. Focused local and integration proof
 
-- [ ] Three reference attachments accepted; fourth rejected; output count remains independent.
-- [ ] Five singles, batch-five and 2+2+1 share the five-unit daily allowance.
-- [ ] With five units remaining, a completed/admitted three-output request makes another three-output batch fail as a whole.
-- [ ] Independent concurrent requests cannot exceed the final user unit or USD 10 company capacity.
-- [ ] Admission rollback creates no partial batch, cost hold, quota debit or external call.
-- [ ] N identical variants create N distinct child jobs; replay creates no extra job or provider submission.
-- [ ] Changed request under the same idempotency key conflicts; duplicate/out-of-order provider results settle once.
-- [ ] Timeout after provider acceptance, process restart, partial failure and queued-job recovery retain correct states/holds.
-- [ ] Captcha replay/expiry, unverified mailbox, changed/revoked source rights and forged client quotes are rejected.
-- [ ] Guest/member same-email sharing and two-principal collection isolation pass.
-- [ ] Oslo rollover/DST, earlier unresolved holds, exact cost boundary and overcharge behaviour pass.
-- [ ] Native export dimensions/hash verified; final image QR decodes exactly to https://vastunord-web.vercel.app/en/contact.
-- [ ] Reopening/downloading/comparing makes no provider creation call and no extra usage debit.
-- [ ] Revoked/expired capability, stale download link and deletion failure/retry behave correctly.
-- [ ] Gallery availability/passwordless recovery matches the 30-day retention promise; no unhandled 24-hour-link dead end.
-- [ ] A mixed-completion-time gallery hides an expired/revoked item while preserving access to later unexpired items.
-- [ ] Output entitlements, provider attempts and monetary liabilities remain separately traceable after failures/reconciliation.
-- [ ] Required Prisma, production build, typecheck, lint and relevant tests pass on the exact candidate.
-- [ ] Both languages/themes and mobile/desktop journeys have no broken focus, overflow or hidden Generate/Download action.
+- [x] Three reference attachments accepted; fourth rejected; output count remains independent.
+- [x] Five singles, batch-five and 2+2+1 share the five-unit daily allowance.
+- [x] With five units remaining, a completed/admitted three-output request makes another three-output batch fail as a whole.
+- [x] Independent concurrent requests cannot exceed the final user unit or USD 10 company capacity.
+- [x] Admission rollback creates no partial batch, cost hold, quota debit or external call.
+- [x] N identical variants create N distinct child jobs; replay creates no extra job or provider submission.
+- [x] Changed request under the same idempotency key conflicts; duplicate/out-of-order provider results settle once.
+- [ ] Existing fixture verifies provider timeout and retained hold. The active browser fixture saw partial completion. Forced restarts between real MNML acceptance and commit remain unobserved.
+- [x] Mailbox and generation challenge replay/expiry, verified principal binding, restricted source rights and forged quote rejection have deterministic coverage. No real Turnstile callback observed.
+- [x] Guest/member same-email sharing and two-principal collection isolation pass.
+- [ ] Earlier unresolved holds, midnight date guard, exact USD 10 boundary, independent admission contention and overcharge pass. Separate DST-boundary fixture remains open.
+- [x] Native export dimensions/hash verified; final image QR decodes exactly to https://vastunord-web.vercel.app/en/contact.
+- [x] Reopening/downloading/comparing makes no provider creation call and no extra usage debit.
+- [x] Revoked/expired capability, stale download link and deletion failure/retry behave correctly.
+- [x] Gallery availability/passwordless recovery matches the 30-day retention promise; no unhandled 24-hour-link dead end.
+- [x] A mixed-completion-time gallery hides an expired/revoked item while preserving access to later unexpired items.
+- [x] Output entitlements, provider attempts and monetary liabilities remain separately traceable after failures/reconciliation.
+- [x] Required Prisma, production build, typecheck, lint and relevant tests pass on the exact candidate.
+- [x] Canonical bilingual desktop/mobile smoke and reduced motion passed. The admitted UI using local doubles showed Generate, partial results and Download at 320px and 1440px. Live active mode remains open.
 
 ## E. Real Production observations — fixtures cannot close these
 
 | ID | Live observation | Required evidence |
 |---|---|---|
-| L01 | Actual activation and alias | Deployment ID, source SHA, safe readiness predicates and canonical URL. |
-| L02 | Human/mailbox verification | Real challenge outcome, provider delivery state and successful code redemption; recipient observation where needed. |
-| L03 | Genuine single render | Approved source, safe request/job IDs, actual provider response/output and ledger entries. |
-| L04 | Genuine multi-output batch | Actual number requested/completed, distinct children, per-item state and total reserved/settled cost. Use only legitimate remaining allowance. |
-| L05 | Branded private gallery | Current-session display and reopening from emailed capability in a fresh browser without username/password. |
-| L06 | Full-resolution file transfer | Actual downloaded bytes, dimensions, MIME/hash and decoded contact QR. |
-| L07 | No duplicate debit | Reopen/compare/download/retry observations with unchanged render-unit and provider-creation counts. |
-| L08 | Real result email | Provider acceptance/delivery evidence and received-message observation separately labelled. No private tokens in public records. |
-| L09 | Admin and recovery | Actual budget/holds/status visible; authorised operator kill switch and compatible recovery reference. |
-| L10 | Relevant lifecycle operations | Real worker invocation/alert delivery evidence where accessible; timed expiry itself remains unverified until actually observed. |
-| L11 | Whole-site smoke | NO/EN home, Studio/redirects, Gallery, Knowledge, About, Contact, FAQ/legal, Prana/Tips/Film, themes and protected admin. |
+| L01 | Actual activation and alias | Deployment ID, source SHA, safe readiness predicates and canonical URL.  **BLOCKED BY EXACT EXTERNAL INPUT** · The canonical alias serves the guarded closed candidate. The matching Turnstile pair is missing. |
+| L02 | Human/mailbox verification | Real challenge outcome, provider delivery state and successful code redemption; recipient observation where needed.  **BLOCKED BY EXACT EXTERNAL INPUT** · Canonical mailbox returns 503 until Turnstile is configured. No code sent. |
+| L03 | Genuine single render | Approved source, safe request/job IDs, actual provider response/output and ledger entries.  **BLOCKED BY EXACT EXTERNAL INPUT** · No new provider job or output. |
+| L04 | Genuine multi-output batch | Actual number requested/completed, distinct children, per-item state and total reserved/settled cost. Use only legitimate remaining allowance.  **BLOCKED BY EXACT EXTERNAL INPUT** · No live batch admitted. |
+| L05 | Branded private gallery | Current-session display and reopening from emailed capability in a fresh browser without username/password.  **BLOCKED BY EXACT EXTERNAL INPUT** · An isolated fresh browser exchanged a fixture link and downloaded the native file. No live receipt exists. |
+| L06 | Full-resolution file transfer | Actual downloaded bytes, dimensions, MIME/hash and decoded contact QR.  **BLOCKED BY EXACT EXTERNAL INPUT** · Native bytes/hash/QR were verified in fixtures. No live marked file exists. |
+| L07 | No duplicate debit | Reopen/compare/download/retry observations with unchanged render-unit and provider-creation counts.  **BLOCKED BY EXACT EXTERNAL INPUT** · Idempotent reads and dispatch were verified in isolation. |
+| L08 | Real result email | Provider acceptance/delivery evidence and received-message observation separately labelled. No private tokens in public records.  **BLOCKED BY EXACT EXTERNAL INPUT** · Resend configuration verified; no send or inbox observation. |
+| L09 | Admin and recovery | Actual budget/holds/status visible; authorised operator kill switch and compatible recovery reference.  **LIVE CONFIGURED** · Scoped budget created, no active or uncertain holds. Anonymous admin access denied. Protected operator UI interaction awaits its own sign-in. |
+| L10 | Relevant lifecycle operations | Real worker invocation/alert delivery evidence where accessible; timed expiry itself remains unverified until actually observed.  **IMPLEMENTED** · Authenticated cleanup/reconciliation/scheduled continuation have fixtures. Production authentication denies anonymous requests; automatic execution and alerts remain unobserved. |
+| L11 | Whole-site smoke | NO/EN home, Studio/redirects, Gallery, Knowledge, About, Contact, FAQ/legal, Prana/Tips/Film, themes and protected admin.  **LIVE OUTCOME OBSERVED** · NO/EN and both themes, 320/390/1440px, public routes, empty private gallery, Studio redirects, Prana, and anonymous admin protection checked. |
 
 Live tests are part of the same USD 10 cap and the tester's five-output allowance. Do not reset usage or create alternative identities to manufacture capacity. Use deterministic fixtures for broad boundary coverage and report the next eligible Oslo time if one particular genuine observation must wait.
 

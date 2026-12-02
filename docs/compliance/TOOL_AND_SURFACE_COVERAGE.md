@@ -2,7 +2,7 @@
 
 ## 2 December · Guest batches
 
-The new guest route binds each of up to three self-created sources to the verified mailbox, draft and version digest. Current supplier permission is private processing only. Ready assets have a verified marked native export, per-result expiry and a revocable, passwordless gallery. Public publication of guest assets remains closed. Current Production configuration, Engineering gaps and actual output/delivery evidence are tracked in the [rendering acceptance checklist](../../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACCEPTANCE.md).
+The new guest route binds each of up to three self-created sources to the verified mailbox, draft and version digest. Current supplier permission is private processing only. Ready assets have a verified marked native export, per-result expiry and a revocable, passwordless gallery. Per-image editorial review requests and withdrawals are separate from render permission. Creator withdrawal and approved support-case restrictions immediately hide affected assets. Guest publication remains closed. Current Production configuration, Engineering gaps and actual output/delivery evidence are tracked in the [rendering acceptance checklist](../../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACCEPTANCE.md).
 
 The current deployment is `394edb8`. A six-session native PostgreSQL fixture verified cross-transaction budget contention. [Canonical release and evidence](../GO_LIVE_EXECUTION.md)
 
