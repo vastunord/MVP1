@@ -4,6 +4,7 @@ import pg from "pg";
 import { studioVerificationStatus } from "../src/server/studio-challenge.ts";
 import { releaseServiceChecks } from "../src/server/release-service-checks.ts";
 import { readStudioExposure } from "../src/server/studio-daily-cost.ts";
+import { guestDailyAllowance, guestIdentity } from "../src/server/guest-studio.ts";
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import { controlledRenderingAllowanceReady } from "../src/lib/studio-test-access.ts";
 import { noncommercialSupplyReady } from "../src/server/retail-render-budget.ts";
@@ -13,6 +14,21 @@ import {
   isProductionDatabase,
   productionRuntimeRole,
 } from "../src/server/production-target.ts";
+
+export async function guestStudioPermissions(db) {
+  const {rows:[guest]}=await db.query(`SELECT NOT EXISTS (
+    SELECT FROM (VALUES ('GuestStudioSession','SELECT'),('GuestStudioSession','INSERT'),
+      ('GuestStudioAttempt','SELECT'),('AuditEvent','SELECT'),('AuditEvent','INSERT'),('AssetVersion','SELECT')) p(tbl,op)
+    WHERE NOT coalesce(has_table_privilege(current_user,to_regclass(format('public.%I',tbl)),op),false))
+    AND NOT EXISTS (
+      SELECT FROM unnest(ARRAY['jobId','sessionHash','ipHash']) c(col)
+      WHERE NOT coalesce(has_column_privilege(current_user,to_regclass('public."GuestStudioAttempt"'),col,'INSERT'),false))
+    AND has_column_privilege(current_user,to_regclass('public."GuestStudioAttempt"'),'emailHash','UPDATE')
+    AND has_column_privilege(current_user,to_regclass('public."GuestStudioAttempt"'),'deliveredAt','UPDATE')
+    AND has_column_privilege(current_user,to_regclass('public."Asset"'),'state','UPDATE') AS ready`);
+  return guest.ready === true;
+}
+
 if (process.env.VERCEL_ENV === "production") {
   if (process.env.VN_PRANA_DIAGNOSTIC === "1") {
     const {get, put, head} = await import("@vercel/blob");
@@ -210,15 +226,10 @@ if (process.env.VERCEL_ENV === "production") {
       }
       if (verified && serviceChecks.guestActivation) {
         probeStage="guest ledger and private intake";
-        const {rows:[guest]}=await db.query(`SELECT NOT EXISTS (
-          SELECT FROM (VALUES ('GuestStudioSession','SELECT'),('GuestStudioSession','INSERT'),
-            ('GuestStudioAttempt','SELECT'),('GuestStudioAttempt','INSERT'),
-            ('AuditEvent','SELECT'),('AuditEvent','INSERT'),('AssetVersion','SELECT')) p(tbl,op)
-          WHERE NOT coalesce(has_table_privilege(current_user,to_regclass(format('public.%I',tbl)),op),false))
-          AND has_column_privilege(current_user,'public."GuestStudioAttempt"','emailHash','UPDATE')
-          AND has_column_privilege(current_user,'public."Asset"','state','UPDATE') AS ready`);
+        const grantsReady = await guestStudioPermissions(db);
+        console.log("VN Production guest least-privilege grants", grantsReady);
         const key=process.env.MNMLAPI?.trim() || process.env.MNML_API_KEY?.trim();
-        verified=guest.ready===true && Boolean(key && await verifyTestRenderQuote(key,fetch,2,5)===99000);
+        verified=grantsReady && Boolean(key && await verifyTestRenderQuote(key,fetch,2,5)===99000);
         console.log("VN Production guest schema, permissions and configured model capacity",verified);
       }
       if (verified && process.env.VN_PROBE_STUDIO_READONLY==="1") {
@@ -233,6 +244,21 @@ if (process.env.VERCEL_ENV === "production") {
             (SELECT count(*)::int FROM "RenderJob" WHERE "providerJobId" IS NOT NULL) AS "recordedProviderJobs",
             (SELECT coalesce(sum("chargedUsd"*1000000),0)::bigint FROM "RenderJob") AS "recordedGrossMicrousd"`);
           console.log("VN Production read-only Studio ledger",JSON.stringify({settled,held,earlier,exposure,overrun,...counts}));
+          if (process.env.VN_STUDIO_ACTIVATION_MODE === "controlled") {
+            probeStage = "bounded controlled budget and mailbox allowance";
+            const {rows:[budget]} = await db.query(`SELECT b.active AND b."startsAt" <= now() AND now() < b."endsAt" AS active,
+              b."endsAt", b."maxAttempts", b."maxMicrousd", b."maxUnitMicrousd",
+              count(a."jobId")::int AS attempts, coalesce(sum(a."reservedMicrousd"),0)::bigint AS "committedMicrousd",
+              count(*) FILTER(WHERE a.state='RESERVED')::int AS pending,
+              count(*) FILTER(WHERE a.state='UNCERTAIN')::int AS uncertain
+              FROM "RetailSupplierBudget" b LEFT JOIN "RetailSupplierAttempt" a ON a."budgetId"=b.id
+              WHERE b.id=$1 GROUP BY b.id`, [process.env.MNML_NONCOMMERCIAL_BUDGET_ID]);
+            const principal=guestIdentity("email",process.env.VN_STUDIO_TEST_EMAIL,process.env.BETTER_AUTH_SECRET);
+            const allowance=await guestDailyAllowance(adapter, principal);
+            verified=Boolean(budget?.active && budget.maxAttempts===5 && String(budget.maxMicrousd)==="495000" &&
+              budget.maxUnitMicrousd===99000 && !overrun && BigInt(exposure) <= 10000000n);
+            console.log("VN Production controlled readiness",JSON.stringify({verified,budget,allowance}));
+          }
         }
       }
       console.log(
