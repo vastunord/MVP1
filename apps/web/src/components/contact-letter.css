@@ -97,3 +97,12 @@
   .contact-sheet {padding-block:.55rem;}
   #contact-form .vn-support-form fieldset {row-gap:.28rem;}
 }
+@media (max-width:440px) and (max-height:650px) {
+  .contact-writing h1 {font-size:clamp(1.28rem,6.5vw,1.75rem);line-height:1.06;}
+  #contact-form .vn-support-form label {line-height:1.2;}
+  #contact-form .vn-support-form .vn-support-check {font-size:.77rem;line-height:1.2;}
+  #contact-form .vn-support-form .vn-support-assist {margin-block:0;}
+}
+@media (max-width:440px) {
+  .contact-writing header > p:not(.mp-kicker) {display:block;font-size:.77rem;line-height:1.35;}
+}
