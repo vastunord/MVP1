@@ -9,6 +9,10 @@ import {readReport} from "@/server/report-explorer";
 import {ReportExplorer} from "@/components/report-explorer";
 import {SupportSummary} from "@/components/support-summary";
 import {readStudioExposure, studioDailyCapMicrousd} from "@/server/studio-daily-cost";
+import {StudioDispatchControl} from "@/components/studio-dispatch-control";
+import {guestDispatchPaused} from "@/server/studio-batches";
+import {guestActivation} from "@/server/studio-activation";
+import {dailyFreeRenderLimit,maxRenderInputs,maxRenderBatch} from "@/lib/render-entitlement";
 import {studioVerificationStatus} from "@/server/studio-challenge";
 import {productionStore} from "@/server/production-target";
 import {ReportConstruction} from "@/components/report-construction";
@@ -33,6 +37,8 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
         tx.consentGrant.findMany({where:{state:"GRANTED"},orderBy:{grantedAt:"desc"},take:10,select:{id:true,channel:true,policyVersion:true}})]);
     });
     const capacity = await ctx.db.$transaction(tx => readStudioExposure(tx)).catch(() => null);
+    const activation=guestActivation();
+    const dispatchPaused=await guestDispatchPaused(ctx.db).catch(()=>null);
     const verification = studioVerificationStatus(process.env);
     const mailbox = Object.values(verification).every(Boolean);
     const intake = mailbox && process.env.VN_STUDIO_PRIVATE_INTAKE === "true" && process.env.BLOB_STORE_ID === productionStore;
@@ -48,8 +54,14 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
         <Link href={en?"?lang=nb":"?lang=en"} hrefLang={en?"nb":"en"}>{en?"Norsk":"English"}</Link></header>
       <section className="vn-report-summary"><h2>{en?"Operations summary":"Driftssammendrag"}</h2><SupportSummary en={en}/></section>
       <details className="vn-report-ops"><summary>{en ? "Free Studio controls and daily budget" : "Kontroller og dagsbudsjett for gratis Studio"}</summary>
-        <p>{en ? "New render requests are paused. The daily allowance is five images and five chargeable attempts per verified email, measured in Oslo time." : "Nye genereringer er stanset. Dagsgrensen er fem bilder og fem belastbare forsøk per bekreftet e-postadresse, etter Oslo-tid."}</p>
+        <p>{activation?.mode==="public" ? (en?"Public guest submissions enabled.":"Gjesteinnsending er aktivert.") :
+          activation?.mode==="controlled" ? (en?"Controlled mailbox testing only.":"Kun kontrollert e-posttesting.") :
+          (en?"New render requests are paused.":"Nye genereringer er stanset.")}</p>
+        {dispatchPaused!==null && <StudioDispatchControl en={en} initial={dispatchPaused}/>}
         <dl>
+          <div><dt>{en?"Input images per batch":"Bildefiler per forespørsel"}</dt><dd>{maxRenderInputs}</dd></div>
+          <div><dt>{en?"Output units per verified identity (Europe/Oslo)":"Bilder per bekreftet identitet (Europe/Oslo)"}</dt><dd>{dailyFreeRenderLimit}</dd></div>
+          <div><dt>{en?"Maximum batch size":"Største generering"}</dt><dd>{maxRenderBatch}</dd></div>
           <div><dt>{en ? "Company daily cap" : "Selskapets dagsgrense"}</dt><dd>{dollars(studioDailyCapMicrousd)}</dd></div>
           <div><dt>{en ? "Mailbox verification available" : "E-postbekreftelse tilgjengelig"}</dt><dd>{yesNo(mailbox)}</dd></div>
           <div><dt>{en ? "Turnstile configured" : "Turnstile konfigurert"}</dt><dd>{yesNo(verification.captcha)}</dd></div>

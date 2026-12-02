@@ -7,8 +7,8 @@ type Widget = {
 };
 declare global { interface Window { turnstile?: Widget } }
 
-export function StudioHumanCheck({ sitekey, binding, en, onToken }: {
-  sitekey:string; binding:string; en:boolean; onToken:(value:string)=>void;
+export function StudioHumanCheck({ sitekey, binding, en, onToken, action = "studio_email" }: {
+  sitekey:string; binding:string; en:boolean; action?:string; onToken:(value:string)=>void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -16,7 +16,7 @@ export function StudioHumanCheck({ sitekey, binding, en, onToken }: {
     let script: HTMLScriptElement | undefined;
     function render() {
       if (window.turnstile && container.current) {
-        widget = window.turnstile.render(container.current,{sitekey,cData:binding,action:"studio_email",
+        widget = window.turnstile.render(container.current,{sitekey,cData:binding,action,
           language:en ? "en" : "nb",size:"flexible",callback:onToken,
           "expired-callback":() => onToken(""),"error-callback":() => onToken("")});
       }
@@ -34,6 +34,6 @@ export function StudioHumanCheck({ sitekey, binding, en, onToken }: {
       if (widget !== undefined) window.turnstile?.remove(widget);
       if (script) { script.onload = null; script.onerror = null; script.remove(); }
     };
-  },[binding,en,onToken,sitekey]);
+  },[action,binding,en,onToken,sitekey]);
   return <div ref={container} aria-label={en ? "Human verification" : "Menneskelig bekreftelse"}/>;
 }

@@ -3,6 +3,7 @@ export const firstRenderWatermarkPolicy = "vastunord-diagonal-v1";
 export const previousRenderWatermarkPolicy = "vastunord-diagonal-v2";
 export const disclosureV3 = "vastunord-disclosure-v3";
 export const renderWatermarkPolicy = "vastunord-olive-glass-v4";
+export const galleryWatermarkPolicy = "vastunord-gallery-glass-qr-v5";
 export const paidRenderPolicy = "vastunord-paid-clean-v1";
 
 export function hasRenderWatermark(settings: unknown) {
@@ -10,7 +11,7 @@ export function hasRenderWatermark(settings: unknown) {
     typeof settings === "object" &&
     settings !== null &&
     "outputPolicy" in settings &&
-    [firstRenderWatermarkPolicy, previousRenderWatermarkPolicy, disclosureV3, renderWatermarkPolicy].some(
+    [firstRenderWatermarkPolicy, previousRenderWatermarkPolicy, disclosureV3, renderWatermarkPolicy, galleryWatermarkPolicy].some(
       (policy) => settings.outputPolicy === policy,
     )
   );
@@ -27,7 +28,7 @@ export function currentRenderWatermark(settings: unknown) {
 
 export function requiresRenderDisclosure(settings: unknown) {
   return typeof settings === "object" && settings !== null &&
-    "outputPolicy" in settings && (settings.outputPolicy === disclosureV3 || settings.outputPolicy === renderWatermarkPolicy);
+    "outputPolicy" in settings && (settings.outputPolicy === disclosureV3 || settings.outputPolicy === renderWatermarkPolicy || settings.outputPolicy === galleryWatermarkPolicy);
 }
 
 export const renderMasterKey = (workspaceId: string, assetId: string) =>

@@ -1,7 +1,7 @@
 name: Vastu Nord Production release
 on:
   push:
-    tags: ['vn-production-stage-*', 'vn-production-promote-*']
+    tags: ['vn-production-stage-*', 'vn-production-activate-*', 'vn-production-promote-*']
 
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   stage:
-    if: startsWith(github.ref_name, 'vn-production-stage-')
+    if: startsWith(github.ref_name, 'vn-production-stage-') || startsWith(github.ref_name, 'vn-production-activate-')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -24,7 +24,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = vastunord/MVP1
-          test "$GITHUB_REF_NAME" = "vn-production-stage-$GITHUB_SHA"
+          case "$GITHUB_REF_NAME" in
+            "vn-production-stage-$GITHUB_SHA"|"vn-production-activate-controlled-$GITHUB_SHA"|"vn-production-activate-public-$GITHUB_SHA") ;;
+            *) exit 1 ;;
+          esac
           test "$(gh api repos/vastunord/MVP1/git/ref/heads/feat/v7-brand-photo-entry --jq .object.sha)" = "$GITHUB_SHA"
       - name: Package the exact tracked application
         run: |
@@ -54,7 +57,8 @@ jobs:
               for required in ("STUDIO_TURNSTILE_SITE_KEY", "STUDIO_TURNSTILE_SECRET_KEY",
                                "VN_STUDIO_EMAIL_ENABLED", "MNML_NONCOMMERCIAL_BUDGET_ID",
                                "MNML_SUBMISSION_ENABLED", "MNML_GUEST_SUBMISSION_ENABLED",
-                               "RESEND_API_KEY", "AUTH_EMAIL_FROM"):
+                               "VN_STUDIO_PRIVATE_INTAKE", "VN_STUDIO_MNML_PROCESSING_SCOPE", "VN_STUDIO_TEST_EMAIL",
+                               "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET"):
                   print(required, "set" if required in names else "missing")
       - name: Stage without assigning the public alias
         env:
@@ -70,12 +74,24 @@ jobs:
           for feature in AUTH_ENABLED GOOGLE_OAUTH_ENABLED MEDIA_UPLOADS_ENABLED MNML_RENDERING_ENABLED PRANA_ENABLED; do
             flags+=(--env "$feature=true" --build-env "$feature=true")
           done
-          "$RUNNER_TEMP/vn-cli/node_modules/.bin/vercel" deploy "${flags[@]}" --yes --prod --skip-domain --archive=tgz \
+          mode=closed
+          active=false
+          case "$GITHUB_REF_NAME" in
+            vn-production-activate-controlled-*) mode=controlled; active=true ;;
+            vn-production-activate-public-*) mode=public; active=true ;;
+          esac
+          if [ "$active" = true ]; then
+            flags+=(--env VN_STUDIO_EMAIL_ENABLED=true --build-env VN_STUDIO_EMAIL_ENABLED=true)
+            flags+=(--env VN_STUDIO_PRIVATE_INTAKE=true --build-env VN_STUDIO_PRIVATE_INTAKE=true)
+          fi
+          "$RUNNER_TEMP/vn-cli/node_modules/.bin/vercel" deploy "${flags[@]}" --yes --prod --skip-domain --archive=tgz --logs \
             --token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID" \
-            --meta "sourceCommit=$GITHUB_SHA" --meta "githubCommitSha=$GITHUB_SHA" \
-            --build-env VN_NEON_OPERATOR=off --build-env VN_PRANA_DIAGNOSTIC=0 --build-env VN_PROBE_RELEASE_PROVIDERS=0 \
-            --env MNML_SUBMISSION_ENABLED=false --build-env MNML_SUBMISSION_ENABLED=false \
-            --env MNML_GUEST_SUBMISSION_ENABLED=false --build-env MNML_GUEST_SUBMISSION_ENABLED=false
+            --meta "sourceCommit=$GITHUB_SHA" --meta "githubCommitSha=$GITHUB_SHA" --meta "studioActivation=$mode" \
+            --build-env VN_NEON_OPERATOR=off --build-env VN_PRANA_DIAGNOSTIC=0 --build-env VN_PROBE_RELEASE_PROVIDERS=0 --build-env VN_PROBE_STUDIO_READONLY=1 \
+            --env NeonCodexAdmin= --build-env NeonCodexAdmin= --env DIRECT_DATABASE_URL= --build-env DIRECT_DATABASE_URL= \
+            --env "VN_STUDIO_ACTIVATION_MODE=$mode" --build-env "VN_STUDIO_ACTIVATION_MODE=$mode" \
+            --env "MNML_SUBMISSION_ENABLED=$active" --build-env "MNML_SUBMISSION_ENABLED=$active" \
+            --env "MNML_GUEST_SUBMISSION_ENABLED=$active" --build-env "MNML_GUEST_SUBMISSION_ENABLED=$active"
 
       - name: Confirm staged source and record rollback identity
         env:
@@ -86,6 +102,8 @@ jobs:
           project='prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0'
           team='team_XXq1MkmBmNipFuTqB7Ozv6GV'
           sha=os.environ['GITHUB_SHA']
+          tag=os.environ['GITHUB_REF_NAME']
+          mode='controlled' if tag.startswith('vn-production-activate-controlled-') else 'public' if tag.startswith('vn-production-activate-public-') else 'closed'
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args):
                   return None
@@ -96,7 +114,7 @@ jobs:
               with client.open(req,timeout=20) as r:
                   return json.load(r)
           listed=read('v6/deployments','&projectId='+project+'&target=production&limit=20')['deployments']
-          match=next((d for d in listed if (d.get('meta') or {}).get('sourceCommit')==sha and d.get('state')=='READY'),None)
+          match=next((d for d in listed if (d.get('meta') or {}).get('sourceCommit')==sha and (d.get('meta') or {}).get('studioActivation')==mode and d.get('state')=='READY'),None)
           if not match:
               raise SystemExit('No ready candidate for the tagged source')
           live=read('v13/deployments/vastunord-web.vercel.app')

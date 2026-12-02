@@ -4,6 +4,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { Header } from "@/components/header";
 import { StudioShell, Directory } from "@/components/workspace";
 import { studioVerificationStatus } from "@/server/studio-challenge";
+import { guestActivation } from "@/server/studio-activation";
 import { FreeStudio } from "@/components/free-studio";
 import { Editor } from "@/components/editor";
 import { editorialSample } from "@/lib/visual-studies";
@@ -86,7 +87,7 @@ export default async function Page({
   if (["profile", "credits", "wallet", "billing", "updates", "settings", "dashboard"].includes(path[0])) {
     redirect("/app");
   }
-  if (path.length === 2 && ["tools", "editor"].includes(path[0]) && findTool(path[1]) && process.env.MNML_SUBMISSION_ENABLED !== "true") redirect("/app");
+  if (path.length === 2 && ["tools", "editor"].includes(path[0]) && findTool(path[1]) && (process.env.MNML_SUBMISSION_ENABLED !== "true" || process.env.MNML_GUEST_SUBMISSION_ENABLED === "true")) redirect("/app");
   let locale = await savedLocale();
   const pref = (await cookies()).get("vn-theme")?.value;
   let theme: "light" | "dark" | "system" =
@@ -102,6 +103,7 @@ export default async function Page({
     (path.length === 1 && ["library", "studio", "tools"].includes(path[0]));
   if (path.length === 1 && path[0] === "prana")
     redirect(publicHref("/", locale) + "?assistant=prana");
+  if (isLibrary && guestActivation()) redirect(publicHref("/", locale));
   const tool =
     path.length === 2 && path[0] === "tools" ? findTool(path[1]) : undefined;
   const sample = tool

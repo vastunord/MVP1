@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 2 December 2026 · Rendering activation candidate
+
+The application branch started at `b8f1931`. The current candidate connects the homepage to verified-email guest rendering, permits one base image and up to two design references, and reserves the full selected 1–5-output batch transactionally before dispatch. MNML receives one request per image. The existing Oslo-day USD 10 company cap applies across the ledgers. New exports are private, watermarked at native resolution, and expire individually after 30 days. Verified visitors can recover a previous gallery and revoke its emailed links.
+
+The disposable PostgreSQL suite passed quota/replay, mocked dispatch, durable native export SHA-256, gallery reopening, mixed expiry and revocation. Local Chromium verified the closed bilingual interface. The production workflow now explicitly separates a closed candidate, a controlled mailbox activation and public activation. No live submit or email was sent during implementation. See the [activation checklist](../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACCEPTANCE.md) and [release record](GO_LIVE_EXECUTION.md) for current live evidence.
+
 ## 2 December 2026 · Explicit approval to complete real rendering and testing
 
 The owner explicitly authorises resolving the rendering blockers, publishing the intended source and completing bounded Production testing. Read [the rendering activation prompt](../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACTIVATION.md) and [its acceptance/external-input checklist](../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACCEPTANCE.md). These files are execution instructions, not evidence that activation is complete.

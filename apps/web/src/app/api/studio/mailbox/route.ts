@@ -16,7 +16,7 @@ function available() {
   return Object.values(studioVerificationStatus(process.env)).every(Boolean);
 }
 export async function GET(request: NextRequest) {
-  if (getSessionCookie(request.headers)) {
+  if (!request.nextUrl.searchParams.has("guest") && getSessionCookie(request.headers)) {
     const context = await requestContext(request);
     if (!("response" in context)) {
       try {
@@ -56,6 +56,9 @@ export async function POST(request: NextRequest) {
   try {
     if ((input.action === "challenge" || input.action === "send") && typeof input.email === "string" && validDeliveryEmail(input.email.trim())) {
       const address = input.email.trim();
+      if (process.env.VN_STUDIO_ACTIVATION_MODE==="controlled" &&
+          address.toLowerCase()!==process.env.VN_STUDIO_TEST_EMAIL?.trim().toLowerCase())
+        return reply("unavailable",503);
       const emailHash = guestIdentity("email",address,secret);
       if (input.action === "challenge") {
         const {nonce,binding} = emailChallenge(emailHash,secret);
@@ -72,7 +75,7 @@ export async function POST(request: NextRequest) {
         return issueStudioCode(tx,address,network,secret);
       });
       const en = input.locale === "en";
-      await sendTransactionalEmail(address, en ? "Your Vastu Nord verification code" : "Bekreftelseskoden din fra Vastu Nord",
+      await sendTransactionalEmail(address, en ? "Your VastuNord verification code" : "Bekreftelseskoden din fra VastuNord",
         en ? `Your Studio code is ${code}. Enter it in the same browser within 10 minutes. If you did not request it, you can ignore this message.`
            : `Koden din til Studio er ${code}. Skriv den inn i samme nettleser innen 10 minutter. Hvis du ikke ba om koden, kan du se bort fra meldingen.`);
       const response = reply("sent");

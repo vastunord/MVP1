@@ -5,6 +5,7 @@ import { StudioDictation } from "./studio-dictation";
 import { HomeComposer } from "./home-composer";
 import { StudioPrompt } from "./studio-prompt";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "../lib/image-upload-policy";
+import { maxRenderInputs } from "../lib/render-entitlement";
 import type { Locale } from "../lib/i18n";
 import "./free-studio.css";
 
@@ -25,9 +26,9 @@ function Preview({ file }: { file: File }) {
   return <img ref={image} alt="" />;
 }
 
-export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, renderEnabled = false, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; renderEnabled?: boolean; home?: boolean }) {
+export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, guestRendering = false, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; guestRendering?: boolean; home?: boolean }) {
   const en = locale === "en";
-  const limit = home ? 3 : 5;
+  const limit = maxRenderInputs;
   const [files, setFiles] = useState<Attachment[]>([]);
   const canPaste = useSyncExternalStore(subscribeClipboard,clipboardAvailable,() => false);
   const [text, setText] = useState("");
@@ -136,16 +137,16 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
       {input}
       {!home && <>
       <h1 id="studio-title">{en ? "See what your space could become." : "Se hva rommet ditt kan bli."}</h1>
-      <p>{en ? "Add up to five photos and describe your ideas. Your draft stays in this browser tab." : "Legg til inntil fem bilder og beskriv ideene dine. Utkastet blir i denne nettleserfanen."}</p>
+      <p>{en ? "Add up to three photos and describe your ideas. Your draft stays in this browser tab." : "Legg til inntil tre bilder og beskriv ideene dine. Utkastet blir i denne nettleserfanen."}</p>
       <div className="free-studio-drop" onDrop={event => { event.preventDefault(); void add(Array.from(event.dataTransfer.files)); }} onDragOver={event => event.preventDefault()}>
-        <button className="button" disabled={reading || files.length === 5} onClick={chooseImages}>{en ? "Add photos or screenshots" : "Legg til bilder eller skjermbilder"}</button>
-        {canPaste && <button type="button" disabled={reading || files.length===5} onClick={pasteImages}>{en ? "Paste from clipboard" : "Lim inn fra utklippstavlen"}</button>}
-        <small>{en ? "Drop or paste images here" : "Dra eller lim inn bilder her"} · {files.length}/5</small>
+        <button className="button" disabled={reading || files.length === limit} onClick={chooseImages}>{en ? "Add photos or screenshots" : "Legg til bilder eller skjermbilder"}</button>
+        {canPaste && <button type="button" disabled={reading || files.length===limit} onClick={pasteImages}>{en ? "Paste from clipboard" : "Lim inn fra utklippstavlen"}</button>}
+        <small>{en ? "Drop or paste images here" : "Dra eller lim inn bilder her"} · {files.length}/{limit}</small>
       </div>
       </>}
       {home && <HomeComposer locale={locale} value={text} change={setText} chooseImages={chooseImages}
         pasteImages={canPaste ? pasteImages : undefined} limit={limit}
-        renderFiles={renderEnabled ? files.map(item => item.file) : undefined}
+        renderFiles={guestRendering ? files.map(item => item.file) : undefined} guestSitekey={guestRendering ? sitekey : undefined}
         images={files.map(item => item.file.name)} reading={reading} improveEnabled={improveEnabled}
         thumbnails={files.length > 0 && <ul className="home-thumbnails">{files.map(({id,file},i) => <li key={id}>
           <Preview file={file}/>
@@ -185,7 +186,7 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
         help={en ? "Describe the changes you have in mind." : "Beskriv endringene du ser for deg."}/>
       <StudioDictation en={en} append={words => setText(current => [current, words].filter(Boolean).join(" ").slice(0, 4000))}/>
       </>}
-      {(sitekey || member) && <StudioMailbox en={en} sitekey={sitekey} member={member}/>}
+      {!guestRendering && (sitekey || member) && <StudioMailbox en={en} sitekey={sitekey} member={member}/>}
       {!home && sitekey && intakeEnabled && owned.length>0 && <fieldset disabled={reading}>
         <legend>{en?"Private design exploration":"Privat designutforsking"}</legend>
         <label><input type="checkbox" checked={declaration===selection} onChange={e=>setDeclaration(e.target.checked?selection:"")}/>

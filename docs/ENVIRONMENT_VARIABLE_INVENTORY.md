@@ -1,5 +1,19 @@
 # Environment variable inventory
 
+## 2 December · VastuNord rendering activation
+
+| Protected setting | Role |
+|---|---|
+| `STUDIO_TURNSTILE_SITE_KEY`, `STUDIO_TURNSTILE_SECRET_KEY` | Matching real canonical-origin widget public key and server secret. |
+| `VN_STUDIO_EMAIL_ENABLED`, `VN_STUDIO_PRIVATE_INTAKE` | Enabled only for an explicitly activated candidate with verified sender, secret, private store and CAPTCHA readiness. |
+| `MNML_NONCOMMERCIAL_BUDGET_ID` | Existing validated, funded shared budget row; the activation checks live v4.5-fast support, two design references and existing balance against the approved quote. |
+| `VN_STUDIO_ACTIVATION_MODE`, `MNML_SUBMISSION_ENABLED`, `MNML_GUEST_SUBMISSION_ENABLED` | Closed by default; the protected workflow applies the intended read-only or active flags during build and at runtime. |
+| `VN_STUDIO_MNML_PROCESSING_SCOPE`, `VN_STUDIO_TEST_EMAIL` | Protected reference to reviewed processing scope and controlled verification/delivery mailbox. |
+| `CRON_SECRET` | Protects eligible batch recovery, settlement and storage lifecycle invocations. |
+| `NeonCodexAdmin`, `DIRECT_DATABASE_URL` | Operator context only. Empty for the application build and serving Functions. |
+
+[Current protected verification](GO_LIVE_EXECUTION.md)
+
 ## Production merchant recheck · 29 November 2026
 
 The isolated CLI verified the project and Pro team. `CRON_SECRET` is present and sensitive. No Production keys in the `VIPPS`, `STRIPE`, `BILLING` or `MNML_RETAIL` families were returned. `AUTH_ACCESS_MODE` was absent from project-level Production variables. Customer payment activation and the engineering campaign are separate. [Required merchant bindings](v8-release/BILLING_ACCEPTANCE.md)

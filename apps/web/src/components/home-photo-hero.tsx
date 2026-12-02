@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { FreeStudio } from "./free-studio";
 import { studioVerificationStatus } from "@/server/studio-challenge";
-import { noncommercialBudgetId, retailBudgetId } from "@/server/retail-render-budget";
+import { guestActivation } from "@/server/studio-activation";
 import { pranaSettings } from "@/server/prana";
 import { HeroLight } from "./hero-light";
 import type { Locale } from "@/lib/i18n";
@@ -24,7 +24,7 @@ export function HomePhotoHero({locale, signedIn}: {locale:Locale; signedIn?:bool
           <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}<br/>{en ? "before it exists." : "før det finnes."}</h1>
           <p>{en ? "Add a room photo or floor plan. Describe what you’d like to change." : "Legg til et rombilde eller en plantegning. Beskriv hva du vil endre."}</p>
         </div>
-        <FreeStudio home locale={locale} member={signedIn} renderEnabled={Boolean(signedIn && (noncommercialBudgetId(process.env) || retailBudgetId(process.env)))} improveEnabled={Boolean(pranaSettings(process.env))}
+        <FreeStudio home locale={locale} member={signedIn} guestRendering={Boolean(guestActivation())} improveEnabled={Boolean(pranaSettings(process.env))}
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}
           sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined}/>
       </div>

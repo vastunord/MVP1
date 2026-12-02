@@ -1,7 +1,7 @@
 import { RenderError } from "./mnml.ts";
 
 // The authenticated catalog reports our account's render_usd per still image.
-export async function verifyTestRenderQuote(key: string, http = fetch, references = 0): Promise<number> {
+export async function verifyTestRenderQuote(key: string, http = fetch, references = 0, outputs = 1): Promise<number> {
   const options: RequestInit = {headers:{Authorization:`Bearer ${key}`}, cache:"no-store",
     redirect:"error", signal:AbortSignal.timeout(6000)};
   try {
@@ -14,7 +14,8 @@ export async function verifyTestRenderQuote(key: string, http = fetch, reference
     if (references > 0 && (!Number.isSafeInteger(fast?.capabilities?.max_references) || references > fast.capabilities.max_references))
       throw new RenderError(400, "The current model does not support this reference selection");
     if (fast?.available === true && fast.prices?.render_usd === 0.099 &&
-      Number.isFinite(account?.balance_usd) && account.balance_usd >= 0.099) return 99000;
+      Number.isFinite(account?.balance_usd) && Number.isSafeInteger(outputs) && outputs >= 1 && outputs <= 5 &&
+      Math.floor(account.balance_usd * 1_000_000) >= 99000 * outputs) return 99000;
   } catch (error) {
     if (error instanceof RenderError) throw error;
     // Keep account information and provider error bodies out of API responses.

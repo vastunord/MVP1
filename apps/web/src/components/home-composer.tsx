@@ -3,7 +3,9 @@
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
-import { HomeRender } from "./home-render";
+import { GuestBatch } from "./guest-batch";
+import { StudioDictation } from "./studio-dictation";
+import { guestRenderRatios, maxRenderBatch } from "@/lib/render-entitlement";
 import { usePromptImprovement } from "./use-prompt-improvement";
 
 const examples = {
@@ -81,14 +83,14 @@ function Choices({ label, options, value, change, ratios = false }: {
   </fieldset>;
 }
 
-export function HomeComposer({ locale, value, change, chooseImages, pasteImages, limit, thumbnails, renderFiles, images, reading, improveEnabled }: {
+export function HomeComposer({ locale, value, change, chooseImages, pasteImages, limit, thumbnails, renderFiles, guestSitekey, images, reading, improveEnabled }: {
   locale: Locale; value: string; change: (v: string) => void; chooseImages: () => void;
-  images: string[]; reading: boolean; improveEnabled: boolean; pasteImages?: () => void; limit: number; thumbnails: ReactNode; renderFiles?: File[];
+  images: string[]; reading: boolean; improveEnabled: boolean; pasteImages?: () => void; limit: number; thumbnails: ReactNode; renderFiles?: File[]; guestSitekey?:string;
 }) {
   const en = locale === "en";
-  const [model, setModel] = useState<(typeof models)[number]>(models[0]);
+  const [model, setModel] = useState<(typeof models)[number]>(guestSitekey ? models[1] : models[0]);
   const [ratio, setRatio] = useState("Auto");
-  const [quality, setQuality] = useState("HD");
+  const [quality, setQuality] = useState(guestSitekey ? (en ? "Native resolution" : "Original oppløsning") : "HD");
   const [outputs, setOutputs] = useState("1");
   const [focus, setFocus] = useState(false);
   const [hint, setHint] = useState(0);
@@ -153,11 +155,11 @@ export function HomeComposer({ locale, value, change, chooseImages, pasteImages,
       <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
         triggerLabel={(en ? "Model" : "Modell") + " · Prajñā " + model.tier} closeLabel={closeLabel}
         triggerContent={<><ModelIcon path={model.icon}/><span>Prajñā <span className="composer-tier">{model.tier}</span></span><i className="composer-chevron"/></>}>
-        <p className="model-note">{en ? "Choose a preference for your design brief." : "Velg en preferanse for designutkastet ditt."}</p>
+        <p className="model-note">{guestSitekey ? (en ? "Prajñā Lite is available for private rendering." : "Prajñā Lite er tilgjengelig for privat generering.") : (en ? "Choose a model for your design brief." : "Velg en preferanse for designutkastet ditt.")}</p>
         <form method="dialog" className="model-options">
-          {models.map(option => <button key={option.tier} className="model-option" onClick={() => setModel(option)} aria-pressed={model === option}>
+          {models.map(option => <button key={option.tier} className="model-option" disabled={Boolean(guestSitekey && option.tier!=="Lite")} onClick={() => setModel(option)} aria-pressed={model === option}>
             <ModelIcon path={option.icon}/>
-            <span><strong>Prajñā {option.tier}</strong><small>{en ? option.en : option.nb}</small></span>
+            <span><strong>Prajñā {option.tier}</strong><small>{guestSitekey && option.tier!=="Lite" ? (en?"Unavailable":"Utilgjengelig") : en ? option.en : option.nb}</small></span>
             {model === option && <span className="model-check" aria-hidden="true">✓</span>}
           </button>)}
         </form>
@@ -165,9 +167,9 @@ export function HomeComposer({ locale, value, change, chooseImages, pasteImages,
       <ComposerDialog id="composer-settings" title={settings} closeLabel={closeLabel} triggerClass="composer-settings"
         triggerLabel={settings + " · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel}
         triggerContent={<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 8h9m4 0h3M4 16h3m4 0h9M13 5v6M7 13v6"/></svg>}>
-        <Choices label={en ? "Aspect ratio" : "Sideforhold"} options={["Auto", "1:1", "4:5", "3:4", "16:9", "9:16"]} value={ratio} change={setRatio} ratios/>
-        <Choices label={en ? "Quality" : "Kvalitet"} options={["HD", "2K", "4K"]} value={quality} change={setQuality}/>
-        <Choices label={en ? "Outputs" : "Antall bilder"} options={["1", "2", "4"]} value={outputs} change={setOutputs}/>
+        <Choices label={en ? "Aspect ratio" : "Sideforhold"} options={guestSitekey ? [...guestRenderRatios] : ["Auto", "1:1", "4:5", "3:4", "16:9", "9:16"]} value={ratio} change={setRatio} ratios/>
+        {guestSitekey ? <p>{quality}</p> : <Choices label={en ? "Quality" : "Kvalitet"} options={["HD", "2K", "4K"]} value={quality} change={setQuality}/>}
+        <Choices label={en ? "Outputs" : "Antall bilder"} options={Array.from({length:maxRenderBatch},(_,i)=>String(i+1))} value={outputs} change={setOutputs}/>
       </ComposerDialog>
       <div className="composer-prana">
         <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
@@ -182,7 +184,7 @@ export function HomeComposer({ locale, value, change, chooseImages, pasteImages,
       </div>
       <ComposerDialog action id="composer-review" title={briefTitle} closeLabel={closeLabel}
         disabled={reading || busy} beforeOpen={() => {
-          if (value.trim() || images.length) return true;
+          if (guestSitekey || value.trim() || images.length) return true;
           const field = editor.current;
           field?.focus();
           field?.setCustomValidity(en ? "Describe an idea or add an image to start your brief." : "Beskriv en idé eller legg til et bilde for å starte utkastet.");
@@ -190,13 +192,16 @@ export function HomeComposer({ locale, value, change, chooseImages, pasteImages,
           field?.setCustomValidity("");
           return false;
         }}
-        triggerContent={<>{en ? "Explore" : "Utforsk"} <span aria-hidden="true">↗</span></>}>
+        triggerContent={<>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"} <span aria-hidden="true">↗</span></>}>
         {value.trim() && <p className="review-prompt">{value.trim()}</p>}
         <p>{selected}</p>
         {images.length > 0 && <ul>{images.map((name, i) => <li key={i}>{name}</li>)}</ul>}
-        {renderFiles ? <HomeRender key={JSON.stringify([value,ratio,images])} en={en} files={renderFiles} text={value} ratio={ratio}/> : <p>{status}</p>}<button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button>
+        {guestSitekey && renderFiles ? <GuestBatch key={JSON.stringify([value,ratio,outputs,images])} en={en}
+          sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}/>
+          : <><p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
       </ComposerDialog>
     </div>
+    {guestSitekey && <StudioDictation en={en} append={words=>edit([value,words].filter(Boolean).join(" ").slice(0,4000))}/>}
     {canUndo && <div className="composer-feedback" role="status">{en ? "Prana refined your prompt." : "Prana har forbedret teksten."} <button type="button" onClick={undo}>{en ? "Undo" : "Angre"}</button></div>}
     {message && <p className="composer-feedback" role="status">{message}</p>}
   </>;

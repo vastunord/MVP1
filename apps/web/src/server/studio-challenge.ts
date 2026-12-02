@@ -6,7 +6,9 @@ import { guestToken, tokenHash, validGuestToken } from "./guest-studio.ts";
 
 export const captchaCookie = "__Host-vn-studio-challenge";
 const hostname = "vastunord-web.vercel.app";
-const action = "studio_email";
+export const generationCaptchaCookie = "__Host-vn-studio-generation";
+const emailAction = "studio_email";
+export const generationAction = "studio_generation";
 
 export function turnstileSettings(env: Record<string,string|undefined>) {
   const sitekey = env.STUDIO_TURNSTILE_SITE_KEY?.trim();
@@ -26,18 +28,18 @@ export function studioVerificationStatus(env: Record<string,string|undefined>) {
 }
 
 // cData is echoed by the provider. Bind it to the browser cookie and the specific mailbox.
-export function emailChallenge(emailHash: string, secret: string, nonce = guestToken(), now = Date.now()) {
+export function emailChallenge(emailHash: string, secret: string, nonce = guestToken(), now = Date.now(), action = emailAction) {
   const issued = Math.floor(now / 1000);
   const data = createHmac("sha256",secret).update(JSON.stringify([action,hostname,nonce,emailHash,issued])).digest("hex");
   return { nonce, binding:issued + "_" + data };
 }
 
 export async function verifyEmailChallenge(settings: {sitekey:string;secret:string}, emailHash: string, appSecret: string,
-  nonce: unknown, binding: unknown, token: unknown, http = fetch, now = Date.now()) {
+  nonce: unknown, binding: unknown, token: unknown, http = fetch, now = Date.now(), action = emailAction) {
   if (!validGuestToken(nonce) || typeof binding !== "string" || !/^\d{10}_[0-9a-f]{64}$/.test(binding) ||
     typeof token !== "string" || !token.trim() || token.length>2048) return null;
   const issued = Number(binding.slice(0,10)) * 1000;
-  if (issued>now || now-issued>=300000 || emailChallenge(emailHash,appSecret,nonce,issued).binding!==binding) return null;
+  if (issued>now || now-issued>=300000 || emailChallenge(emailHash,appSecret,nonce,issued,action).binding!==binding) return null;
   const response = await http("https://challenges.cloudflare.com/turnstile/v0/siteverify",{
     method:"POST", redirect:"error", cache:"no-store", signal:AbortSignal.timeout(8000),
     body:new URLSearchParams({secret:settings.secret,response:token}),

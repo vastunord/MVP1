@@ -1,6 +1,7 @@
 // Run against a fresh local fixture using node --experimental-strip-types.
 // VN_FIXTURE_SOCKET is a private Unix socket directory under the temporary directory.
 import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +10,12 @@ import { setTimeout as wait } from "node:timers/promises";
 import { PrismaClient } from "../../../apps/web/src/generated/prisma/client.ts";
 import { checkStudioExposure, readStudioExposure } from "../../../apps/web/src/server/studio-daily-cost.ts";
 
+import { admitGuestBatch, guestBatchRequest } from "../../../apps/web/src/server/studio-batches.ts";
+import { guestDailyAllowance, guestIdentity, guestToken, tokenHash } from "../../../apps/web/src/server/guest-studio.ts";
+import { intakeSelection, prepareSourceBatch, receiveSource } from "../../../apps/web/src/server/studio-source-intake.ts";
+
 const require = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
+const sharp=require("sharp");
 const { PrismaPg } = require("@prisma/adapter-pg");
 const { Client } = createRequire(require.resolve("@prisma/adapter-pg"))("pg");
 const socket = await realpath(process.env.VN_FIXTURE_SOCKET);
@@ -26,6 +32,41 @@ try {
   const migrations = new URL("../../../apps/web/prisma/migrations/",import.meta.url);
   const directories = (await readdir(migrations,{withFileTypes:true})).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
   for (const directory of directories) await migrationClient.query(await readFile(new URL(directory+"/migration.sql",migrations),"utf8"));
+  const budget="noncommercial-contention-guest";
+  await db.$executeRaw`INSERT INTO "RetailSupplierBudget"(id,active,"startsAt","endsAt","maxAttempts","maxMicrousd","maxUnitMicrousd")
+    VALUES(${budget},true,now()-interval '1 day',now()+interval '1 day',5,495000,99000)`;
+  const secret="independent-fixture-only-not-a-production-secret";
+  const principal=guestIdentity("email","contention@example.invalid",secret);
+  const mailbox=guestToken();
+  await db.verification.create({data:{id:"vn:studio-mail:session:"+tokenHash(mailbox),
+    value:principal,identifier:"fixture",expiresAt:new Date(Date.now()+3600000)}});
+  const bytes=await sharp({create:{width:80,height:80,channels:3,background:"#b9b6a8"}}).png().toBuffer();
+  const selection=intakeSelection([{basis:"owned",size:bytes.length,type:"image/png",digest:createHash("sha256").update(bytes).digest("hex")}]);
+  const draft=await db.$transaction(tx=>prepareSourceBatch(tx,principal,selection));
+  const scope=await db.guestStudioSession.findUniqueOrThrow({where:{keyHash:tokenHash(draft.token)}});
+  await receiveSource(db,scope.keyHash,principal,draft.ids[0],{bytes,size:bytes.length,contentType:"image/png"},async()=>{});
+  const actor={workspaceId:scope.workspaceId,userId:"",guest:{sessionHash:scope.keyHash,mailboxToken:mailbox,
+    ipHash:guestIdentity("ip","192.0.2.18",secret)}};
+  const config={key:"fixture",campaignId:budget,fundingSource:"noncommercial",quoteMicrousd:99000};
+  const admit=(count,consume)=>admitGuestBatch(db,config,actor,scope.projectId,principal,guestBatchRequest({
+    id:randomUUID(),ids:draft.ids,prompt:"Timber geometry",ratio:"Auto",count,model:"fast",permission:"guest-owned-mnml-v1"}),consume);
+  await admit(4,async()=>{});
+  const visitors=new Set();
+  const finalUnit=await Promise.allSettled([1,1].map(count=>admit(count,async tx=>{
+    const [session]=await tx.$queryRaw`SELECT pg_backend_pid() AS pid`;
+    visitors.add(session.pid);
+    const deadline=Date.now()+5000;
+    while (visitors.size<2 && Date.now()<deadline) await wait(10);
+    assert.equal(visitors.size,2);
+  })));
+  assert.equal(finalUnit.filter(item=>item.status==="fulfilled").length,1);
+  assert.match(String(finalUnit.find(item=>item.status==="rejected").reason),/Daily Studio limit/);
+  assert.equal((await guestDailyAllowance(db,principal)).remaining,0);
+  const reserved=await db.retailSupplierAttempt.count({where:{budgetId:budget}});
+  assert.equal(reserved,5);
+  // Move the purely local admission holds out of the separate company-cap scenario below.
+  await db.retailSupplierAttempt.updateMany({where:{budgetId:budget},data:{state:"SETTLED",settledMicrousd:0}});
+  console.log("Two independent PostgreSQL sessions raced for the same verified mailbox's fifth output unit. Exactly one request committed.");
   await db.testRenderCampaign.create({data:{id:"contention",model:"v4.5-fast",startsAt:new Date(),expiresAt:new Date(Date.now()+3600000),maxAttempts:6,maxMicrousd:594000,perAttemptMicrousd:99000}});
   await migrationClient.query(`INSERT INTO "TestRenderAttempt" (id,"campaignId","userId","requestHash","reservedMicrousd",state,"createdAt")
     SELECT 'old-'||i,'contention','fixture','synthetic',99000,'UNCERTAIN',NOW()-interval '48 hours' FROM generate_series(1,100) i`);

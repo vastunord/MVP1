@@ -1,6 +1,9 @@
 import { del } from "@vercel/blob";
 import { createDatabase } from "@/server/db";
 import { sameBytes } from "@/server/billing-policy";
+import { guestActivation } from "@/server/studio-activation";
+import { advanceQueuedGuestBatch, expireUnclaimedGuestJob, guestRenderUnitPrice } from "@/server/studio-batches";
+import { mnmlConfig } from "@/server/mnml";
 import { expireStagedSource } from "@/server/studio-source-intake";
 import { expirePrivateResult } from "@/server/private-result-expiry";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
@@ -23,7 +26,16 @@ export async function GET(request:Request) {
     while (deleted<20 && Date.now()<deadline && await expirePrivateResult(db,remove)) deleted++;
     let expiredSources = 0;
     while (expiredSources<20 && Date.now()<deadline && await expireStagedSource(db,remove)) expiredSources++;
-    return Response.json({deleted,expiredSources},{headers});
+    let cancelled = 0;
+    while (cancelled<20 && Date.now()<deadline && await expireUnclaimedGuestJob(db)) cancelled++;
+    let progressed = false;
+    const activation=guestActivation();
+    const provider=mnmlConfig();
+    if (activation && provider && Date.now()<deadline) {
+      progressed=await advanceQueuedGuestBatch(db,{key:provider.key,fundingSource:"noncommercial",
+        campaignId:activation.budget,quoteMicrousd:guestRenderUnitPrice});
+    }
+    return Response.json({deleted,expiredSources,cancelled,progressed},{headers});
   } catch { return new Response(null,{status:503,headers}); }
   finally { await db.$disconnect(); }
 }

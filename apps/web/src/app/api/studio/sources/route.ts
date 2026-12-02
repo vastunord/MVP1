@@ -5,7 +5,7 @@ import { isTrustedMutationOrigin,authBaseUrl } from "@/server/auth-readiness";
 import { studioVerificationStatus } from "@/server/studio-challenge";
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { tokenHash,validGuestToken,studioMailbox } from "@/server/guest-studio";
-import { draftCookie,intakeSelection,prepareSourceBatch,receiveSource } from "@/server/studio-source-intake";
+import { draftCookie,draftLifetimeSeconds,intakeSelection,prepareSourceBatch,receiveSource } from "@/server/studio-source-intake";
 import { productionStore } from "@/server/production-target";
 import { requestBody } from "@/server/request-auth";
 import { readStudioPhoto } from "@/server/studio-photo";
@@ -28,7 +28,7 @@ export async function POST(request:NextRequest) {
       const selection=intakeSelection(input.files);
       const batch=await db.$transaction(tx=>prepareSourceBatch(tx,principal,selection,request.cookies.get(draftCookie)?.value));
       const response=reply({ids:batch.ids},201);
-      response.cookies.set(draftCookie,batch.token,{secure:true,httpOnly:true,sameSite:"strict",path:"/",maxAge:86400});
+      response.cookies.set(draftCookie,batch.token,{secure:true,httpOnly:true,sameSite:"strict",path:"/",maxAge:draftLifetimeSeconds});
       return response;
     }
     const cookie=request.cookies.get(draftCookie)?.value;

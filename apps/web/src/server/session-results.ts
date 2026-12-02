@@ -54,17 +54,35 @@ export async function watermarkedResult(
   return (await watermarkedResults(db, scope, [jobId]))[0];
 }
 
+export async function recoverGuestResults(db: Reader, emailHash: string, jobId?: string) {
+  return db.$queryRaw<{id:string;workspaceId:string;sessionHash:string;expiresAt:Date}[]>`
+    SELECT DISTINCT ON (j."submissionSettings"->>'batch') j.id,j."workspaceId",g."sessionHash",
+      ready."occurredAt"+interval '30 days' AS "expiresAt"
+    FROM "GuestStudioAttempt" g JOIN "RenderJob" j ON j.id=g."jobId" AND j.state='SUCCEEDED'
+    JOIN "Asset" a ON a.id=j."outputAssetId" AND a."workspaceId"=j."workspaceId" AND a."projectId"=j."projectId"
+      AND a."ownerId" IS NULL AND a.state='VALIDATED'
+    JOIN "AuditEvent" ready ON ready.id='studio-private-ready:'||a.id
+    JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."archivedAt" IS NULL AND p."deletedAt" IS NULL
+    WHERE g."emailHash"=${emailHash} AND j."submissionSettings" ? 'manifestDigest'
+      AND (${jobId ?? null}::text IS NULL OR j.id=${jobId ?? null})
+      AND ready."occurredAt">(clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days'
+    ORDER BY j."submissionSettings"->>'batch',ready."occurredAt" DESC LIMIT 150`;
+}
+
 const rotationAction = "studio.collection.rotated";
 async function collectionVersion(db: Pick<PrismaClient,"auditEvent">, workspaceId:string,jobId:string) {
   return db.auditEvent.count({where:{workspaceId,targetId:jobId,action:rotationAction}});
 }
 
 export async function rotateCollection(tx: Prisma.TransactionClient,scope:Scope,jobId:string,verifiedEmailHash:string) {
-  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-links:"+jobId},0))`;
   if (!(await watermarkedResults(tx,scope,[jobId],true)).length) throw missing();
   if (!scope.userId && !await tx.guestStudioAttempt.count({where:{jobId,sessionHash:scope.sessionHash,emailHash:verifiedEmailHash}})) throw missing();
+  const anchor = await tx.renderJob.findUniqueOrThrow({where:{id:jobId},select:{submissionSettings:true}});
+  const marker = anchor.submissionSettings as {batch?: string; manifestDigest?: string} | null;
+  const target = !scope.userId && marker?.manifestDigest && marker.batch ? marker.batch : jobId;
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-links:"+target},0))`;
   await tx.auditEvent.create({data:{workspaceId:scope.workspaceId,actorId:scope.userId,action:rotationAction,
-    targetType:"renderJob",targetId:jobId}});
+    targetType:"renderJob",targetId:target}});
 }
 
 export const viewerCookie = "__Host-vn-gallery-view";
@@ -96,7 +114,11 @@ export async function reserveSessionResults(
 ) {
   const emailHash = guestIdentity("email", email, secret);
   if (!(await watermarkedResults(tx, scope, [jobId], true)).length) throw missing();
-  if (!scope.userId)
+  const anchor = await tx.renderJob.findUniqueOrThrow({where:{id:jobId},select:{submissionSettings:true,projectId:true}});
+  const marker = anchor.submissionSettings as {batch?: string; manifestDigest?: string} | null;
+  const isBatch = Boolean(!scope.userId && marker?.batch && marker.manifestDigest);
+  if (isBatch && !await tx.guestStudioAttempt.count({where:{jobId,sessionHash:scope.sessionHash,emailHash}})) throw missing();
+  if (!scope.userId && !isBatch)
     await reserveDelivery(
       tx,
       scope.sessionHash,
@@ -105,19 +127,20 @@ export async function reserveSessionResults(
       secret,
       copy,
     );
-  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-links:"+jobId},0))`;
-  const version = await collectionVersion(tx,scope.workspaceId,jobId);
+  const target = isBatch ? marker!.batch! : jobId;
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-links:"+target},0))`;
+  const version = await collectionVersion(tx,scope.workspaceId,target);
   const token =
     "s_" +
     createHmac("sha256", secret)
-      .update(JSON.stringify([action, scope.sessionHash, jobId, emailHash,...(version ? [version] : [])]))
+      .update(JSON.stringify([action, scope.sessionHash, target, emailHash,...(version ? [version] : [])]))
       .digest("base64url");
   const key = "session-mail-" + tokenHash(token);
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${key},0))`;
   const prior = await tx.auditEvent.findUnique({ where: { id: key } });
   if (prior) {
-    const meta = prior.metadata as { copy: boolean; language: string };
-    if (prior.occurredAt.getTime() + 86400000 <= Date.now())
+    const meta = prior.metadata as { copy: boolean; language: string; batch?: boolean };
+    if (prior.occurredAt.getTime() + (meta.batch ? 30 : 1)*86400000 <= Date.now())
       throw new RenderError(410, "Link expired");
     if (meta.copy !== copy)
       throw new RenderError(409, "Recipients already selected");
@@ -125,6 +148,7 @@ export async function reserveSessionResults(
       token,
       key,
       language: meta.language,
+      days: meta.batch ? 30 : 1,
       sent: Boolean(
         await tx.auditEvent.findUnique({
           where: { id: key + "-sent" },
@@ -133,7 +157,12 @@ export async function reserveSessionResults(
       ),
     };
   }
-  const candidates = scope.userId
+  const candidates = isBatch
+    ? await tx.renderJob.findMany({where:{projectId:anchor.projectId,workspaceId:scope.workspaceId,
+        AND:[{submissionSettings:{path:["batch"],equals:marker!.batch!}},
+          {submissionSettings:{path:["manifestDigest"],equals:marker!.manifestDigest!}}],
+        guestAttempt:{sessionHash:scope.sessionHash,emailHash}},orderBy:{createdAt:"asc"},select:{id:true}})
+    : scope.userId
     ? await tx.$queryRaw<
         { id: string }[]
       >`SELECT j.id FROM "AuditEvent" e JOIN "RenderJob" j ON j.id=e."targetId"
@@ -146,9 +175,7 @@ export async function reserveSessionResults(
   const chosen = candidates.some((row) => row.id === jobId)
     ? candidates.map((row) => row.id)
     : [jobId];
-  const ids = (await watermarkedResults(tx, scope, chosen, true)).map(
-    (row) => row.jobId,
-  );
+  const ids = isBatch ? chosen : (await watermarkedResults(tx, scope, chosen, true)).map(row => row.jobId);
   if (!ids.includes(jobId)) throw missing();
   await tx.auditEvent.create({
     data: {
@@ -157,11 +184,11 @@ export async function reserveSessionResults(
       workspaceId: scope.workspaceId,
       actorId: scope.userId,
       targetType: "renderJob",
-      targetId: jobId,
-      metadata: { ids, copy, language,version },
+      targetId: target,
+      metadata: { ids, copy, language,version, ...(isBatch ? {batch:true} : {}) },
     },
   });
-  return { token, key, language, sent: false };
+  return { token, key, language, days:isBatch ? 30 : 1, sent: false };
 }
 
 export async function readSessionResult(
@@ -178,10 +205,10 @@ export async function readCollectionGrant(db:Pick<PrismaClient,"auditEvent"|"$qu
     where: {
       id: grantId,
       action,
-      occurredAt: { gt: new Date(Date.now() - 86400000) },
+      occurredAt: { gt: new Date(Date.now() - 30*86400000) },
     },
   });
-  if (!grant) throw missing();
+  if (!grant || (!(grant.metadata as {batch?:boolean})?.batch && grant.occurredAt.getTime() <= Date.now()-86400000)) throw missing();
   if (await collectionVersion(db,grant.workspaceId,grant.targetId) !== ((grant.metadata as {version?:number}).version ?? 0)) throw missing();
   const ids = (grant.metadata as { ids: string[] }).ids;
   const scope = { workspaceId: grant.workspaceId, userId: grant.actorId };

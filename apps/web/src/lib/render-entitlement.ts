@@ -1,3 +1,6 @@
+export const maxRenderInputs = 3;
+export const maxRenderBatch = 5;
+export const guestRenderRatios = ["Auto", "1:1", "16:9"] as const;
 export const dailyFreeRenderLimit = 5;
 
 export function remainingRendersLabel(remaining: number, en: boolean) {

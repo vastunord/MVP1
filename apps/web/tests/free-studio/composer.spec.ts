@@ -23,13 +23,13 @@ for (const [lang, theme, width] of [
     await input.setInputFiles(file);
     await studio.locator("select").selectOption("unknown");
     await expect(studio.getByText(lang === "en" ? "Clarify permission or choose a different image." : "Avklar tillatelsen eller velg et annet bilde.")).toBeVisible();
-    await input.setInputFiles(Array(5).fill(file));
-    await expect(studio.getByRole("status").filter({ hasText: lang === "en" ? "five images" : "fem bilder" })).toBeVisible();
+    await input.setInputFiles(Array(4).fill(file));
+    await expect(studio.getByRole("status").filter({ hasText: lang === "en" ? "three images" : "tre bilder" })).toBeVisible();
     await expect(studio.locator("li")).toHaveCount(1);
     await studio.locator("select").selectOption("licensed");
     await studio.getByLabel(lang === "en" ? "Permission or licence from" : "Tillatelse eller lisens fra").fill("Example licence");
-    await input.setInputFiles(Array(4).fill(file));
-    await expect(studio.locator("li")).toHaveCount(5);
+    await input.setInputFiles(Array(2).fill(file));
+    await expect(studio.locator("li")).toHaveCount(3);
     const chooser = page.waitForEvent("filechooser");
     await studio.getByRole("button", {name: lang === "en" ? "Replace" : "Bytt bilde", exact:true}).first().click();
     await (await chooser).setFiles(resolve("public/media/hero/stone-bath-before.webp"));

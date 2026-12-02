@@ -2,6 +2,7 @@ import { authReadiness } from "./auth-readiness.ts";
 import { hasBlobIdentity, readServerConfig } from "./config.ts";
 import { productionStore } from "./production-target.ts";
 import { pranaSettings } from "./prana.ts";
+import { guestActivation } from "./studio-activation.ts";
 import { noncommercialBudgetId } from "./retail-render-budget.ts";
 
 import { approvedSender } from "./mail-identity.ts";
@@ -27,6 +28,7 @@ export function releaseServiceChecks(env: Record<string, string | undefined>) {
   }
   if (env.MNML_RENDERING_ENABLED === "true")
     checks.rendering = checks.privateMedia === true && Boolean((env.MNMLAPI || env.MNML_API_KEY)?.trim());
+  if (env.MNML_GUEST_SUBMISSION_ENABLED==="true") checks.guestActivation=Boolean(guestActivation(env));
   if (env.MNML_SUBMISSION_ENABLED === "true") {
     if (env.MNML_NONCOMMERCIAL_BUDGET_ID)
       checks.noncommercialSubmission = checks.rendering === true && Boolean(noncommercialBudgetId(env));

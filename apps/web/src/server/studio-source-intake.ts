@@ -2,13 +2,15 @@ import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { MAX_IMAGE_BYTES, IMAGE_TYPES } from "../lib/image-upload-policy.ts";
+import { maxRenderInputs } from "../lib/render-entitlement.ts";
 import { RenderError } from "./mnml.ts";
 import { guestToken,tokenHash,validGuestToken } from "./guest-studio.ts";
 
 type Selection = {digest:string;size:number;type:string;basis:"owned"};
+export const draftLifetimeSeconds = 31 * 86400;
 export const draftCookie = "__Host-vn-studio-draft";
 export function intakeSelection(value:unknown): Selection[] {
-  if (!Array.isArray(value) || value.length<1 || value.length>5) throw new RenderError(400,"Choose one to five images");
+  if (!Array.isArray(value) || value.length<1 || value.length>maxRenderInputs) throw new RenderError(400,"Choose one to three images");
   return value.map(item => {
     if (!item || item.basis!=="owned" || !/^[a-f0-9]{64}$/.test(item.digest) ||
       !Number.isSafeInteger(item.size) || item.size<1 || item.size>MAX_IMAGE_BYTES || !IMAGE_TYPES.some(t=>t===item.type))
@@ -26,14 +28,20 @@ export async function prepareSourceBatch(tx:Prisma.TransactionClient,emailHash:s
   let token = validGuestToken(previous) ? previous : guestToken();
   let scope = await tx.guestStudioSession.findFirst({where:{keyHash:tokenHash(token),expiresAt:{gt:new Date()}},
     select:{workspaceId:true,projectId:true}});
-  if (scope && !await tx.auditEvent.count({where:{workspaceId:scope.workspaceId,action:"studio.source.requested",
+  if (scope && !await tx.auditEvent.count({where:{workspaceId:scope.workspaceId,action:{in:["studio.source.requested","studio.draft.created"]},
     metadata:{path:["principal"],equals:emailHash}}})) scope=null;
   if (!scope) {
+    const drafts = await tx.auditEvent.count({where:{action:"studio.draft.created",
+      occurredAt:{gte:new Date(Date.now()-86400000)},metadata:{path:["principal"],equals:emailHash}}});
+    if (drafts>=10) throw new RenderError(429,"Private draft capacity reached");
     token=guestToken();
     const workspace=await tx.workspace.create({data:{name:"Private Studio"}});
     const project=await tx.project.create({data:{workspaceId:workspace.id,name:"Private design exploration"}});
     scope={workspaceId:workspace.id,projectId:project.id};
-    await tx.guestStudioSession.create({data:{keyHash:tokenHash(token),...scope,expiresAt:new Date(Date.now()+86400000)}});
+    const sessionHash = tokenHash(token);
+    await tx.guestStudioSession.create({data:{keyHash:sessionHash,...scope,expiresAt:new Date(Date.now()+draftLifetimeSeconds*1000)}});
+    await tx.auditEvent.create({data:{id:"studio-draft:"+sessionHash,workspaceId:scope.workspaceId,action:"studio.draft.created",
+      targetType:"project",targetId:scope.projectId,metadata:{principal:emailHash}}});
   }
   const sessionHash=tokenHash(token);
   const ids:string[]=[];
@@ -76,19 +84,29 @@ export async function receiveSource(db:PrismaClient,sessionHash:string,emailHash
 }
 
 // A durable intent exists before storage writes, including interrupted writes. This
-// cleanup applies only to unused staging records, never to inputs linked to jobs.
+// cleanup preserves open jobs and the comparison window of completed results.
 export async function expireStagedSource(db:PrismaClient,remove:(key:string)=>Promise<void>) {
   return db.$transaction(async tx=>{
     const [item]=await tx.$queryRaw<{id:string;workspace:string}[]>`SELECT i."targetId" AS id,i."workspaceId" AS workspace
       FROM "AuditEvent" i WHERE i.action='studio.source.requested' AND i.id='studio-upload:'||i."targetId"
       AND i."occurredAt"<=(clock_timestamp() AT TIME ZONE 'UTC')-interval '24 hours'
       AND NOT EXISTS(SELECT FROM "AuditEvent" done WHERE done.id='studio-source-purged:'||i."targetId")
-      AND NOT EXISTS(SELECT FROM "RenderJob" j WHERE j."projectId"=i.metadata->>'projectId')
+      AND NOT EXISTS(SELECT FROM "RenderJob" j
+        WHERE j."projectId"=i.metadata->>'projectId' AND (
+          j."sourceAssetId"=i."targetId" OR (j."submissionSettings"->'referenceIds') ? i."targetId")
+        AND (j.state IN ('QUEUED','RUNNING') OR j."updatedAt">(clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days'))
       AND NOT EXISTS(SELECT FROM "Asset" a WHERE a.id=i."targetId" AND a."retentionUntil">NOW())
       ORDER BY i."occurredAt" LIMIT 1`;
     if (!item) return false;
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"studio-upload:"+item.id},0))`;
     if (await tx.auditEvent.findUnique({where:{id:"studio-source-purged:"+item.id}})) return false;
+    await tx.$queryRaw`SELECT id FROM "Asset" WHERE id=${item.id} FOR UPDATE`;
+    const [linked]=await tx.$queryRaw<{exists:boolean}[]>`
+      SELECT EXISTS(SELECT FROM "RenderJob" j WHERE
+        (j."sourceAssetId"=${item.id} OR (j."submissionSettings"->'referenceIds') ? ${item.id})
+        AND (j.state IN ('QUEUED','RUNNING') OR j."updatedAt">(clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days')
+        UNION ALL SELECT FROM "Asset" a WHERE a.id=${item.id} AND a."retentionUntil">NOW())`;
+    if (linked.exists) return false;
     await remove("private/"+item.workspace+"/"+item.id+".webp");
     await tx.asset.updateMany({where:{id:item.id,workspaceId:item.workspace},data:{state:"DELETED"}});
     await tx.auditEvent.create({data:{id:"studio-source-purged:"+item.id,workspaceId:item.workspace,

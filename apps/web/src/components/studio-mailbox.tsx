@@ -6,7 +6,7 @@ import Link from "next/link";
 import { publicHref } from "@/lib/i18n";
 import { dailyFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
 
-export function StudioMailbox({ en, sitekey, member }: { en: boolean; sitekey?: string; member?: boolean }) {
+export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified }: { en: boolean; sitekey?: string; member?: boolean; freeGuest?:boolean; onVerified?:(value:boolean)=>void }) {
   const upgrade = useRef<HTMLDialogElement>(null);
   const editingAddress = useRef(false);
   const [step, setStep] = useState<"email" | "code" | "verified">("email");
@@ -21,12 +21,13 @@ export function StudioMailbox({ en, sitekey, member }: { en: boolean; sitekey?: 
     const controller = new AbortController();
     async function refresh() {
       try {
-        const response = await fetch("/api/studio/mailbox", {cache:"no-store", signal:controller.signal});
+        const response = await fetch("/api/studio/mailbox" + (freeGuest ? "?guest=1" : ""), {cache:"no-store", signal:controller.signal});
         if (!response.ok) return;
         const data = await response.json();
         if (data.status === "verified") {
           if (!editingAddress.current) setStep("verified");
           setAllowance(data.allowance);
+          onVerified?.(!editingAddress.current);
         } else if (data.status === "paid") {
           setStep("verified");
           setAllowance(null);
@@ -43,7 +44,7 @@ export function StudioMailbox({ en, sitekey, member }: { en: boolean; sitekey?: 
       window.removeEventListener("vn:render-allowance", refresh);
       window.clearInterval(timer);
     };
-  }, []);
+  }, [freeGuest,onVerified]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -68,7 +69,8 @@ export function StudioMailbox({ en, sitekey, member }: { en: boolean; sitekey?: 
         setCode("");
         if (!send) {
           editingAddress.current = false;
-          const usage = await fetch("/api/studio/mailbox",{cache:"no-store"});
+          onVerified?.(true);
+          const usage = await fetch("/api/studio/mailbox" + (freeGuest ? "?guest=1" : ""),{cache:"no-store"});
           if (usage.ok) setAllowance((await usage.json()).allowance ?? null);
         }
       } else if (response.status === 429) {
@@ -91,12 +93,12 @@ export function StudioMailbox({ en, sitekey, member }: { en: boolean; sitekey?: 
         {binding && !token && <button type="button" onClick={() => {setBinding(""); setToken("");}}>{en ? "Restart verification" : "Start bekreftelsen på nytt"}</button>}
         <button disabled={busy || Boolean(binding && !token)}>{step === "email" && !binding ? (en ? "Continue to verification" : "Fortsett til bekreftelse") : step === "email" ? (en ? "Send code" : "Send kode") : (en ? "Verify code" : "Bekreft kode")}</button>
       </>}
-    {step !== "email" && <button type="button" disabled={busy} onClick={() => { editingAddress.current = true; setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
+    {step !== "email" && <button type="button" disabled={busy} onClick={() => { editingAddress.current = true; onVerified?.(false); setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
     {message && <p role="alert">{message}</p>}
   </form>}
   {step === "verified" && allowance && <div className="studio-allowance">
     <p role="status">{remainingRendersLabel(allowance.remaining, en)}</p>
-    {allowance.remaining === 0 && <>
+    {!freeGuest && allowance.remaining === 0 && <>
       <button type="button" onClick={() => upgrade.current?.showModal()}>{en ? "Upgrade options" : "Oppgraderingsalternativer"}</button>
       <dialog ref={upgrade} className="studio-upgrade" aria-labelledby="studio-upgrade-title">
         <h2 id="studio-upgrade-title">{en ? "Daily render limit reached" : "Dagens genereringsgrense er nådd"}</h2>

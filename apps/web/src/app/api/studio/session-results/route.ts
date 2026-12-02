@@ -10,6 +10,7 @@ import {
   validDeliveryEmail,
   validGuestToken,
 } from "@/server/guest-studio";
+import { draftCookie } from "@/server/studio-source-intake";
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
 import { notificationInbox } from "@/server/mail-identity";
@@ -24,7 +25,7 @@ import { apiError, requestBody, requestContext } from "@/server/request-auth";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
 import {
   viewerCookie, viewerSession, viewerGrant, readCollectionGrant, rotateCollection, readSessionResult,
-  reserveSessionResults,
+  recoverGuestResults, reserveSessionResults,
 } from "@/server/session-results";
 import type { PrismaClient } from "@/generated/prisma/client";
 
@@ -51,11 +52,18 @@ export async function POST(request: NextRequest) {
   try {
     const input = await requestBody(request);
     const secret = process.env.BETTER_AUTH_SECRET || "";
+    if (input.action === "recover") {
+      db=createDatabase();
+      const emailHash=await studioMailbox(db,request.cookies.get(mailboxCookie)?.value);
+      if (!emailHash) return reply({error:"Verified mailbox required"},401);
+      const rows=await recoverGuestResults(db,emailHash);
+      return reply({collections:rows.map(({id,expiresAt})=>({id,expiresAt}))});
+    }
     if (input.action === "exchange") {
       db=createDatabase();
       const result = await readSessionResult(db,input.token);
       const res=NextResponse.json({items:result.items,collection:result.collection},{headers});
-      res.cookies.set(viewerCookie,viewerSession(input.token,secret),{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:86400});
+      res.cookies.set(viewerCookie,viewerSession(input.token,secret),{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:30*86400});
       return res;
     }
     if (input.action === "list" || input.action === "download") {
@@ -71,6 +79,7 @@ export async function POST(request: NextRequest) {
       if ("items" in result) return reply({ items: result.items, collection:result.collection });
       const blob = await get(result.key, {
         access: "private",
+        storeId: productionStore,
         useCache: false,
       });
       if (!blob || blob.statusCode !== 200)
@@ -105,21 +114,28 @@ export async function POST(request: NextRequest) {
         sessionHash: string;
       },
       email: string;
+    let privateBatch=false;
     if (input.guest === true) {
-      const token = request.cookies.get(guestCookie)?.value;
-      if (!validGuestToken(token))
-        return reply({ error: "Guest session required" }, 401);
       if (
         typeof input.email !== "string" ||
         !validDeliveryEmail(input.email.trim())
       )
         return reply({ error: "Invalid email" }, 400);
       db = createDatabase();
-      const sessionHash = tokenHash(token),
-        session = await guestSession(db, sessionHash);
-      if (!session) return reply({ error: "Guest session expired" }, 401);
-      scope = { userId: null, workspaceId: session.workspaceId, sessionHash };
       email = input.email.trim().toLowerCase();
+      const principal=await studioMailbox(db,request.cookies.get(mailboxCookie)?.value);
+      if (!principal || principal!==guestIdentity("email",email,secret)) return reply({error:"Verified mailbox required"},403);
+      const [batch]=await recoverGuestResults(db,principal,input.id);
+      privateBatch=Boolean(batch);
+      if (batch) {
+        scope={userId:null,workspaceId:batch.workspaceId,sessionHash:batch.sessionHash};
+      } else {
+        const token=request.cookies.get(draftCookie)?.value ?? request.cookies.get(guestCookie)?.value;
+        if (!validGuestToken(token)) return reply({error:"Private result unavailable"},404);
+        const sessionHash=tokenHash(token), session=await guestSession(db,sessionHash);
+        if (!session) return reply({error:"Private result unavailable"},404);
+        scope={userId:null,workspaceId:session.workspaceId,sessionHash};
+      }
     } else {
       const ctx = await requestContext(request, true);
       if ("response" in ctx) return ctx.response;
@@ -160,7 +176,7 @@ export async function POST(request: NextRequest) {
     if (details !== undefined && (!enquiry || !enquiry.phone ||
         typeof input.email !== "string" || input.email.trim().toLowerCase() !== email.toLowerCase()))
       return reply({ error: "Use the verified email address and complete the contact details" }, 400);
-    const copy = input.supportCopy === true,
+    const copy = !privateBatch && input.supportCopy === true,
       cc = copy ? notificationInbox(process.env) : null;
     if (copy && !cc) return reply({ error: "Support copy unavailable" }, 503);
     const id = input.id;
@@ -198,8 +214,8 @@ export async function POST(request: NextRequest) {
         email,
         en ? "Your Studio session images" : "Bildene fra Studio-økten din",
         (en
-          ? "Download the images selected from your Studio session. Anyone with the link can download them for 24 hours."
-          : "Last ned bildene fra Studio-økten din. Alle med lenken kan laste ned bildene i 24 timer.") +
+          ? "Use this private link to download your Studio images. Each image shows its own expiry. Keep the link private."
+          : "Bruk denne private lenken for å laste ned Studio-bildene dine. Hvert bilde viser når det utløper. Behold lenken privat.") +
           "\n\n" +
           link,
         reservation.key,

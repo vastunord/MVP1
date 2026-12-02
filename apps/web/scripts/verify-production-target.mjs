@@ -3,6 +3,7 @@
 import pg from "pg";
 import { studioVerificationStatus } from "../src/server/studio-challenge.ts";
 import { releaseServiceChecks } from "../src/server/release-service-checks.ts";
+import { readStudioExposure } from "../src/server/studio-daily-cost.ts";
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import { controlledRenderingAllowanceReady } from "../src/lib/studio-test-access.ts";
 import { noncommercialSupplyReady } from "../src/server/retail-render-budget.ts";
@@ -50,6 +51,11 @@ if (process.env.VERCEL_ENV === "production") {
     console.log("VN read-only provider evidence", await probeReleaseProviders(process.env));
     if (process.env.VN_CHECK_PRANA_REPLIES === "1")
       console.log("VN synthetic Prana provider replies", await checkPranaReplies(process.env));
+  }
+  if (process.env.VN_PROBE_STUDIO_READONLY === "1") {
+    const key=process.env.MNMLAPI?.trim() || process.env.MNML_API_KEY?.trim();
+    const verified=Boolean(key && await verifyTestRenderQuote(key,fetch,2,5).catch(()=>null)===99000);
+    console.log("VN read-only MNML approved price, references and balance for five:",verified);
   }
   const url = process.env.DATABASE_URL;
   console.log("Studio mailbox readiness", studioVerificationStatus(process.env));
@@ -200,6 +206,33 @@ if (process.env.VERCEL_ENV === "production") {
             verified = Boolean(key && await verifyTestRenderQuote(key) === 99000);
             console.log("VN Production read-only MNML v4.5-fast quote and single-attempt balance",verified);
           }
+        }
+      }
+      if (verified && serviceChecks.guestActivation) {
+        probeStage="guest ledger and private intake";
+        const {rows:[guest]}=await db.query(`SELECT NOT EXISTS (
+          SELECT FROM (VALUES ('GuestStudioSession','SELECT'),('GuestStudioSession','INSERT'),
+            ('GuestStudioAttempt','SELECT'),('GuestStudioAttempt','INSERT'),
+            ('AuditEvent','SELECT'),('AuditEvent','INSERT'),('AssetVersion','SELECT')) p(tbl,op)
+          WHERE NOT coalesce(has_table_privilege(current_user,to_regclass(format('public.%I',tbl)),op),false))
+          AND has_column_privilege(current_user,'public."GuestStudioAttempt"','emailHash','UPDATE')
+          AND has_column_privilege(current_user,'public."Asset"','state','UPDATE') AS ready`);
+        const key=process.env.MNMLAPI?.trim() || process.env.MNML_API_KEY?.trim();
+        verified=guest.ready===true && Boolean(key && await verifyTestRenderQuote(key,fetch,2,5)===99000);
+        console.log("VN Production guest schema, permissions and configured model capacity",verified);
+      }
+      if (verified && process.env.VN_PROBE_STUDIO_READONLY==="1") {
+        const {rows:[tables]} = await db.query(`SELECT to_regclass('public."RetailSupplierAttempt"') IS NOT NULL AS supplier,
+          to_regclass('public."RetailSupplierBudget"') IS NOT NULL AS budgets`);
+        if (tables.supplier && tables.budgets) {
+          const adapter = {$queryRaw: async (parts,...values) => (await db.query(parts.reduce((text,part,i)=>text+(i?"$"+i:"")+part,""),values)).rows};
+          const {settled,held,earlier,exposure,overrun}=await readStudioExposure(adapter);
+          const {rows:[counts]}=await db.query(`SELECT
+            (SELECT count(*)::int FROM "RetailSupplierBudget" WHERE active AND id LIKE 'noncommercial-%'
+             AND "startsAt"<=now() AND "endsAt">now()) AS "activeSponsoredBudgets",
+            (SELECT count(*)::int FROM "RenderJob" WHERE "providerJobId" IS NOT NULL) AS "recordedProviderJobs",
+            (SELECT coalesce(sum("chargedUsd"*1000000),0)::bigint FROM "RenderJob") AS "recordedGrossMicrousd"`);
+          console.log("VN Production read-only Studio ledger",JSON.stringify({settled,held,earlier,exposure,overrun,...counts}));
         }
       }
       console.log(

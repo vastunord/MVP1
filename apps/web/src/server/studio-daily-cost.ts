@@ -35,8 +35,12 @@ export async function readStudioExposure(tx: Prisma.TransactionClient, dispatchJ
   return budget;
 }
 
-export async function checkStudioExposure(tx: Prisma.TransactionClient, dispatchJob?: string) {
+export async function lockStudioExposure(tx: Pick<Prisma.TransactionClient,"$queryRaw">) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(481720241::bigint)`;
+}
+
+export async function checkStudioExposure(tx: Prisma.TransactionClient, dispatchJob?: string) {
+  await lockStudioExposure(tx);
   const budget = await readStudioExposure(tx,dispatchJob);
   if (budget.overrun) throw new RenderError(503,"Provider price exceeded the reserved maximum");
   if (budget.exposure > BigInt(studioDailyCapMicrousd)) throw new RenderError(429,"Daily rendering capacity reached");

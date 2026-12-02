@@ -332,3 +332,10 @@ html body .mk-footer.home-footer {padding:.65rem 0;background:#171e1b;color:var(
   .home-brief-tools .composer-model span,.home-brief-tools .composer-model .composer-chevron {display:none;}
   .home-brief-tools .composer-model {justify-self:center;}
 }
+
+.guest-batch {display:grid;gap:.55rem;}
+.guest-batch button,.guest-batch a {min-height:44px;}
+.guest-batch button {padding:.35rem .7rem;border:1px solid var(--sage);border-radius:.5rem;}
+.guest-batch input:not([type="checkbox"]) {width:100%;padding:.35rem;color:var(--ink);background:var(--paper);border-radius:.4rem;}
+.guest-batch :is(form,ul,li) {display:grid;gap:.45rem;min-width:0;}
+.guest-batch img {display:block;width:100%;height:auto;border-radius:.55rem;}

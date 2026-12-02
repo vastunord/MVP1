@@ -12,8 +12,9 @@ import {
   type RenderBrief,
 } from "./mnml.ts";
 import { isStudioMp4 } from "./studio-video.ts";
+import { brandGalleryRender } from "./render-brand-export.ts";
 import { brandRender } from "./render-watermark.ts";
-import { currentRenderWatermark, hasRenderWatermark, paidRenderPolicy, renderWatermarkPolicy, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
+import { galleryWatermarkPolicy, currentRenderWatermark, hasRenderWatermark, paidRenderPolicy, renderWatermarkPolicy, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
 import { privateReadyId } from "./private-result-expiry.ts";
 import { checkStudioExposure } from "./studio-daily-cost.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
@@ -22,8 +23,8 @@ import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from
 import { applyRenderStatement } from "./render-settlement.ts";
 import { confirmGuestDispatch, guestScopeCheck, reserveGuestAttempt, reserveMemberFreeRender, type GuestScope } from "./guest-studio.ts";
 
-type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource; allowanceSecret?: string };
-type Actor = { userId: string; workspaceId: string; guest?: GuestScope; memberSession?:string };
+export type Config = { key: string; campaignId: string; quoteMicrousd: number; fundingSource?: RenderFundingSource; allowanceSecret?: string };
+export type Actor = { userId: string; workspaceId: string; guest?: GuestScope; memberSession?:string };
 function status(row: RenderJob): RenderStatus {
   return {
     id: row.id,
@@ -97,16 +98,14 @@ export async function startJob(
   brief: RenderBrief,
   io = services,
 ) {
+  if (actor.guest) await guestScopeCheck(db,actor.guest,actor.workspaceId,brief.projectId);
+  const assets = await renderAssets(db,actor,brief);
+  const job = await db.$transaction(tx => reserveJob(tx, config, actor, brief));
+  return dispatchJob(db,config,actor,brief,job,assets,io);
+}
+
+export async function renderAssets(db: Pick<PrismaClient,"asset">, actor: Actor, brief: RenderBrief) {
   const scope = { workspaceId: actor.workspaceId, projectId: brief.projectId };
-  const sponsored = config.fundingSource === "noncommercial";
-  if (actor.guest) {
-    if (!sponsored) throw new RenderError(403,"Guest funding unavailable");
-    await guestScopeCheck(db,actor.guest,actor.workspaceId,brief.projectId);
-  }
-  const supplierFunded = sponsored || config.fundingSource === "retail";
-  if (config.campaignId.startsWith("noncommercial-") !== sponsored)
-    throw new RenderError(403, "Rendering allowance does not match its funding source");
-  const video = brief.endpoint === "videos";
   const assetIds = brief.sourceAssetId
     ? [brief.sourceAssetId, ...brief.referenceIds]
     : [];
@@ -129,96 +128,112 @@ export async function startJob(
     assets.some((asset) => asset.byteSize > 15_000_000)
   )
     throw new RenderError(413, "MNML accepts images up to 15 MB");
-  const job = await db.$transaction(async (tx) => {
-    // Serialize identical submissions across tabs, reloads and server instances.
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${brief.projectId})::bigint)`;
-    const project = await tx.project.findFirst({
-      select: { id: true },
+  return assetIds.map(id => assets.find(asset => asset.id === id)!);
+}
+
+export async function reserveJob(tx: Prisma.TransactionClient, config: Config, actor: Actor, brief: RenderBrief) {
+  const scope = { workspaceId: actor.workspaceId, projectId: brief.projectId };
+  const sponsored = config.fundingSource === "noncommercial";
+  const supplierFunded = sponsored || config.fundingSource === "retail";
+  if ((actor.guest && !sponsored) || config.campaignId.startsWith("noncommercial-") !== sponsored)
+    throw new RenderError(403, "Rendering allowance does not match its funding source");
+  const video = brief.endpoint === "videos";
+  // Serialize identical submissions across tabs, reloads and server instances.
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${brief.projectId})::bigint)`;
+  const project = await tx.project.findFirst({
+    select: { id: true },
+    where: {
+      id: brief.projectId,
+      workspaceId: actor.workspaceId,
+      archivedAt: null,
+      deletedAt: null,
+      workspace: { personalOwnerId: actor.guest ? null : actor.userId },
+    },
+  });
+  if (!project) throw new RenderError(404, "Project unavailable");
+  const prior =
+    (await tx.renderJob.findUnique({ where: { id: brief.id } })) ??
+    (await tx.renderJob.findFirst({
       where: {
-        id: brief.projectId,
-        workspaceId: actor.workspaceId,
-        archivedAt: null,
-        deletedAt: null,
-        workspace: { personalOwnerId: actor.guest ? null : actor.userId },
+        ...scope,
+        requestHash: brief.hash,
+        state: "QUEUED",
+        providerJobId: null,
       },
-    });
-    if (!project) throw new RenderError(404, "Project unavailable");
-    const prior =
-      (await tx.renderJob.findUnique({ where: { id: brief.id } })) ??
-      (await tx.renderJob.findFirst({
-        where: {
-          ...scope,
-          requestHash: brief.hash,
-          state: "QUEUED",
-          providerJobId: null,
-        },
-        orderBy: { createdAt: "asc" },
-      }));
-    if (actor.guest) await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
-    const sponsoredAccount = sponsored && !actor.guest ? await requireVerifiedRenderAccount(tx, actor.userId) : null;
-    if (prior) {
-      if (
-        prior.workspaceId !== scope.workspaceId ||
-        prior.projectId !== scope.projectId ||
-        prior.requestHash !== brief.hash
-      )
-        throw new RenderError(
-          409,
-          "Render request conflicts with an existing request",
-        );
-      if (supplierFunded) {
-        const [reservation] = await tx.$queryRaw<{budgetId:string}[]>`SELECT "budgetId" FROM "RetailSupplierAttempt" WHERE "jobId"=${prior.id}`;
-        if (reservation?.budgetId !== config.campaignId) throw new RenderError(409, "Existing job belongs to a different allowance");
-        return prior;
-      }
-      const reservation = await tx.testRenderAttempt.findUnique({ where: { id: prior.id } });
-      if (!reservation) throw new RenderError(409, "Existing job has no verified test reservation");
-      await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: prior.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
+      orderBy: { createdAt: "asc" },
+    }));
+  if (actor.guest) await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
+  const sponsoredAccount = sponsored && !actor.guest ? await requireVerifiedRenderAccount(tx, actor.userId) : null;
+  if (prior) {
+    if (
+      prior.workspaceId !== scope.workspaceId ||
+      prior.projectId !== scope.projectId ||
+      prior.requestHash !== brief.hash
+    )
+      throw new RenderError(
+        409,
+        "Render request conflicts with an existing request",
+      );
+    if (supplierFunded) {
+      const [reservation] = await tx.$queryRaw<{budgetId:string}[]>`SELECT "budgetId" FROM "RetailSupplierAttempt" WHERE "jobId"=${prior.id}`;
+      if (reservation?.budgetId !== config.campaignId) throw new RenderError(409, "Existing job belongs to a different allowance");
       return prior;
     }
-    if (!supplierFunded) await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: brief.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
-    const created = await tx.renderJob.create({
-      data: {
-        id: brief.id,
-        ...scope,
-        toolId: brief.toolId,
-        sourceAssetId: brief.sourceAssetId,
-        outputAssetId: randomUUID(),
-        outputMedia: video ? "video" : "image",
-        requestHash: brief.hash,
-        submissionSettings: {
-          ...brief.snapshot,
-          ...(config.fundingSource === "retail" ? { outputPolicy: paidRenderPolicy } : {}),
-        } as Prisma.InputJsonValue,
-      },
-    });
-    if (supplierFunded) {
-      if (actor.guest) await reserveGuestAttempt(tx,actor.guest,created.id);
-      if (sponsoredAccount) await reserveMemberFreeRender(tx,actor,created.id,sponsoredAccount.email,config.allowanceSecret ?? process.env.BETTER_AUTH_SECRET ?? "");
-      if (!sponsored) await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
-      await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
-    }
-    await checkStudioExposure(tx);
-    await tx.auditEvent.create({ data: {
-      workspaceId: actor.workspaceId, actorId: actor.guest ? null : actor.userId, action: "render.processing.authorized",
-      targetType: "renderJob", targetId: created.id,
-      metadata: { policy: "mnml-private-processing-v1", provider: "MNML", source: brief.sourceAssetId, references: brief.referenceIds,
-        ...(actor.memberSession && !actor.guest?{sessionScope:actor.memberSession}:{}) },
-    } });
-    return created;
+    const reservation = await tx.testRenderAttempt.findUnique({ where: { id: prior.id } });
+    if (!reservation) throw new RenderError(409, "Existing job has no verified test reservation");
+    await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: prior.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
+    return prior;
+  }
+  if (!supplierFunded) await reserveTestRender(tx, { campaignId: config.campaignId, userId: actor.userId, id: brief.id, requestHash: brief.hash, endpoint: brief.endpoint, model: brief.fields.engine, count: brief.fields.count, quoteMicrousd: config.quoteMicrousd });
+  const created = await tx.renderJob.create({
+    data: {
+      id: brief.id,
+      ...scope,
+      toolId: brief.toolId,
+      sourceAssetId: brief.sourceAssetId,
+      outputAssetId: randomUUID(),
+      outputMedia: video ? "video" : "image",
+      requestHash: brief.hash,
+      submissionSettings: {
+        ...brief.snapshot,
+        ...(config.fundingSource === "retail" ? { outputPolicy: paidRenderPolicy } : {}),
+      } as Prisma.InputJsonValue,
+    },
   });
+  if (supplierFunded) {
+    if (actor.guest) await reserveGuestAttempt(tx,actor.guest,created.id);
+    if (sponsoredAccount) await reserveMemberFreeRender(tx,actor,created.id,sponsoredAccount.email,config.allowanceSecret ?? process.env.BETTER_AUTH_SECRET ?? "");
+    if (!sponsored) await reserveSubscriptionUsage(tx, actor.userId, created.id, brief.fields.engine);
+    await checkStudioExposure(tx);
+    await reserveRetailSupply(tx, config.campaignId, created.id, brief.fields.engine, brief.endpoint, brief.fields.count, config.quoteMicrousd);
+  }
+  await checkStudioExposure(tx);
+  await tx.auditEvent.create({ data: {
+    workspaceId: actor.workspaceId, actorId: actor.guest ? null : actor.userId, action: "render.processing.authorized",
+    targetType: "renderJob", targetId: created.id,
+    metadata: { policy: "mnml-private-processing-v1", provider: "MNML", source: brief.sourceAssetId, references: brief.referenceIds,
+      ...(actor.memberSession && !actor.guest?{sessionScope:actor.memberSession}:{}) },
+  } });
+  return created;
+}
+
+export async function dispatchJob(
+  db: PrismaClient, config: Config, actor: Actor, brief: RenderBrief, job: RenderJob,
+  assets: Awaited<ReturnType<typeof renderAssets>>, io = services,
+  admitted?: (tx: Prisma.TransactionClient) => Promise<void>,
+) {
+  const sponsored = config.fundingSource === "noncommercial";
+  const supplierFunded = sponsored || config.fundingSource === "retail";
   if (job.state !== "QUEUED" || job.providerJobId) return status(job);
   if (Date.now() - job.createdAt.getTime() > 23 * 3600000)
     throw new RenderError(
       409,
       "Submission window expired; reconcile before retrying",
     );
-  const images = await Promise.all(
-    assetIds.map(async (id) => {
-      const asset = assets.find((row) => row.id === id)!;
-      return io.readSource(asset.privateObjectKey, asset.mimeType);
-    }),
-  );
+  const images = await Promise.all(assets.map(asset => io.readSource(asset.privateObjectKey, asset.mimeType)));
+  if (admitted && assets.some((asset,index)=>asset.sha256 !== createHash("sha256")
+    .update(Buffer.from(images[index].split(",",2)[1] ?? "", "base64")).digest("hex")))
+    throw new RenderError(409,"Source revision changed");
   // Claim before the network call. A crash or ambiguous response leaves the
   // reservation uncertain and prevents an automatic second paid submission.
   const claimForDispatch = (client: Pick<Prisma.TransactionClient, "testRenderAttempt">) => client.testRenderAttempt.updateMany({
@@ -230,14 +245,19 @@ export async function startJob(
     data: { state: "UNCERTAIN" },
   });
   const claim = await db.$transaction(async tx => {
-      await checkStudioExposure(tx,job.id);
+      if (admitted) {
+        await admitted(tx);
+        await checkStudioExposure(tx);
+      } else {
+        await checkStudioExposure(tx,job.id);
+      }
       if (supplierFunded) {
-        if (actor.guest) {
+        if (actor.guest && !admitted) {
           await guestScopeCheck(tx,actor.guest,actor.workspaceId,brief.projectId);
           await confirmGuestDispatch(tx,actor.guest,job.id);
         }
-        else if (sponsored) await requireVerifiedRenderAccount(tx, actor.userId);
-        else await reserveSubscriptionUsage(tx, actor.userId, job.id, brief.fields.engine);
+        else if (sponsored && !actor.guest) await requireVerifiedRenderAccount(tx, actor.userId);
+        else if (!sponsored) await reserveSubscriptionUsage(tx, actor.userId, job.id, brief.fields.engine);
         return claimRetailSupply(tx, config.campaignId, job.id);
       }
       return claimForDispatch(tx);
@@ -467,11 +487,13 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
         .toBuffer({ resolveWithObject: true });
   const assetId = row.outputAssetId;
   const branded = !video && hasRenderWatermark(row.submissionSettings);
-  const data = branded ? await brandRender(master, info.width!, info.height!,
+  const policy = row.submissionSettings as {outputPolicy?:string}|null;
+  const data = branded && policy?.outputPolicy===galleryWatermarkPolicy
+    ? await brandGalleryRender(master,info.width!,info.height!,assetId,Boolean(row.sourceAssetId))
+    : branded ? await brandRender(master, info.width!, info.height!,
     currentRenderWatermark(row.submissionSettings),
     requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined,
-    Boolean(row.submissionSettings && typeof row.submissionSettings === "object" && "outputPolicy" in row.submissionSettings
-      && row.submissionSettings.outputPolicy === renderWatermarkPolicy)) : master;
+    policy?.outputPolicy === renderWatermarkPolicy) : master;
   const paidExport = Boolean(!video && row.submissionSettings && typeof row.submissionSettings === "object" &&
     "outputPolicy" in row.submissionSettings && row.submissionSettings.outputPolicy === paidRenderPolicy);
   const markedHash = branded || paidExport ? createHash("sha256").update(data).digest("hex") : null;

@@ -56,7 +56,12 @@ export async function guestDailyAllowance(db: Reader,emailHash: string) {
     )
     SELECT count(*)::int AS attempts, count(*) FILTER (WHERE j.state='SUCCEEDED')::int AS completed,
       count(*) FILTER (WHERE j.state IN ('QUEUED','RUNNING'))::int AS held
-    FROM attempts JOIN "RenderJob" j ON j.id=attempts.id CROSS JOIN day WHERE j."createdAt">=day.start`;
+    FROM attempts JOIN "RenderJob" j ON j.id=attempts.id CROSS JOIN day
+    WHERE j."createdAt">=day.start OR (
+      j."submissionSettings"->>'manifestDigest' IS NOT NULL AND (j.state IN ('QUEUED','RUNNING') OR EXISTS (
+        SELECT FROM "AuditEvent" e WHERE e.id='studio-private-ready:'||j."outputAssetId" AND e."occurredAt">=day.start
+      ))
+    )`;
   return {...usage,remaining:Math.max(0,dailyFreeRenderLimit-usage.attempts)};
 }
 

@@ -1,5 +1,9 @@
 # Unified release implementation record · 1 December 2026
 
+## 2 December · Guest batches
+
+The new guest route binds each of up to three self-created sources to the verified mailbox, draft and version digest. Current supplier permission is private processing only. Ready assets have a verified marked native export, per-result expiry and a revocable, passwordless gallery. Public publication of guest assets remains closed. Current Production configuration, Engineering gaps and actual output/delivery evidence are tracked in the [rendering acceptance checklist](../../prompts/20261202/VASTUNORD_RENDERING_TESTING_ACCEPTANCE.md).
+
 The current deployment is `394edb8`. A six-session native PostgreSQL fixture verified cross-transaction budget contention. [Canonical release and evidence](../GO_LIVE_EXECUTION.md)
 
 Earlier Production at `c60836f` served the Studio composer and redirected the legacy editor. Anonymous private API requests were rejected. Mailbox readiness reported missing Turnstile configuration and a disabled Studio email flag. [Deployment](https://github.com/vastunord/MVP1/actions/runs/46753282671)

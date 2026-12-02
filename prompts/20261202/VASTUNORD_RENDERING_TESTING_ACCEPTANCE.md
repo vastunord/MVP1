@@ -2,7 +2,7 @@
 
 **2 December 2026 · companion to VASTUNORD_RENDERING_TESTING_ACTIVATION.md**
 
-This checklist records requirements and review findings, not completed implementation. At preparation, application 8e97b5b was deployed and live rendering remained closed. Update each row with the exact candidate, test/evidence link, result and timestamp. Use IMPLEMENTED / LOCALLY VERIFIED / LIVE CONFIGURED / LIVE OUTCOME OBSERVED / BLOCKED BY EXACT EXTERNAL INPUT. Do not tick a live observation on the strength of a fixture.
+This checklist separates implementation, isolated verification and canonical Production evidence. At the start of this execution, application 8e97b5b was deployed and live rendering remained closed. Update each row with the exact candidate, test/evidence link, result and timestamp. Use IMPLEMENTED / LOCALLY VERIFIED / LIVE CONFIGURED / LIVE OUTCOME OBSERVED / BLOCKED BY EXACT EXTERNAL INPUT. Do not tick a live observation on the strength of a fixture.
 
 ## A. Owner decisions already approved — do not ask again
 
@@ -34,36 +34,36 @@ VN_STUDIO_EMAIL_ENABLED, submission flags, the deployment override, guest wiring
 
 | ID | Acceptance requirement | Evidence/status to record |
 |---|---|---|
-| C01 | Actual branch/head, dirty work, live alias and rollback identified; newer work preserved. | Pending |
-| C02 | Three total input attachments enforced independently on homepage, Studio and APIs. | Pending |
-| C03 | Output selector offers 1–5 and its selected value reaches the authoritative batch manifest. | Pending |
-| C04 | Actual model, ratio and quality correspond to the displayed supported choices. | Pending |
-| C05 | Verified-email guest can create/recover a collection without conventional account login. | Pending |
-| C06 | Guest intake/creation is implemented; obsolete unconditional 503 paths cannot break the active journey. | Pending |
-| C06a | Draft-cookie/guest-cookie and verified-mailbox identity association is server-validated; no client identity substitution. | Pending |
-| C07 | Every source/reference version and intended processing permission is bound to the batch. | Pending |
-| C08 | Turnstile verifies hostname/action/session and enforces expiry/one-use rules on the server. | Pending |
-| C09 | Email verification, resend limits, bounded guesses and one-time redemption work. | Pending |
-| C10 | Five daily output units shared across guest/member identities; Oslo date/DST enforced by server. | Pending |
-| C11 | Whole-batch quota/cost admission is atomic; insufficient capacity dispatches no children. | Pending |
-| C12 | Parent/child IDs prevent identical outputs collapsing and prevent duplicate dispatch on replay. | Pending |
-| C13 | Supported provider count:1 contract retained unless native multi-output independently proven. | Pending |
-| C14 | USD 10 cap includes every relevant ledger, active reservation and unresolved earlier exposure. | Pending |
-| C15 | Real provider budget row, verified quote, entitlement and protected binding are valid. | Pending |
-| C16 | Overcharge/unknown outcome stops new risk and retains correct holds; no blind paid retry. | Pending |
-| C17 | Queued/running/partial/failed/recovered states are durable and visible with useful copy. | Pending |
-| C18 | Full-native-resolution deterministic watermark/brand/QR export implemented; no room regeneration. | Pending |
-| C19 | Final encoded hash, MIME, dimensions and attachment download are correct. | Pending |
-| C20 | Private scoped gallery link works without password; no unrelated collection exposure. | Pending |
-| C21 | Result delivery is bound to verified mailbox and idempotent; support message does not leak private capability. | Pending |
-| C22 | Thirty-day expiry, immediate revocation, deletion retry and supplier-retention evidence handled. | Pending |
-| C23 | Separate optional publication consent, restriction/case handling and withdrawal are enforced. | Pending |
-| C24 | Protected admin exposes all approved settings and real readiness/spend/holds with audit trails. | Pending |
-| C25 | Reviewed additive migrations and scoped runtime grants applied through the protected procedure if needed. | Pending |
-| C26 | Release workflow supports guarded activation; unconditional false overrides resolved without unconditional true. | Pending |
-| C26a | Activation preflight enforces readiness rather than only logging it; operator/admin credentials excluded from serving Functions. | Pending |
-| C27 | Effective build/runtime values verified in the actual activated candidate; closed rollback retained. | Pending |
-| C28 | Final source and evidence committed/pushed; alias and deployed revision independently verified. | Pending |
+| C01 | Actual branch/head, dirty work, live alias and rollback identified; newer work preserved. | LIVE OUTCOME OBSERVED · Started at remote `b8f1931` with a clean workspace. Initial canonical alias served `8e97b5b` / `dpl_AZt4EdTeCK9sboVCTfopQ1h4JkXQ`. |
+| C02 | Three total input attachments enforced independently on homepage, Studio and APIs. | LOCALLY VERIFIED · Three attachments accepted and a fourth rejected by source intake, with the homepage and Studio limits shared. |
+| C03 | Output selector offers 1–5 and its selected value reaches the authoritative batch manifest. | LOCALLY VERIFIED · The composer offers 1–5. The admission fixture checked five singles, one five-image batch and 2+2+1. |
+| C04 | Actual model, ratio and quality correspond to the displayed supported choices. | IMPLEMENTED · Prajñā Lite uses MNML v4.5-fast; Auto, 1:1 and 16:9; provider-native dimensions. An original room image is required for this mode. |
+| C05 | Verified-email guest can create/recover a collection without conventional account login. | IMPLEMENTED · Verified mailbox session, separate draft cookie, verified owner gallery lookup in a fresh browser, revocable emailed capability. |
+| C06 | Guest intake/creation is implemented; obsolete unconditional 503 paths cannot break the active journey. | LOCALLY VERIFIED · Private intake, reservation, simulated single-output provider submissions and persisted delivery assets through the batch service. |
+| C06a | Draft-cookie/guest-cookie and verified-mailbox identity association is server-validated; no client identity substitution. | LOCALLY VERIFIED · Batch and source access use the same workspace, project, session hash and verified mailbox. A foreign source is rejected. |
+| C07 | Every source/reference version and intended processing permission is bound to the batch. | LOCALLY VERIFIED · The ordered immutable manifest includes each asset version hash, verified principal, purpose, parameters and supplier quote. Dispatch revalidates the versions. |
+| C08 | Turnstile verifies hostname/action/session and enforces expiry/one-use rules on the server. | IMPLEMENTED · Separate mailbox and generation actions bind hostname, expiry, nonce and challenge token. The admission transaction consumes the generation receipt. Live gate X1 remains open. |
+| C09 | Email verification, resend limits, bounded guesses and one-time redemption work. | LOCALLY VERIFIED · The isolated mailbox suite exercises expiry, resend limits, bounded guesses and one-time redemption. Real delivery and redemption await X1/X4. |
+| C10 | Five daily output units shared across guest/member identities; Oslo date/DST enforced by server. | LOCALLY VERIFIED · Shared verified-email accounting uses the Oslo day. Pending earlier jobs retain capacity. The native contention fixture covers the last guest output unit. |
+| C11 | Whole-batch quota/cost admission is atomic; insufficient capacity dispatches no children. | LOCALLY VERIFIED · Atomic batch holds; 3+3 fails entirely after a three-image batch. Failed admission leaves no children, holds or durable CAPTCHA consumption. |
+| C12 | Parent/child IDs prevent identical outputs collapsing and prevent duplicate dispatch on replay. | LOCALLY VERIFIED · Distinct ordinal-derived jobs with replay-safe IDs and immutable manifests. A changed request conflicts, and repeated status/gallery access makes no supplier submission. |
+| C13 | Supported provider count:1 contract retained unless native multi-output independently proven. | LOCALLY VERIFIED · The integration fixture sends two separate count:1 MNML-shaped requests, each with the original room image and two references. |
+| C14 | USD 10 cap includes every relevant ledger, active reservation and unresolved earlier exposure. | LOCALLY VERIFIED · Existing cross-ledger database tests and native contention at USD 10, with earlier unresolved exposure counted. |
+| C15 | Real provider budget row, verified quote, entitlement and protected binding are valid. | BLOCKED BY EXACT EXTERNAL INPUT · The protected MNML account probe and configured budget binding are tracked under X2. |
+| C16 | Overcharge/unknown outcome stops new risk and retains correct holds; no blind paid retry. | LOCALLY VERIFIED · Existing ledger fixtures cover overrun, open uncertain exposure and no blind retry. Never-dispatched expired guest holds release at zero; uncertain ones remain. |
+| C17 | Queued/running/partial/failed/recovered states are durable and visible with useful copy. | IMPLEMENTED · Durable per-item status and visible polling; the scheduled cleanup pass advances previously admitted batches, including their final running child. |
+| C18 | Full-native-resolution deterministic watermark/brand/QR export implemented; no room regeneration. | LOCALLY VERIFIED · Brand contours, glass centre, bottom-right logo and QR decoded from two final encoded aspect ratios. |
+| C19 | Final encoded hash, MIME, dimensions and attachment download are correct. | LOCALLY VERIFIED · Fixture preserves 960×720 and verifies the final downloaded bytes against the persisted SHA-256. |
+| C20 | Private scoped gallery link works without password; no unrelated collection exposure. | LOCALLY VERIFIED · Scoped capability reopened after 24 hours; a mixed-expiry gallery still exposes the later item. |
+| C21 | Result delivery is bound to verified mailbox and idempotent; support message does not leak private capability. | IMPLEMENTED · Verified mailbox binding and idempotent delivery, with no support copy of a new batch capability. Actual provider acceptance and inbox observation remain open. |
+| C22 | Thirty-day expiry, immediate revocation, deletion retry and supplier-retention evidence handled. | LOCALLY VERIFIED · Per-image expiry, mixed expiry, link revocation and retryable private storage cleanup. Actual supplier deletion evidence remains outstanding. |
+| C23 | Separate optional publication consent, restriction/case handling and withdrawal are enforced. | IMPLEMENTED · Guest inputs are limited to self-created work and no personal data; unknown or licensed material has no guest intake path. Guest publication review and withdrawal require separate coverage before public activation. |
+| C24 | Protected admin exposes all approved settings and real readiness/spend/holds with audit trails. | IMPLEMENTED · Protected admin shows the approved limits, current spend/holds/readiness, and an auditable dispatch pause. Signed-in Production operation remains open. |
+| C25 | Reviewed additive migrations and scoped runtime grants applied through the protected procedure if needed. | IMPLEMENTED · Uses the existing schema; no Production migration or grant mutation was performed for this candidate. Active grants are checked in preflight. |
+| C26 | Release workflow supports guarded activation; unconditional false overrides resolved without unconditional true. | IMPLEMENTED · Deliberate closed/controlled/public staging, branch/head pinning, separate verified alias promotion. |
+| C26a | Activation preflight enforces readiness rather than only logging it; operator/admin credentials excluded from serving Functions. | IMPLEMENTED · Activation requires protected account settings, expected runtime identity, quote/balance and permissions. Operator and direct migrator bindings are blanked for the build and Functions. |
+| C27 | Effective build/runtime values verified in the actual activated candidate; closed rollback retained. | BLOCKED BY EXACT EXTERNAL INPUT · Active candidate needs the matching canonical Turnstile keys, supplier scope and funded binding. |
+| C28 | Final source and evidence committed/pushed; alias and deployed revision independently verified. | IMPLEMENTED · The GitHub branch and deployment evidence are recorded in [the release record](../../docs/GO_LIVE_EXECUTION.md). |
 
 ## D. Focused local and integration proof
 

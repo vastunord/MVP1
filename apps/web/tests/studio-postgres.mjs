@@ -16,6 +16,7 @@ import { resultExpiry, privateReadyId, expirePrivateResult } from "../src/server
 import { checkStudioExposure, readStudioExposure } from "../src/server/studio-daily-cost.ts";
 import { reserveTestRender } from "../src/server/test-render-budget.ts";
 import { existingRenderFunding, guestBudgetId, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
+import { checkStudioBatches } from "./studio-batch-fixture.mjs";
 import { checkStudioSources } from "./studio-source-fixture.mjs";
 import { checkStudioMailbox } from "./studio-mailbox-fixture.mjs";
 import { checkGuestStudio } from "./guest-studio-fixture.mjs";
@@ -817,6 +818,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.deepEqual(keys,[writes[0],writes[1]]);
     assert.equal(await expirePrivateResult(db,()=>assert.fail("replayed deletion")),false);
     assert.equal((await db.asset.findUniqueOrThrow({where:{id:done.outputAssetId}})).state,"DELETED");
+    await checkStudioBatches(db);
 
   } finally {
     await db?.$disconnect();

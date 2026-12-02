@@ -59,7 +59,7 @@ async function handle(request: Request, write: boolean) {
         { headers: privateHeaders },
       );
     }
-    if (process.env.MNML_SUBMISSION_ENABLED !== "true")
+    if (process.env.MNML_SUBMISSION_ENABLED !== "true" || process.env.MNML_GUEST_SUBMISSION_ENABLED === "true")
       throw new RenderError(503, "New rendering is unavailable");
     const brief = parseRender(input);
     assertFundedStill(brief);
