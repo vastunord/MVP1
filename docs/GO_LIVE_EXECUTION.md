@@ -1,5 +1,11 @@
 # Production release execution
 
+## 3 December 2026 · Public navigation and homepage consent
+
+Source `602f0a92cf52d2dc595763dc837351652bfae5f8` was staged in controlled mode and promoted to `dpl_HFaho756QPjX3ZBNTPJJ22MbQoAu`. The protected workflow and an independent HTTPS request confirmed the canonical deployment. Previous deployment `dpl_3Zz3ysPyQet4ER8S4jZagL2Mn2d2`. [Stage](https://github.com/vastunord/MVP1/actions/runs/47111020695) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47111278571)
+
+Build, typecheck, lint and 188 unit tests passed. Local and canonical Chromium at 320 × 568, 390 × 844, 541 × 768 and 1440 × 900 verified the restored menu, Knowledge article links, Terms and footer. Opening Terms preserves the draft. The rendering checkbox starts unchecked and resets when the brief changes. The stage confirmed two controlled testers, four committed attempts at USD 0.396 and zero pending or uncertain holds. These UI checks submitted no renders or emails. Direct sign-in, Studio and Features routes still returned 404.
+
 ## 3 December 2026 · Contact, FAQs and homepage composer
 
 Source `29474ba091805ee042c527ddf4562fa13f980e81` was staged in controlled mode and promoted to `dpl_3Zz3ysPyQet4ER8S4jZagL2Mn2d2`. The protected workflow and a separate canonical HTTPS request both confirmed the deployment. Compatible prior deployment `dpl_2hUHXARs6ipe4TXntHxVghVyBs6H`. [Stage](https://github.com/vastunord/MVP1/actions/runs/47109068763) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47109323672)

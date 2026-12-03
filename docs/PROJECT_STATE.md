@@ -1,5 +1,9 @@
 # Vastu Nord — current project handoff (living document)
 
+## 3 December 2026 · Public navigation and homepage consent
+
+Canonical Production serves `602f0a92cf52d2dc595763dc837351652bfae5f8` on `dpl_HFaho756QPjX3ZBNTPJJ22MbQoAu`. Gallery, Knowledge and About Us are available from the top menu. The compact “I agree” checkbox next to Render links to the existing Terms of Use dialog, now with the full rendering consent. The footer links sit directly over the hero photograph. Chromium verified both languages, including consent reset after editing the brief. [Release evidence](GO_LIVE_EXECUTION.md)
+
 ## 3 December 2026 · Contact, FAQs and homepage composer
 
 Canonical Production serves `29474ba091805ee042c527ddf4562fa13f980e81` on `dpl_3Zz3ysPyQet4ER8S4jZagL2Mn2d2`. The composer groups the microphone, Prāṇa and Render in the lower-right corner. The Contact dialog has paired name fields, international dialing and preset or custom email domains. FAQs use a shared speech-bubble icon and open within the homepage. Chromium verified both languages and the compact 320 × 568 layout. [Release evidence](GO_LIVE_EXECUTION.md)
