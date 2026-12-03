@@ -592,7 +592,7 @@ export function VisitorExperience({
             <TermsNotice locale={locale} />
           ) : layer === "contact" ? (
             <div className="vn-visitor-content">
-              <p>{en ? "We turn ideas into digital designs and would love to help you build yours." : "Vi gjør ideer til digitale design og hjelper deg gjerne med å bygge ditt."}</p>
+              <p>{en ? "We turn ideas into digital designs and help bring them to life." : "Vi gjør ideer til digitale design og hjelper deg å realisere dem."}</p>
               <SupportForm locale={locale} topic={contactTopic} newsletter={false}/>
             </div>
           ) : layer === "newsletter" ? display === "confirmed" ? (
