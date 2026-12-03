@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 3 December 2026 · Homepage-only Production and two controlled testers
+
+Canonical Production serves `ff35c19de908ead2f289b654ec46939f080d56ef` on `dpl_2hUHXARs6ipe4TXntHxVghVyBs6H`. Public visitors see the bilingual render homepage. Render and Prāṇa share one action row and the processing declaration remains above it. Contact, Terms and Privacy open in dialogs. Public sign-in, marketing and workspace URLs return 404. Direct operator sign-in remains tied to reporting, and private result and management links retain their scoped grants. [Release evidence](GO_LIVE_EXECUTION.md)
+
+The second controlled mailbox is configured in protected Production settings under `VN_STUDIO_SECOND_TEST_EMAIL`. Both configured addresses initialized verification, and an unrelated address received no challenge. The campaign still shares the original allowance, with four attempts committed and one remaining at the stage check.
+
 ## 3 December 2026 · Controlled render-experience release
 
 Canonical Production is `10f721bf6855db4835916ce1f8d8c8ce2eb0ec2b` at `dpl_BLdSiEUB8eUgwZcKetCyEseCnBuo`. The immediate compatible application rollback is `dpl_FRDZnu5bFVfnq5ktB6KHtTzArA4U`. The release includes the December 3 N01–N11 implementation and preserves `bc5f6cb`. Public rendering awaits account-specific MNML rights and approved processing scope. [Release evidence](GO_LIVE_EXECUTION.md) · [Acceptance](evidence/20261203-render-experience/ACCEPTANCE.md)

@@ -1,5 +1,15 @@
 # Production release execution
 
+## 3 December 2026 · Homepage-only Production and two controlled testers
+
+Published `ff35c19de908ead2f289b654ec46939f080d56ef` as `dpl_2hUHXARs6ipe4TXntHxVghVyBs6H`, with `dpl_BLdSiEUB8eUgwZcKetCyEseCnBuo` as the prior application. The existing protected stage and promotion workflow verified the exact source and alias. No migration, grant change or spend increase. [Stage](https://github.com/vastunord/MVP1/actions/runs/47106747075) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47106947600)
+
+The public header and navigation now expose the homepage only. Direct marketing, signup and workspace URLs returned 404. The existing Contact QR points to a redirect into the homepage dialog. Privacy and Terms are also available in dialogs, and private result pages retain no-store, no-referrer and noindex headers. The operator report still requires authentication. The homepage pairs the custom Render icon with the Prāṇa mark and uses Prāṇa consistently in visitor-facing copy.
+
+Frozen installation, build, typecheck, lint, 188 unit tests, seven Contact browser regressions and the built reporting fixture passed. Production Chromium verified the bilingual 320 × 568 layout and the 1440 × 900 layout, including the adjacent controls, consent gating, in-place legal and Contact views, the QR destination and the refusal of direct Gallery access.
+
+Both protected test mailboxes received HTTP 200 when initializing verification. An unlisted address received no challenge. The build confirmed two distinct configured testers, four committed attempts at USD 0.396, and zero pending or uncertain holds. The shared campaign had one attempt or USD 0.099 remaining at 13:33 Oslo. These checks sent no verification email and started no render. The public generation gate stays closed. [Protected readiness](https://github.com/vastunord/MVP1/actions/runs/47106747075)
+
 ## 3 December 2026 · Controlled render-experience release
 
 The canonical origin serves `10f721bf6855db4835916ce1f8d8c8ce2eb0ec2b` on `dpl_BLdSiEUB8eUgwZcKetCyEseCnBuo`. The protected workflow built and staged the exact published commit, checked the restricted Neon role, Turnstile configuration and current MNML capacity, then promoted against the verified previous canonical deployment `dpl_FRDZnu5bFVfnq5ktB6KHtTzArA4U`. An independent HTTPS response matched the new deployment. The rollback preserves canonical marked v2 reads. Re-promote the new worker promptly after a rollback so v3 and new master paths continue to receive cleanup. No database migration, grant change, new project or limit change. [Stage](https://github.com/vastunord/MVP1/actions/runs/47093558533) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47093838701)
