@@ -12,10 +12,6 @@ export function proxy(request: NextRequest) {
       const target=request.nextUrl.clone();
       target.pathname=surface.home;
       target.search="";
-      if (surface.panel==="contact") for (const key of ["topic","source","render"]) {
-        const value=searchParams.get(key);
-        if (value) target.searchParams.set(key,value);
-      }
       target.hash=surface.panel;
       const response=NextResponse.redirect(target,307);
       response.headers.set("Cache-Control","private, no-store");

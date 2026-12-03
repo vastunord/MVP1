@@ -6,7 +6,7 @@ import { guestIdentity } from "../src/server/guest-studio.ts";
 
 test("controlled routing exposes public information and keeps unrelated pages closed",()=>{
   const query=new URLSearchParams();
-  for (const path of ["/","/en","/gallery","/en/gallery","/about","/en/about","/resources","/en/resources",
+  for (const path of ["/","/en","/gallery","/en/gallery","/about","/en/about","/contact","/en/contact","/resources","/en/resources",
     "/en/resources/choosing-the-right-interior-style","/brand/prana.svg","/media/signature/living-room-900.webp",
     "/guest-result","/en/guest-result","/guest-result/manage","/newsletter/confirm",
     "/en/newsletter/unsubscribe","/api/studio/mailbox","/admin/contacts"]) {
@@ -18,7 +18,6 @@ test("controlled routing exposes public information and keeps unrelated pages cl
   }
   assert.equal(homepageRoute("/en/login",new URLSearchParams({returnTo:"/admin/contacts"})),"allow");
   assert.equal(homepageRoute("/en/login",new URLSearchParams({returnTo:"/app"})),"hidden");
-  assert.deepEqual(homepageRoute("/en/contact",query),{panel:"contact",home:"/en"});
   assert.deepEqual(homepageRoute("/en/faq",query),{panel:"faq",home:"/en"});
   assert.deepEqual(homepageRoute("/privacy",query),{panel:"privacy",home:"/"});
   assert.deepEqual(homepageRoute("/en/terms",query),{panel:"terms",home:"/en"});

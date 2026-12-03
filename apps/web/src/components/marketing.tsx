@@ -15,6 +15,7 @@ import { journalOrigin } from "@/server/journal";
 import { MarketingFaq } from "./marketing-faq";
 import { FaqMark } from "./faq-mark";
 import { homePanelHref } from "@/lib/homepage-surface";
+import { billingMerchant } from "@/lib/billing-merchant";
 import "./marketing-v5.css";
 
 export const publicPages = [
@@ -83,7 +84,9 @@ export function Footer({ locale, compact = false, renderOnly = false }: { locale
     [t.resources, publicHref("/resources", locale)],
     [t.contact, publicHref("/contact", locale)],
   ];
-  const company = <address>Shenoy Gruppen · {locale === "en" ? "Company no." : "Org.nr."} 936 191 371<br/>Rundtom 99, 1385 Asker</address>;
+  const company = <address>{billingMerchant.legalName} · {locale === "en" ? "Company no." : "Org.nr."} {billingMerchant.registrationNumber}
+    <br/><a href={"mailto:" + billingMerchant.supportEmail}>{billingMerchant.supportEmail}</a>
+    <br/>{billingMerchant.addressLines.slice(0, -1).join(", ")}</address>;
   return (
     <footer className={compact ? "mk-footer home-footer" : "mk-footer"} role={compact ? "contentinfo" : undefined}>
       <div className="mk-wrap">

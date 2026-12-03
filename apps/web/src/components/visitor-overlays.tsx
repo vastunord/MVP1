@@ -38,6 +38,7 @@ import { HomepageFaq } from "./marketing-faq";
 import { FaqMark } from "./faq-mark";
 import { SupportForm } from "./support-form";
 import { supportTopics } from "@/lib/support";
+import { billingMerchant } from "@/lib/billing-merchant";
 import "./visitor-overlays.css";
 
 const VisitorContext = createContext<{
@@ -527,7 +528,7 @@ export function VisitorExperience({
       Boolean(choices) &&
       !display &&
       !layer &&
-      allowsAutomaticNewsletter(pathname) && !home,
+      allowsAutomaticNewsletter(pathname) && (!home || newsletterEnabled),
     pathname,
     openOffer,
   );
@@ -598,7 +599,8 @@ export function VisitorExperience({
             <HomepageFaq locale={locale} />
           ) : layer === "contact" ? (
             <div className="vn-visitor-content">
-              <p>{en ? "We turn ideas into digital designs and help bring them to life." : "Vi gjør ideer til digitale design og hjelper deg å realisere dem."}</p>
+              <p>{en ? "We turn ideas into digital designs and help bring them to life." : "Vi gjør ideer til digitale design og hjelper deg å realisere dem."}{" "}
+                <a href={"mailto:" + billingMerchant.supportEmail}>{billingMerchant.supportEmail}</a></p>
               <SupportForm locale={locale} topic={contactTopic} newsletter={false}/>
             </div>
           ) : layer === "newsletter" ? display === "confirmed" ? (

@@ -16,6 +16,7 @@ import { Action, Closing, Photo, Section } from "./marketing-elements";
 import { MarketingStudies, FaqLink } from "./marketing-studies";
 import { SupportForm } from "./support-form";
 import { supportTopics } from "@/lib/support";
+import { billingMerchant } from "@/lib/billing-merchant";
 import "./marketing-pages.css";
 import "./contact-letter.css";
 
@@ -293,7 +294,8 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
                 ))}
               </nav>
             </div>
-            <p className="contact-location">{t("VastuNord · Asker, Norge", "VastuNord · Asker, Norway")}</p>
+            <p className="contact-location">{t("VastuNord · Asker, Norge", "VastuNord · Asker, Norway")}
+              <br/><a href={"mailto:" + billingMerchant.supportEmail}>{billingMerchant.supportEmail}</a></p>
           </aside>
         </div>
       </section>

@@ -61,7 +61,7 @@ jobs:
                                "VN_STUDIO_EMAIL_ENABLED", "MNML_NONCOMMERCIAL_BUDGET_ID",
                                "MNML_SUBMISSION_ENABLED", "MNML_GUEST_SUBMISSION_ENABLED",
                                "VN_STUDIO_PRIVATE_INTAKE", "VN_STUDIO_MNML_PROCESSING_SCOPE", "VN_STUDIO_TEST_EMAIL",
-                               "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET", "NeonCodexAdmin", "DIRECT_DATABASE_URL"):
+                               "RESEND_API_KEY", "AUTH_EMAIL_FROM", "NEWSLETTER_TOKEN_SECRET", "CRON_SECRET", "NeonCodexAdmin", "DIRECT_DATABASE_URL"):
                   print(required, "set" if required in names else "missing")
               if active:
                   prerequisites = {"STUDIO_TURNSTILE_SITE_KEY", "STUDIO_TURNSTILE_SECRET_KEY", "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET"}
@@ -119,6 +119,9 @@ jobs:
             flags+=(--env VN_STUDIO_EMAIL_ENABLED=true --build-env VN_STUDIO_EMAIL_ENABLED=true)
             flags+=(--env VN_STUDIO_PRIVATE_INTAKE=true --build-env VN_STUDIO_PRIVATE_INTAKE=true)
           fi
+          case "$mode" in
+            closed|controlled|public) flags+=(--env NEWSLETTER_ENABLED=true --build-env NEWSLETTER_ENABLED=true) ;;
+          esac
           "$RUNNER_TEMP/vn-cli/node_modules/.bin/vercel" deploy "${flags[@]}" "${operator[@]}" --yes --prod --skip-domain --archive=tgz --logs \
             --token "$VERCEL_TOKEN" --scope "$VERCEL_ORG_ID" \
             --meta "sourceCommit=$GITHUB_SHA" --meta "githubCommitSha=$GITHUB_SHA" --meta "studioActivation=$mode" \

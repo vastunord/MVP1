@@ -28,7 +28,8 @@ export function TermsNotice({ locale }: { locale: Locale }) {
     </section>
     <section>
       <h2>{t("Selger og kontakt", "Seller and contact")}</h2>
-      <p>{billingMerchant.legalName} · {t("Organisasjonsnummer", "Organisation number")} {billingMerchant.registrationNumber}</p>
+      <p>{billingMerchant.legalName} · {t("Organisasjonsnummer", "Organisation number")} {billingMerchant.registrationNumber}
+        <br/><a href={"mailto:" + billingMerchant.supportEmail}>{billingMerchant.supportEmail}</a></p>
       <p>{billingMerchant.addressLines.slice(0, -1).join(", ")}, {new Intl.DisplayNames([locale], { type: "region" }).of(billingMerchant.countryCode)}</p>
       {!billingMerchant.vatRegistered && <p>{t("Selgeren er ikke registrert i Merverdiavgiftsregisteret og beregner ikke merverdiavgift.", "The seller is not registered for VAT and does not charge VAT.")}</p>}
       <p>{t("Spørsmål om betaling, bilder eller kontoen din?", "Questions about billing, images or your account?")} <Link href={publicHref("/contact", locale)}>{t("Kontakt VastuNord", "Contact VastuNord")}</Link></p>

@@ -155,7 +155,7 @@ export function Header({
   const marketingLinks: HeaderLink[] = [
     { href: publicHref("/gallery", locale), label: en ? "Gallery" : "Galleri" },
     { href: publicHref("/resources", locale), label: t.resources },
-    ...(!renderOnly ? [{ href: publicHref("/contact", locale), label: t.contact }] : []),
+    { href: publicHref("/contact", locale), label: en ? "Contact Us" : "Kontakt oss" },
     { href: publicHref("/about", locale), label: en ? "About Us" : "Om oss" },
   ];
   const primaryLinks = marketingLinks;

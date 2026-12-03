@@ -94,7 +94,8 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
       <section>
         <h2>{t("Kontakt om personvern", "Privacy enquiries")}</h2>
         <p>{t("Kontaktskjemaet lagrer navnet, e-postadressen, eventuelt telefonnummer og meldingen i vår private supportinnboks. Resend varsler supportteamet. Påmelding til nyhetsbrevet er et eget valg.", "The contact form saves your name, email, optional phone number and message in our private support inbox. Resend notifies our support team. Newsletter signup is a separate choice.")}</p>
-        <p>{t("VastuNord drives av", "VastuNord is operated by")} {billingMerchant.legalName} ({t("org.nr.", "organisation number")} {billingMerchant.registrationNumber}).</p>
+        <p>{t("VastuNord drives av", "VastuNord is operated by")} {billingMerchant.legalName} ({t("org.nr.", "organisation number")} {billingMerchant.registrationNumber}).
+          <br/><a href={"mailto:" + billingMerchant.supportEmail}>{billingMerchant.supportEmail}</a></p>
         <p>
           {t(
             "Du kan kontakte VastuNord om lagrede opplysninger eller be om innsyn, retting eller sletting.",
