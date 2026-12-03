@@ -20,6 +20,7 @@ export type AssetRecord = {
   retentionUntil?: Date | null;
   privateExpiresAt?: Date | null;
   renderMasterKey?: string;
+  renderCorrectedKey?: string;
 };
 type ImageMetadata = {
   contentType: string;
@@ -210,7 +211,7 @@ export function createPrivateMedia(
       if (!asset || !authorizeAsset(actor, asset))
         throw new MediaAccessError();
       return driver.signGet(
-        asset.objectKey,
+        asset.renderCorrectedKey ?? asset.objectKey,
         new Date(Math.min(now().getTime() + 60_000, asset.privateExpiresAt?.getTime() ?? Infinity)),
       );
     },
@@ -226,6 +227,7 @@ export function createPrivateMedia(
         throw new Error("Asset access denied");
       if (asset.state === "VALIDATED") await repo.markDeleted(id); // deny new signed URLs before removing bytes
       if (asset.renderMasterKey) await driver.remove(asset.renderMasterKey);
+      if (asset.renderCorrectedKey) await driver.remove(asset.renderCorrectedKey);
       await driver.remove(asset.objectKey); // retry via audit/reconciliation if this fails
     },
   };

@@ -1,0 +1,28 @@
+.composer-mic,
+.contact-dictation {
+  position: relative;
+}
+.studio-dictation-notice,
+.studio-dictation-tip {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: calc(100% + .35rem);
+  z-index: 4;
+  width: max-content;
+  max-inline-size: min(14rem, 56vw);
+  padding: .45rem .6rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: .5rem;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 .25rem 1rem #0002;
+  font: 500 .75rem/1.35 var(--font-brand);
+  text-align: start;
+  pointer-events: none;
+}
+.studio-dictation-tip {
+  visibility: hidden;
+}
+.composer-mic button:is(:hover, :focus-visible) .studio-dictation-tip {
+  visibility: visible;
+}

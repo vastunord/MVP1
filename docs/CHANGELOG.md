@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-03: Added pre-render consent, accessible mobile composition and progress, inline private results and rework, deterministic native watermark exports, branded result email with scoped management, and a Render ID-first report.
 - 2026-12-02: Simplified the homepage and verification flow, added prompt-only Studio rendering and automatic private email delivery, consolidated Knowledge, and updated protected activity reporting.
 - 2026-12-02: Added verified guest render batches, private native-resolution gallery delivery and recovery, and separate guarded Production activation modes.
 - 2026-12-02: Unified public navigation and route transitions, compacted Contact, corrected Knowledge and Prana accents, and added three-image drafts and a private render collection enquiry.

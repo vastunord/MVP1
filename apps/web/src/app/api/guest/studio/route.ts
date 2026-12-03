@@ -1,5 +1,6 @@
 import { resultExpiry } from "@/server/private-result-expiry";
 import { verifiedExportBytes } from "@/server/export-bytes";
+import { currentMarkedExport } from "@/server/render-version-storage";
 import { get } from "@vercel/blob";
 import { type NextRequest, NextResponse } from "next/server";
 import { createDatabase } from "@/server/db";
@@ -30,7 +31,8 @@ async function handle(request:NextRequest,write:boolean) {
     if (write && op==="receipt") {
       const {token}=await requestBody(request);
       if(!validGuestToken(token)) return json({error:"Unavailable"},404);
-      const [asset]=await db.$queryRaw<{privateObjectKey:string;sha256:string|null;byteSize:bigint}[]>`SELECT a."privateObjectKey",a.sha256,a."byteSize" FROM "GuestStudioAttempt" g
+      const [asset]=await db.$queryRaw<{id:string;workspaceId:string;privateObjectKey:string;sha256:string|null;byteSize:bigint;mimeType:string}[]>`
+        SELECT a.id,a."workspaceId",a."privateObjectKey",a.sha256,a."byteSize",a."mimeType" FROM "GuestStudioAttempt" g
         JOIN "RenderJob" j ON j.id=g."jobId" AND j.state='SUCCEEDED'
         JOIN "Asset" a ON a.id=j."outputAssetId" AND a."ownerId" IS NULL AND a."workspaceId"=j."workspaceId"
         AND a."projectId"=j."projectId" AND a.state='VALIDATED' AND a."mimeType"='image/webp'
@@ -40,7 +42,8 @@ async function handle(request:NextRequest,write:boolean) {
         WHERE NOT EXISTS (SELECT FROM "AuditEvent" ready WHERE ready.id='studio-private-ready:'||a.id
           AND ready."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days') AND g."receiptHash"=${tokenHash(token)} AND g."receiptExpiresAt">now()`;
       if (!asset) return json({error:"Expired or unavailable"},404);
-      return await image(asset.privateObjectKey,"image/webp",true,asset.sha256,Number(asset.byteSize));
+      const marked=await currentMarkedExport(db,asset);
+      return await image(marked.privateObjectKey,"image/webp",true,marked.sha256,Number(marked.byteSize));
     }
     const token=validGuestToken(supplied)?supplied:guestToken(), sessionHash=tokenHash(token);
     const scope=validGuestToken(supplied)?await guestSession(db,sessionHash):undefined;
@@ -49,7 +52,8 @@ async function handle(request:NextRequest,write:boolean) {
       const id=request.nextUrl.searchParams.get("id") || "";
       const asset=await db.asset.findFirst({where:{id,...scope,ownerId:null,state:"VALIDATED",origin:"USER"}});
       if (!asset || ((await resultExpiry(db,id))?.getTime() ?? Infinity) <= Date.now()) return json({error:"Unavailable"},404);
-      return await image(asset.privateObjectKey,asset.mimeType,request.nextUrl.searchParams.get("attachment")==="1",asset.sha256,Number(asset.byteSize));
+      const file=await currentMarkedExport(db,asset);
+      return await image(file.privateObjectKey,file.mimeType,request.nextUrl.searchParams.get("attachment")==="1",file.sha256,Number(file.byteSize));
     }
     if (!write && op==="session") return json({projectId:scope?.projectId});
     if (!write) {

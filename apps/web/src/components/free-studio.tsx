@@ -29,6 +29,7 @@ function Preview({ file }: { file: File }) {
 export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, guestRendering = false, home = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; guestRendering?: boolean; home?: boolean }) {
   const en = locale === "en";
   const limit = maxRenderInputs;
+  const [priorCount,setPriorCount]=useState(0);
   const [files, setFiles] = useState<Attachment[]>([]);
   const canPaste = useSyncExternalStore(subscribeClipboard,clipboardAvailable,() => false);
   const [text, setText] = useState("");
@@ -43,7 +44,7 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
   const picker = useRef<HTMLInputElement>(null);
   async function add(input: File[], replaceId: string | null = null) {
     if (!input.length || busy.current) return;
-    if ((replaceId && input.length !== 1) || files.length + input.length - (replaceId ? 1 : 0) > limit) {
+    if ((replaceId && input.length !== 1) || priorCount + files.length + input.length - (replaceId ? 1 : 0) > limit) {
       setNotice(en ? `Choose up to ${limit} images.` : `Velg inntil ${limit} bilder.`);
       return;
     }
@@ -147,7 +148,8 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
       {home && <HomeComposer locale={locale} value={text} change={setText} chooseImages={chooseImages}
         limit={limit}
         renderFiles={guestRendering ? files.map(item => item.file) : undefined} guestSitekey={guestRendering ? sitekey : undefined}
-        images={files.map(item => item.file.name)} reading={reading} improveEnabled={improveEnabled}
+        images={files.map(item => item.file.name)} attachmentKeys={files.map(item=>item.id)} setPriorCount={setPriorCount}
+        reading={reading} improveEnabled={improveEnabled}
         thumbnails={files.length > 0 && <ul className="home-thumbnails">{files.map(({id,file},i) => <li key={id}>
           <Preview file={file}/>
           <button type="button" disabled={reading} aria-label={(en ? "Remove image " : "Fjern bilde ") + (i + 1)}

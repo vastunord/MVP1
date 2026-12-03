@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
 import sharp from "sharp";
-import { reserveSessionResults, readSessionResult, recoverGuestResults, rotateCollection } from "../src/server/session-results.ts";
+import { reserveSessionResults, readSessionResult, readCollectionGrant, recoverGuestResults, rotateCollection, viewerSession } from "../src/server/session-results.ts";
 import { advanceGuestBatch, admitGuestBatch, batchStatus, guestBatchRequest, ownedGuestBatch } from "../src/server/studio-batches.ts";
 import { guestIdentity, guestDailyAllowance, guestSession, guestToken, tokenHash } from "../src/server/guest-studio.ts";
-import { renderContact, renderContactPrefix, sendReadyGuestBatch } from "../src/server/studio-auto-delivery.ts";
+import { renderContact, renderContactPrefix, resultDeliveryPrefix, sendReadyGuestBatch, refreshResultDeliveryStatus, expireResultMailRecords } from "../src/server/studio-auto-delivery.ts";
+import { applyResultManagement, readResultManagement, resultManagementSession } from "../src/server/studio-result-management.ts";
 import { recordGuestRights } from "../src/server/studio-guest-rights.ts";
 import { expirePrivateResult } from "../src/server/private-result-expiry.ts";
 import { intakeSelection, prepareSourceBatch, receiveSource } from "../src/server/studio-source-intake.ts";
+import { renderConsentVersion } from "../src/lib/render-processing-consent.ts";
+import { newRenderConsent, renderBriefPrefix, verifyRenderConsent } from "../src/server/studio-render-consent.ts";
+import { ownedRework, renderSourceRevisions, reworkLineage } from "../src/server/studio-render-source.ts";
 
 export async function checkStudioBatches(db) {
   const secret="batch-test-identity-secret-not-production";
@@ -34,14 +38,20 @@ export async function checkStudioBatches(db) {
   }
   function request(scope,count) {
     return guestBatchRequest({id:randomUUID(),ids:scope.ids,prompt:"Preserve the floorplan and add a warm oak finish.",
-      ratio:"16:9",count,model:"fast",permission:"guest-owned-mnml-v1"});
+      ratio:"16:9",count,model:"fast",permission:"guest-owned-mnml-v1",declaration:renderConsentVersion});
+  }
+  async function permission(scope,input) {
+    const source=await renderSourceRevisions(db,scope,input.ids,scope.email);
+    const lineage=await reworkLineage(db,scope,scope.email,source,input.parent);
+    const snapshot={source,lineage,request:input,principal:scope.email,session:scope.actor.guest.sessionHash,locale:"en",scope:"fixture"};
+    return verifyRenderConsent(snapshot,newRenderConsent(snapshot,secret),secret);
   }
   let consumed=0;
-  const submit=(scope,input)=>admitGuestBatch(db,config,scope.actor,scope.projectId,scope.email,input,async tx=>{
+  const submit=async(scope,input)=>admitGuestBatch(db,config,scope.actor,scope.projectId,scope.email,input,async tx=>{
     // Durable challenge consumption rolls back with any failed reservation.
     await tx.verification.create({data:{id:"batch-captcha:"+input.id,identifier:"batch-captcha",value:"used",expiresAt:new Date(Date.now()+3600000)}});
     consumed++;
-  });
+  },await permission(scope,input));
   for (const [index,counts] of [[1,[5]],[2,[2,2,1]],[3,[1,1,1,1,1]],[4,[3]]]) {
     const scope=await principal(index);
     let used=0;
@@ -76,14 +86,26 @@ export async function checkStudioBatches(db) {
   await db.asset.update({where:{id:a.ids[0]},data:{state:"DELETED"}});
   await assert.rejects(submit(a,wrong),/Image rights or source revision unavailable/);
   assert.throws(()=>guestBatchRequest({...wrong,model:"fast",permission:"guest-owned-mnml-v1",quote:1}),/Invalid render/);
+  assert.throws(()=>guestBatchRequest({...wrong,model:"fast",permission:"guest-owned-mnml-v1",declaration:undefined}),/Invalid render/);
   const textOnly=await principal(8);
   const concept=request({...textOnly,ids:[]},1);
-  await admitGuestBatch(db,config,textOnly.actor,textOnly.projectId,textOnly.email,concept,async()=>{},"fixture","Refined brief for an oak study");
+  const conceptConsent=await permission(textOnly,concept);
+  await assert.rejects(admitGuestBatch(db,config,textOnly.actor,textOnly.projectId,textOnly.email,{...concept,prompt:"An older declaration"},
+    async()=>assert.fail("Consumed stale consent"),conceptConsent),/Consent no longer matches/);
+  await admitGuestBatch(db,config,textOnly.actor,textOnly.projectId,textOnly.email,concept,async()=>{},conceptConsent,"Refined brief for an oak study");
   const conceptBatch=await ownedGuestBatch(db,textOnly.actor,textOnly.projectId,textOnly.email,concept.id);
   const [conceptJob]=await db.renderJob.findMany({where:{id:{in:conceptBatch.children}},select:{sourceAssetId:true,submissionSettings:true}});
   assert.equal(conceptJob.sourceAssetId,null);
   assert.equal(conceptJob.submissionSettings.resolved.fields.mode,"text-to-render");
-  assert.match(conceptJob.submissionSettings.resolved.fields.prompt,/Refined brief for an oak study/);
+  assert.equal(conceptJob.submissionSettings.resolved.fields.prompt,undefined);
+  assert.equal(conceptBatch.manifest.prompt,undefined);
+  const conceptRecord=await db.verification.findUniqueOrThrow({where:{id:renderBriefPrefix+concept.id}});
+  assert.match(JSON.parse(conceptRecord.value).effectivePrompt,/Refined brief for an oak study/);
+  assert.equal((await batchStatus(db,conceptBatch))[0].refined,"Refined brief for an oak study");
+  await db.verification.update({where:{id:conceptRecord.id},data:{expiresAt:new Date(0)}});
+  assert.equal((await batchStatus(db,conceptBatch))[0].brief,undefined);
+  await expireResultMailRecords(db);
+  assert.equal(await db.verification.count({where:{id:conceptRecord.id}}),0);
   const delivery=await principal(7);
   const output=await sharp({create:{width:960,height:720,channels:3,background:"#696c51"}}).webp().toBuffer();
   const manifest=request(delivery,2);
@@ -117,15 +139,78 @@ export async function checkStudioBatches(db) {
     headers:{"x-vercel-forwarded-for":"192.0.2.81","user-agent":"Chrome/125"}}));
   assert.deepEqual(contact,{email:delivery.address,language:"en",network:"192.0.2.0/24",device:"Desktop",browser:"Chrome"});
   await db.verification.create({data:{id:contactId,identifier:contactId,value:JSON.stringify(contact),expiresAt:new Date(Date.now()+3600000)}});
-  let sends=0;
-  assert.equal(await sendReadyGuestBatch(db,batch,delivery.workspaceId,results,secret,async (to,_subject,body,key)=>{
-    sends++;
-    assert.equal(to,delivery.address);
-    assert.match(body,/https:\/\/vastunord-web\.vercel\.app\/guest-result#s_/);
-    assert.match(key,/^session-mail-/);
-  }),"sent");
-  assert.equal(await sendReadyGuestBatch(db,batch,delivery.workspaceId,results,secret,async()=>assert.fail("Duplicate mail")),"sent");
-  assert.equal(sends,1);
+  const deliveryId=resultDeliveryPrefix+batch.children[0];
+  const recorded=async() => JSON.parse((await db.verification.findUniqueOrThrow({where:{id:deliveryId}})).value);
+  let firstMail, sends=0;
+  const providerMessageId="87a9dcbd-1176-453e-8fc1-35364d380206";
+  const mailIO={
+    async readMarked(marked) {
+      const file=stored.get(marked.key);
+      assert(file, "Only a stored and authorized marked file can be included");
+      assert.equal(marked.sha256,createHash("sha256").update(file).digest("hex"));
+      return file;
+    },
+    async send(to,mail,key) {
+      sends++;
+      assert.equal(to,delivery.address);
+      assert.match(mail.text,/https:\/\/vastunord-web\.vercel\.app\/en\/guest-result\?image=0&lang=en#s_/);
+      assert.match(key,/^session-mail-/);
+      assert.match(mail.html,/src="cid:render-1@vastunord"/);
+      assert.equal(mail.attachments.filter(file=>file.content_id).length,2);
+      assert.equal(mail.attachments.filter(file=>file.content_type==="image/webp").length,2);
+      for (const result of results) assert(mail.text.includes(result.id));
+      if (sends===1) {
+        firstMail={mail,key};
+        throw new Error("Fixture response lost after provider received request");
+      }
+      assert.deepEqual({mail,key},firstMail,"Retry must reuse the exact payload and idempotency key");
+      return {id:providerMessageId};
+    },
+  };
+  const deliver=()=>sendReadyGuestBatch(db,batch,delivery.workspaceId,results,secret,mailIO);
+  assert.equal(await deliver(),"retry");
+  const failed=await recorded();
+  assert.equal(failed.error,"transport-unavailable");
+  assert.equal(failed.status,"retry");
+  assert.equal(failed.attemptCount,1);
+  assert.equal(await deliver(),"retry");
+  assert.equal(sends,1,"Waiting for backoff must not mail twice");
+  await db.verification.update({where:{id:deliveryId},data:{value:JSON.stringify({...failed,nextRetryAt:new Date(0).toISOString()})}});
+  assert.equal(await deliver(),"sent");
+  assert.equal(await deliver(),"sent");
+  assert.equal(sends,2);
+  const accepted=await recorded();
+  assert.equal(accepted.status,"accepted");
+  assert.equal(accepted.attemptCount,2);
+  assert.equal(accepted.providerMessageId,providerMessageId);
+  assert.equal(accepted.providerStatus,undefined,"Transport acceptance is not inbox delivery");
+  assert.equal(await refreshResultDeliveryStatus(db,async id=>{
+    assert.equal(id,providerMessageId);
+    return "delivered";
+  }),1);
+  assert.equal((await recorded()).providerStatus,"delivered");
+  const viewerToken=firstMail.mail.text.match(/#(s_[\w-]{43})/)[1];
+  assert.throws(()=>resultManagementSession(viewerToken,secret),/unavailable/);
+  await assert.rejects(readResultManagement(db,viewerSession(viewerToken,secret),secret),/unavailable/);
+  for (const match of firstMail.mail.text.matchAll(/#(m_[\w-]{43})/g)) {
+    const management=resultManagementSession(match[1],secret);
+    const initial=await readResultManagement(db,management,secret);
+    const selected=results.find(result=>result.id===initial.renderId);
+    const sibling=results.find(result=>result.id!==initial.renderId);
+    assert(initial.expiresAt>Date.now());
+    await assert.rejects(db.$transaction(tx=>applyResultManagement(tx,management,secret,sibling.id,"withdraw-processing")),/unavailable/);
+    assert.equal((await db.asset.findUniqueOrThrow({where:{id:selected.asset}})).state,"VALIDATED","Previewing a management link is read-only");
+    await assert.rejects(db.$transaction(async tx=>{
+      await applyResultManagement(tx,management,secret,selected.id,"withdraw-publication");
+      assert.equal((await tx.asset.findUniqueOrThrow({where:{id:selected.asset}})).state,"VALIDATED");
+      await applyResultManagement(tx,management,secret,selected.id,"withdraw-processing");
+      assert.equal((await tx.asset.findUniqueOrThrow({where:{id:selected.asset}})).state,"QUARANTINED");
+      assert.equal((await tx.asset.findUniqueOrThrow({where:{id:sibling.asset}})).state,"VALIDATED");
+      await assert.rejects(readResultManagement(tx,management,secret),/unavailable/);
+      throw Error("Fixture rollback after observing selected withdrawal");
+    }),/Fixture rollback/);
+  }
+  assert.equal(ids.length,2,"Delivery, retry and management consume no additional generations");
   const scope={workspaceId:delivery.workspaceId,userId:null,sessionHash:delivery.actor.guest.sessionHash};
   const reserve=(id)=>db.$transaction(tx=>reserveSessionResults(tx,scope,id,delivery.address,false,secret,"en"));
   const grant=await reserve(results[0].id);
@@ -142,6 +227,32 @@ export async function checkStudioBatches(db) {
     const downloaded=await readSessionResult(db,grant.token,item.index);
     assert.equal(downloaded.sha256,createHash("sha256").update(stored.get(downloaded.key)).digest("hex"));
   }
+  const modernItem=gallery.items[0];
+  assert.equal(modernItem.renderId,results[0].id);
+  assert.equal(modernItem.brief,manifest.prompt);
+  assert.equal(modernItem.hasInput,true);
+  const comparison=await readCollectionGrant(db,grant.key,modernItem.index,"input");
+  assert.equal(comparison.key,`private/${delivery.workspaceId}/${delivery.ids[0]}.webp`);
+  const grantRecord=await db.auditEvent.findUnique({where:{id:grant.key}});
+  await db.auditEvent.update({where:{id:grant.key},data:{metadata:{...grantRecord.metadata,permissions:1}}});
+  assert.equal((await readSessionResult(db,grant.token)).items[0].brief,undefined);
+  await assert.rejects(readCollectionGrant(db,grant.key,modernItem.index,"input"),/eligible/);
+  await db.auditEvent.update({where:{id:grant.key},data:{metadata:grantRecord.metadata}});
+  const beforeRework=await db.renderJob.count();
+  const rework=await ownedRework(db,results[1].id,delivery.email);
+  assert.equal(rework.prompt,manifest.prompt);
+  assert.equal(rework.asset,results[1].asset);
+  assert.deepEqual(rework.references,delivery.ids.slice(1));
+  await assert.rejects(ownedRework(db,results[1].id,b.email),/no longer available/);
+  assert.equal(await db.renderJob.count(),beforeRework,"opening rework is a read");
+  const lineageScope={...delivery,ids:[rework.asset,...rework.references]};
+  const revised={...request(lineageScope,1),parent:rework.id};
+  await submit(lineageScope,revised);
+  const revisionBatch=await ownedGuestBatch(db,delivery.actor,delivery.projectId,delivery.email,revised.id);
+  assert.equal(revisionBatch.manifest.lineage.parentRenderId,rework.id);
+  assert.equal(revisionBatch.manifest.source[0].basis,"DERIVED_RENDER");
+  assert.equal(revisionBatch.manifest.source[0].version,rework.revision.version);
+  assert.equal(await db.renderJob.count(),beforeRework+1);
   assert.equal(ids.length,2,"gallery reads require no new provider attempt");
   await db.auditEvent.update({where:{id:"studio-private-ready:"+results[0].asset},data:{occurredAt:new Date(Date.now()-31*86400000)}});
   assert.equal((await readSessionResult(db,grant.token)).items.length,1);
@@ -157,6 +268,7 @@ export async function checkStudioBatches(db) {
   await change(delivery.ids[0],"withdraw-processing");
   assert.equal((await readSessionResult(db,repeated.token)).items.length,0);
   assert.deepEqual(await recoverGuestResults(db,delivery.email),[]);
+  await assert.rejects(ownedRework(db,results[1].id,delivery.email),/no longer available/);
   await assert.rejects(expirePrivateResult(db,async()=>{throw Error("fixture blob failure");}),/blob failure/);
   assert.equal(await expirePrivateResult(db,async key=>stored.delete(key)),true);
   assert.equal(await expirePrivateResult(db,async key=>stored.delete(key)),true);

@@ -19,6 +19,10 @@ import { askPrana, GroqLimitReached, obviousMisuse, pranaSettings } from "@/serv
 import { reserveConsultation } from "@/server/prana-quota";
 import { visitorQuotaStore } from "@/server/prana-quota-blob";
 import { draftCookie } from "@/server/studio-source-intake";
+import { renderSourceRevisions, reworkLineage } from "@/server/studio-render-source";
+import { newRenderConsent, verifyRenderConsent } from "@/server/studio-render-consent";
+import { studioPreview } from "@/server/studio-view-bytes";
+import { currentMarkedExport } from "@/server/render-version-storage";
 
 export const maxDuration = 60;
 const headers = {"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex, nofollow","X-Content-Type-Options":"nosniff"};
@@ -57,9 +61,17 @@ async function handle(request:NextRequest,write:boolean) {
         const source=batch.manifest.source.some(item=>item.id===assetId);
         const output=source ? null : (await batchStatus(db,batch)).find(job=>job.asset===assetId);
         if (!assetId || (!source && !output)) throw new RenderError(404,"Private image unavailable");
-        const asset=await db.asset.findFirst({where:{id:assetId,workspaceId:scope.workspaceId,projectId:scope.projectId,state:"VALIDATED",ownerId:null}});
+        const original=await db.asset.findFirst({where:{id:assetId,workspaceId:scope.workspaceId,projectId:scope.projectId,state:"VALIDATED",ownerId:null}});
         const expiry=output && await resultExpiry(db,assetId);
-        if (!asset?.sha256 || (expiry && +expiry<=Date.now())) throw new RenderError(404,"Private image unavailable");
+        if (!original?.sha256 || original.privateObjectKey!=="private/"+scope.workspaceId+"/"+assetId+".webp" ||
+            (output && (!expiry || +expiry<=Date.now()))) throw new RenderError(404,"Private image unavailable");
+        if (source) {
+          const [revision]=await renderSourceRevisions(db,scope,[assetId],principal);
+          if (!batch.manifest.source.some(item=>item.id===assetId && item.digest===revision.digest))
+            throw new RenderError(404,"Private image unavailable");
+        }
+        const asset=await currentMarkedExport(db,original);
+        if (!asset.sha256) throw new RenderError(404,"Private image unavailable");
         const blob=await get(asset.privateObjectKey,{access:"private",storeId:productionStore,useCache:false});
         if (!blob || blob.statusCode!==200) throw new RenderError(404,"Private image unavailable");
         if (blob.blob.size!==Number(asset.byteSize) || blob.blob.contentType!==asset.mimeType) {
@@ -67,8 +79,11 @@ async function handle(request:NextRequest,write:boolean) {
           throw new RenderError(503,"Private export integrity check failed");
         }
         const bytes=await verifiedExportBytes(blob.stream,Number(asset.byteSize),asset.sha256);
-        return new Response(bytes,{headers:{...headers,"Content-Type":asset.mimeType,"Content-Length":String(asset.byteSize),
-          ...(request.nextUrl.searchParams.has("download") ? {"Content-Disposition":'attachment; filename="VastuNord.webp"'} : {})}});
+        const download=request.nextUrl.searchParams.has("download");
+        const preview=request.nextUrl.searchParams.get("preview");
+        const body=!download && preview ? new Uint8Array(await studioPreview(bytes,preview==="thumb" ? "thumb" : "preview")) : bytes;
+        return new Response(body,{headers:{...headers,"Content-Type":asset.mimeType,"Content-Length":String(body.byteLength),
+          ...(download ? {"Content-Disposition":'attachment; filename="VastuNord-'+(output?.id ?? assetId)+'.webp"'} : {})}});
       }
       if (action==="deliver" && write) {
         return reply({delivery:await sendReadyGuestBatch(db,batch,scope.workspaceId,await batchStatus(db,batch),secret).catch(()=>"failed")});
@@ -87,27 +102,31 @@ async function handle(request:NextRequest,write:boolean) {
         principal!==guestIdentity("email",process.env.VN_STUDIO_TEST_EMAIL ?? "",secret)))
       return reply({error:"Funded guest rendering unavailable"},503);
     if (request.headers.get("content-type")?.split(";")[0]!=="application/json") return reply({error:"Invalid request"},415);
-    const {token,binding,email,language,...fields}=await requestBody(request);
+    const {token,binding,email,language,consentReceipt,...fields}=await requestBody(request);
     const input=guestBatchRequest(fields);
     const address=typeof email==="string" ? email.trim().toLowerCase() : "";
     const locale=language==="nb-NO" ? "nb-NO" : "en";
     if (!validDeliveryEmail(address) || guestIdentity("email",address,secret)!==principal)
       return reply({error:"Use the verified email address"},403);
-    const identity=JSON.stringify([sessionHash,principal,input,locale]);
-    if (action==="challenge") {
-      const challenge=emailChallenge(identity,secret,undefined,Date.now(),generationAction);
-      const response=reply({binding:challenge.binding});
-      response.cookies.set(generationCaptchaCookie,challenge.nonce,{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:300});
-      return response;
-    }
-    if (action!=="admit") return reply({error:"Invalid operation"},400);
-    const prior=await findOwnedGuestBatch(db,actor,scope.projectId,principal,input.id);
+    const prior=action==="admit" && await findOwnedGuestBatch(db,actor,scope.projectId,principal,input.id);
     if (prior) {
       checkBatchReplay(prior,input);
       return reply({id:input.id},202);
     }
+    if (action!=="challenge" && action!=="admit") return reply({error:"Invalid operation"},400);
+    const source=await renderSourceRevisions(db,scope,input.ids,principal);
+    const lineage=await reworkLineage(db,scope,principal,source,input.parent);
+    const snapshot={principal,session:sessionHash,request:input,source,lineage,locale,scope:activation.scope} as const;
+    if (action==="challenge") {
+      const accepted=newRenderConsent(snapshot,secret);
+      const challenge=emailChallenge(accepted,secret,undefined,Date.now(),generationAction);
+      const response=reply({binding:challenge.binding,consentReceipt:accepted});
+      response.cookies.set(generationCaptchaCookie,challenge.nonce,{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:300});
+      return response;
+    }
+    const consent=verifyRenderConsent(snapshot,consentReceipt,secret);
     const [receipt,quote]=await Promise.all([
-      verifyEmailChallenge(turnstileSettings(process.env)!,identity,secret,request.cookies.get(generationCaptchaCookie)?.value,
+      verifyEmailChallenge(turnstileSettings(process.env)!,String(consentReceipt),secret,request.cookies.get(generationCaptchaCookie)?.value,
         binding,token,fetch,Date.now(),generationAction),
       verifyTestRenderQuote(provider.key,fetch,Math.max(0,input.ids.length-1),input.count),
     ]);
@@ -131,7 +150,7 @@ async function handle(request:NextRequest,write:boolean) {
         const contactId=renderContactPrefix+childContactId(input.id);
         await tx.verification.create({data:{id:contactId,identifier:contactId,
           value:JSON.stringify(renderContact(address,locale,request)),expiresAt:new Date(Date.now()+30*86400000)}});
-      },activation.scope,refined.answer);
+      },consent,refined.answer);
     return reply({id:input.id},202);
   } catch (error) {
     if (error instanceof RenderError) return reply({error:error.message},error.status);

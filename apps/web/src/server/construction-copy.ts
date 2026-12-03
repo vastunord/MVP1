@@ -43,8 +43,8 @@ export async function auditedConstructionCopy(
   jobId: string,
 ) {
   const [master] = await tx.$queryRaw<
-    { key: string; workspace: string }[]
-  >`SELECT m."privateObjectKey" AS key,a."workspaceId" AS workspace
+    { key: string; workspace: string; mimeType:string; byteSize:bigint; sha256:string|null }[]
+  >`SELECT m."privateObjectKey" AS key,a."workspaceId" AS workspace,m."mimeType",m."byteSize",m.sha256
     FROM "AuditEvent" e JOIN "SupportRequest" s ON s.id=${contactId}::uuid AND s.topic='watermark' AND s."resolvedAt" IS NULL
     JOIN "RenderJob" j ON j.id=e."targetId" AND j.state='SUCCEEDED' AND j."workspaceId"=e."workspaceId"
     JOIN "Project" p ON p.id=j."projectId" AND p."workspaceId"=j."workspaceId" AND p."archivedAt" IS NULL AND p."deletedAt" IS NULL
@@ -56,7 +56,8 @@ export async function auditedConstructionCopy(
           AND ready."occurredAt" <= (clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days') AND e.id=${grantId(contactId, jobId)} AND e.action='studio.construction.review.authorized'
       AND e."actorId" IS NOT DISTINCT FROM a."ownerId" AND j.id=${jobId}
       AND a."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'.webp'
-      AND m."privateObjectKey"='private/'||a."workspaceId"||'/'||a.id||'-master.webp'
+      AND m."privateObjectKey" IN ('private/'||a."workspaceId"||'/'||a.id||'-master.webp',
+        'private/render-masters/'||a."workspaceId"||'/'||a.id||'.webp')
       AND (a."ownerId" IS NULL OR EXISTS(SELECT FROM "User" u WHERE u.id=a."ownerId" AND u."deletionRequestedAt" IS NULL))`;
   if (!master) throw denied();
   await tx.auditEvent.create({
@@ -69,5 +70,5 @@ export async function auditedConstructionCopy(
       metadata: { contactId },
     },
   });
-  return master.key;
+  return master;
 }

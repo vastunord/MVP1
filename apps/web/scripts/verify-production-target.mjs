@@ -265,15 +265,15 @@ if (process.env.VERCEL_ENV === "production") {
               const id=process.env.MNML_NONCOMMERCIAL_BUDGET_ID;
               const {rows:[mailbox]}=await db.query(`SELECT count(*)::int AS "verifiedSessions"
                 FROM "Verification" WHERE id LIKE 'vn:studio-mail:session:%' AND value=$1 AND "expiresAt">now()`,[principal]);
-              const {rows:batches}=await db.query(`SELECT j."submissionSettings"->>'batch' AS batch,
-                count(*)::int AS outputs, count(j."providerJobId")::int AS "providerJobs",
-                count(*) FILTER(WHERE j.state='SUCCEEDED')::int AS ready,
-                count(*) FILTER(WHERE a.state IN ('RESERVED','UNCERTAIN'))::int AS open,
-                count(*) FILTER(WHERE g."deliveredAt" IS NOT NULL)::int AS "emailAccepted",
-                coalesce(sum(j."chargedUsd"*1000000),0)::bigint AS "grossMicrousd",
-                coalesce(sum(a."settledMicrousd"),0)::bigint AS "settledMicrousd",
-                coalesce(jsonb_agg(jsonb_build_object('width',asset.width,'height',asset.height,
-                  'sha256',asset.sha256,'mime',asset."mimeType")) FILTER(WHERE asset.id IS NOT NULL),'[]') AS files
+              const {rows:[totals]}=await db.query(`WITH scoped AS (
+                SELECT j."submissionSettings"->>'batch' AS batch,j."providerJobId",j.state,a.state AS accounting,
+                  g."deliveredAt",j."chargedUsd",a."settledMicrousd",
+                  EXISTS (SELECT FROM "AssetVersion" v WHERE v."assetId"=asset.id AND v."workspaceId"=asset."workspaceId"
+                    AND v.version=1 AND v.sha256 IS NOT NULL) AS master,
+                  EXISTS (SELECT FROM "AssetVersion" v WHERE v."assetId"=asset.id AND v."workspaceId"=asset."workspaceId"
+                    AND v.version IN (2,3) AND v.sha256 IS NOT NULL) AS marked,
+                  EXISTS (SELECT FROM "AuditEvent" e WHERE e."workspaceId"=asset."workspaceId" AND e."targetId"=asset.id
+                    AND e.action='render.export.created' AND e.metadata#>>'{qr,verified}'='true') AS qr
                 FROM "RetailSupplierAttempt" a JOIN "RenderJob" j ON j.id=a."jobId"
                 JOIN "GuestStudioAttempt" g ON g."jobId"=j.id
                 JOIN "AuditEvent" admission ON admission."workspaceId"=j."workspaceId"
@@ -284,8 +284,18 @@ if (process.env.VERCEL_ENV === "production") {
                 LEFT JOIN "Asset" asset ON asset.id=j."outputAssetId" AND asset."workspaceId"=j."workspaceId"
                   AND asset."projectId"=j."projectId" AND asset.state='VALIDATED'
                 WHERE a."budgetId"=$1 AND g."emailHash"=$2
-                GROUP BY j."submissionSettings"->>'batch' ORDER BY min(j."createdAt")`,[id,principal]);
-              console.log("VN Production controlled outcomes",JSON.stringify({mailbox,batches}));
+              ), group_sizes AS (SELECT count(*) AS outputs FROM scoped GROUP BY batch)
+              SELECT count(*)::int AS outputs,count("providerJobId")::int AS "providerJobs",
+                count(*) FILTER(WHERE state='SUCCEEDED')::int AS ready,
+                count(*) FILTER(WHERE accounting IN ('RESERVED','UNCERTAIN'))::int AS open,
+                count(*) FILTER(WHERE "deliveredAt" IS NOT NULL)::int AS "emailAccepted",
+                count(*) FILTER(WHERE master AND marked)::int AS "bothHashedVersions",
+                count(*) FILTER(WHERE qr)::int AS "storedWithVerifiedQr",
+                (SELECT count(*)::int FROM group_sizes WHERE outputs=1) AS singles,
+                (SELECT count(*)::int FROM group_sizes WHERE outputs>1) AS "multiOutputBatches",
+                coalesce(sum("chargedUsd"*1000000),0)::bigint AS "grossMicrousd",
+                coalesce(sum("settledMicrousd"),0)::bigint AS "settledMicrousd" FROM scoped`,[id,principal]);
+              console.log("VN Production controlled outcomes",JSON.stringify({mailbox,totals}));
             }
           }
         }

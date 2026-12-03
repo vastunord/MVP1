@@ -33,7 +33,7 @@ test("icon-only favourite and close controls expose text names and hide the glyp
   }
   await page.goto("/en");
   for (const item of [
-    { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
+    { launcher: "Newsletter", panel: "VastuNord newsletter" },
     { launcher: "Ask Prana", panel: "Ask Prana" },
     { launcher: "Cookie settings", panel: "Cookie settings" },
   ]) {
@@ -74,7 +74,7 @@ test("gallery favourite icons contrast in both toggle states", async ({ page }) 
 test("cookie save and newsletter submit controls meet text contrast on opaque fills", async ({ page }) => {
   await page.goto("/en");
   for (const item of [
-    { launcher: "Newsletter", panel: "Vastu Nord newsletter", action: "Sign up" },
+    { launcher: "Newsletter", panel: "VastuNord newsletter", action: "Sign up" },
     { launcher: "Cookie settings", panel: "Cookie settings", action: "Save choices" },
   ]) {
     const launcher = page.getByRole("button", { name: item.launcher, exact: true });

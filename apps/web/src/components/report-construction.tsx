@@ -31,7 +31,7 @@ export function ReportConstruction({en}:{en:boolean}){
       setState("ready");
     }catch{setState("error");}finally{pending.current=false;}
   }
-  return <details className="vn-report-ops"><summary>{en?"Private construction copy":"Privat kopi til byggevurdering"}</summary>
+  return <details className="vn-report-ops"><summary id="vn-construction-copy">{en?"Private construction copy":"Privat kopi til byggevurdering"}</summary>
     <form onSubmit={retrieve} className="vn-report-construction"><p>{en?"Retrieve a copy for an enquiry with the image owner’s permission.":"Hent en kopi for en henvendelse med tillatelse fra bildeeieren."}</p>
       <label>{en?"Enquiry reference":"Henvendelsesreferanse"}<input required name="contactId" maxLength={80} disabled={state==="pending"} value={contact} onChange={e=>{setContact(e.target.value);setJob("");setJobs([]);setLooked(false);setState("idle");}}/></label>
       {jobs.length>0 && <label>{en?"Authorized render":"Godkjent bilde"}<select value={job} onChange={e=>setJob(e.target.value)}>{jobs.map(j=><option key={j}>{j}</option>)}</select></label>}

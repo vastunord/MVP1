@@ -3,6 +3,7 @@ import { isReceiptId } from "@/lib/support";
 import { auditedConstructionCopy } from "@/server/construction-copy";
 import { adminContext } from "@/server/support-admin";
 import { RenderError } from "@/server/mnml";
+import { readStoredExportBytes, verifiedExportBytes } from "@/server/export-bytes";
 import {
   isProductionDatabase,
   productionStore,
@@ -53,15 +54,23 @@ export async function POST(request: Request) {
       !isReceiptId(contactId)
     )
       return fail(400);
-    const key = await ctx.db.$transaction((tx) =>
+    const master = await ctx.db.$transaction((tx) =>
       auditedConstructionCopy(tx, ctx.userId, contactId, jobId),
     );
-    const file = await get(key, { access: "private", useCache: false });
+    const file = await get(master.key, { access: "private", useCache: false });
     if (!file || file.statusCode !== 200) return fail(404);
-    return new Response(file.stream, {
+    const byteSize=Number(master.byteSize);
+    if (file.blob.size!==byteSize || file.blob.contentType!==master.mimeType) {
+      await file.stream.cancel();
+      return fail(503);
+    }
+    const body=master.sha256 ? await verifiedExportBytes(file.stream,byteSize,master.sha256)
+      : await readStoredExportBytes(file.stream,byteSize);
+    return new Response(body, {
       headers: {
         ...headers,
         "Content-Type": "image/webp",
+        "Content-Length":String(byteSize),
         "Content-Disposition":
           'attachment; filename="Vastu-Nord-construction.webp"',
       },

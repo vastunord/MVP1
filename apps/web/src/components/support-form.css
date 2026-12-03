@@ -30,3 +30,5 @@
 .vn-admin-index a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:.2em;}
 .vn-admin-reports {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem;}
 .vn-admin-summary {border-top:1px solid var(--border);margin-top:1.25rem;padding-top:.5rem;}
+
+.vn-support-send {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem 1rem;}

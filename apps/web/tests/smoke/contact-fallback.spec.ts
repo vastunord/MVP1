@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { enquiryImproveVersion } from "../../src/lib/render-processing-consent";
 
 for (const en of [false,true]) {
   test(`contact topic, acknowledgement and safe retry · ${en ? "en" : "nb"}`, async ({page}) => {
@@ -42,11 +43,11 @@ test("contact improvement sends only the description and retains the draft if a 
   await form.locator("input[name=email]").fill("private@example.invalid");
   await form.getByRole("textbox",{name:"Message",exact:true}).fill("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prana"}).click();
-  await expect(form.getByRole("status")).toContainText("session could not be verified");
+  await expect(form.getByRole("status").filter({hasText:"session could not be verified"})).toBeVisible();
   await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prana"}).click();
   await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("I would like help creating a warm, layered living room. Could you advise me?");
-  expect(bodies).toEqual(Array(2).fill({question:"Warm layers for the room",language:"en",purpose:"enquiry"}));
+  expect(bodies).toEqual(Array(2).fill({question:"Warm layers for the room",language:"en",purpose:"enquiry",permission:enquiryImproveVersion}));
 });
 
 for (const en of [false, true]) {
@@ -74,7 +75,7 @@ for (const en of [false, true]) {
     await editor.locator("textarea").fill(original);
     await improve.click();
     await expect(editor.locator("textarea")).toHaveValue(improved);
-    expect(bodies).toEqual([{question:original,language:en?"en":"nb-NO",purpose:"enquiry"}]);
+    expect(bodies).toEqual([{question:original,language:en?"en":"nb-NO",purpose:"enquiry",permission:enquiryImproveVersion}]);
     const area = (await editor.locator("textarea").boundingBox())!;
     const microphone = (await mic.boundingBox())!;
     expect(microphone.x).toBeGreaterThan(area.x+area.width/2);

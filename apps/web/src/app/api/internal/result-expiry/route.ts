@@ -5,8 +5,9 @@ import { guestActivation } from "@/server/studio-activation";
 import { advanceQueuedGuestBatch, expireUnclaimedGuestJob, guestRenderUnitPrice } from "@/server/studio-batches";
 import { mnmlConfig } from "@/server/mnml";
 import { expireStagedSource } from "@/server/studio-source-intake";
-import { deliverCompletedGuestBatches, renderContactPrefix } from "@/server/studio-auto-delivery";
-import { expirePrivateResult } from "@/server/private-result-expiry";
+import { deliverCompletedGuestBatches, expireResultMailRecords, refreshResultDeliveryStatus } from "@/server/studio-auto-delivery";
+import { expirePrivateResult, expireUnfinishedRender } from "@/server/private-result-expiry";
+import { correctRetainedGalleryExport, privateRenderObject, writePrivateRenderObject } from "@/server/render-version-storage";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
 
 export const maxDuration = 60;
@@ -25,6 +26,7 @@ export async function GET(request:Request) {
     const deadline = Date.now()+30000;
     const remove = (key:string) => del(key,{storeId:productionStore,abortSignal:AbortSignal.timeout(5000)});
     while (deleted<20 && Date.now()<deadline && await expirePrivateResult(db,remove)) deleted++;
+    const unfinishedRemoved=Date.now()<deadline ? await expireUnfinishedRender(db,remove) : false;
     let expiredSources = 0;
     while (expiredSources<20 && Date.now()<deadline && await expireStagedSource(db,remove)) expiredSources++;
     let cancelled = 0;
@@ -37,9 +39,12 @@ export async function GET(request:Request) {
         campaignId:activation.budget,quoteMicrousd:guestRenderUnitPrice});
     }
     const secret = process.env.BETTER_AUTH_SECRET;
-    const delivered = secret && Date.now()<deadline ? await deliverCompletedGuestBatches(db,secret) : 0;
-    await db.verification.deleteMany({where:{id:{startsWith:renderContactPrefix},expiresAt:{lte:new Date()}}});
-    return Response.json({deleted,expiredSources,cancelled,progressed,delivered},{headers});
+    const [delivered,mailChecked] = secret && Date.now()<deadline
+      ? await Promise.all([deliverCompletedGuestBatches(db,secret),refreshResultDeliveryStatus(db)]) : [0,0];
+    await expireResultMailRecords(db);
+    const correction=Date.now()<deadline
+      ? await correctRetainedGalleryExport(db,{read:privateRenderObject,write:writePrivateRenderObject}) : "skipped";
+    return Response.json({deleted,expiredSources,cancelled,progressed,delivered,mailChecked,unfinishedRemoved,correction},{headers});
   } catch { return new Response(null,{status:503,headers}); }
   finally { await db.$disconnect(); }
 }

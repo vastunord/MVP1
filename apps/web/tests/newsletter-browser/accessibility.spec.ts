@@ -95,7 +95,7 @@ test("newsletter modal traps keyboard focus and restores its launcher", async ({
   await page.goto("/en");
   const launcher = page.getByRole("button", { name: "Newsletter", exact: true });
   await launcher.click();
-  const dialog = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
+  const dialog = page.getByRole("dialog", { name: "VastuNord newsletter" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Close", exact: true }).first().focus();
   for (let i = 0; i < 10; i++) {
@@ -116,7 +116,7 @@ test("newsletter controls remain reachable in a short viewport", async ({ page }
   });
   await page.goto("/en");
   await page.getByRole("button", { name: "Newsletter", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
+  const dialog = page.getByRole("dialog", { name: "VastuNord newsletter" });
   const email = dialog.getByLabel("Email address");
   await email.focus();
   await expect(email).toBeFocused();

@@ -27,11 +27,17 @@ export async function recordGuestRights(tx:Prisma.TransactionClient, input:{
   if (publication && (!asset.generated || asset.state!=="VALIDATED"))
     throw new RenderError(409,"This image is unavailable for publication review");
   if (!publication && asset.state!=="QUARANTINED") {
-    await tx.asset.update({where:{id:input.assetId},data:{state:"QUARANTINED"}});
-    if (!asset.generated) await tx.$executeRaw`
-      UPDATE "Asset" a SET state='QUARANTINED' FROM "RenderJob" j
-      WHERE a.id=j."outputAssetId" AND a."workspaceId"=${asset.workspaceId}
-        AND a.state='VALIDATED' AND (j."sourceAssetId"=${input.assetId} OR j."submissionSettings"->'referenceIds' ? ${input.assetId})`;
+    await tx.$executeRaw`
+      WITH RECURSIVE affected(id) AS (
+        SELECT ${input.assetId}::text
+        UNION
+        SELECT j."outputAssetId" FROM affected prior JOIN "RenderJob" j ON j."workspaceId"=${asset.workspaceId}
+          AND (j."sourceAssetId"=prior.id OR (j."submissionSettings"->'referenceIds') ? prior.id
+            OR j."submissionSettings"->>'parentAssetId'=prior.id)
+        WHERE j."outputAssetId" IS NOT NULL
+      ) UPDATE "Asset" a SET state='QUARANTINED'
+        WHERE a.id IN (SELECT id FROM affected) AND a."workspaceId"=${asset.workspaceId}
+          AND (a.state='VALIDATED' OR a.id=${input.assetId})`;
   }
   const prior=await tx.auditEvent.findFirst({where:{workspaceId:asset.workspaceId,targetId:input.assetId,action:guestRightsAction},
     orderBy:[{occurredAt:"desc"},{id:"desc"}],select:{metadata:true}});

@@ -1,3 +1,4 @@
+import { renderMasterKey } from "../src/lib/render-output-policy.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { guestDailyAllowance, guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserveDelivery,reserveMemberFreeRender } from "../src/server/guest-studio.ts";
@@ -109,8 +110,9 @@ export async function checkGuestStudio(db,input,io){
   const ticket=await db.supportRequest.create({data:{id:randomUUID(),topic:"watermark",message:"Please review this room",email:"test@example.invalid",name:"Fixture",policyVersion:"test",locale:"en"}});
   await assert.rejects(db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id)),/review unavailable/);
   await db.$transaction(tx=>authorizeConstructionReview(tx,guestScope,ticket.id,history[0].id));
-  const cleanKey=await db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id));
-  assert.equal(cleanKey,privateDelivery.replace(/\.webp$/,"-master.webp"));
+  const master=await db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id));
+  assert.equal(master.key,renderMasterKey(a.actor.workspaceId,privateDelivery.split("/").at(-1).replace(/\.webp$/,"")));
+  assert.match(master.sha256,/^[a-f0-9]{64}$/);
   assert.equal(await db.auditEvent.count({where:{actorId:"b",action:"studio.construction.download.authorized",targetId:history[0].id}}),1);
   await db.supportRequest.update({where:{id:ticket.id},data:{resolvedAt:new Date()}});
   await assert.rejects(db.$transaction(tx=>auditedConstructionCopy(tx,"b",ticket.id,history[0].id)),/review unavailable/);

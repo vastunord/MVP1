@@ -2,18 +2,13 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
+import { enquiryImproveVersion } from "@/lib/render-processing-consent";
 import { contactPolicy, pranaSupportDraftKey, readSharedPranaDraft, supportBrowserFamily, type SupportTopic } from "@/lib/support";
 import { PranaMark } from "./prana-mark";
+import { StudioDictation } from "./studio-dictation";
 import "./support-form.css";
 
-type Dictation = {
-  lang: string; start(): void; abort(): void;
-  onresult: ((event: {results: ArrayLike<ArrayLike<{transcript: string}>>}) => void) | null;
-  onerror: (() => void) | null; onend: (() => void) | null;
-};
-type VoiceWindow = Window & { SpeechRecognition?: new() => Dictation; webkitSpeechRecognition?: new() => Dictation };
 const noChange = () => () => {};
-const voiceSupported = () => Boolean((window as VoiceWindow).SpeechRecognition || (window as VoiceWindow).webkitSpeechRecognition);
 function constructionJob() {
   const id = new URLSearchParams(window.location.search).get("render");
   return id && /^[A-Za-z0-9_-]{1,120}$/.test(id) ? id : "";
@@ -61,39 +56,16 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
   const [improving, setImproving] = useState(false);
   const messageId = useId();
   const writingHelpId = useId();
-  const hasVoice = useSyncExternalStore(noChange, voiceSupported, () => false);
-  const [listening, setListening] = useState(false);
-  const voice = useRef<Dictation | null>(null);
   const submission = useRef<{ value: string; id: string } | null>(null);
   const submitted = useRef(false);
   const improveLabel = improving ? t("Forbedrer …", "Improving …") : t("Forbedre med Prana", "Improve with Prana");
   const undoLabel = t("Angre forbedring", "Undo improvement");
-  const dictateLabel = listening ? t("Stopp diktering", "Stop dictation") : hasVoice
-    ? t("Dikter melding", "Dictate message")
-    : t("Diktering støttes ikke i denne nettleseren", "Dictation unavailable in this browser");
-  useEffect(() => () => voice.current?.abort(), []);
-  function dictate() {
-    if (voice.current) { voice.current.abort(); return; }
-    const browser = window as VoiceWindow, Recognizer = browser.SpeechRecognition || browser.webkitSpeechRecognition;
-    if (!Recognizer) {
-      setNote(t("Diktering støttes ikke i denne nettleseren. Du kan skrive i meldingsfeltet.", "Dictation is unavailable in this browser. You can type in the message field."));
-      return;
-    }
-    const instance = new Recognizer();
-    voice.current = instance;
-    instance.lang = locale;
-    instance.onresult = event => setDraft(old => ({value:[old.value ?? message, event.results[0]?.[0]?.transcript].filter(Boolean).join(" ").slice(0, 4000), original:null}));
-    instance.onerror = () => setNote(t("Mikrofonen er utilgjengelig. Du kan skrive i feltet.", "Microphone unavailable. You can type in the message field."));
-    instance.onend = () => { voice.current = null; setListening(false); };
-    try { instance.start(); setListening(true); }
-    catch { voice.current = null; instance.onerror(); }
-  }
   async function improve() {
     const original = message;
     setImproving(true); setNote("");
     try {
       const result = await fetch("/api/studio/improve", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: original, language: locale, purpose: "enquiry" }) });
+        body: JSON.stringify({ question: original, language: locale, purpose: "enquiry", permission: enquiryImproveVersion }) });
       const data = await result.json();
       if (result.ok && data.kind === "home" && typeof data.answer === "string" && data.answer.trim() && data.answer.length <= 4000) {
         setDraft(current => (current.value ?? message) === original ? {value:data.answer,original} : current);
@@ -156,25 +128,26 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
               <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5-5 5 5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg>
               <span className="vn-support-tool-tip" aria-hidden="true">{undoLabel}</span>
             </button>}
-            <button className="vn-support-tool" type="button" disabled={improving || message.trim().length < 3} onClick={improve} aria-label={improveLabel} aria-busy={improving} title={improveLabel}>
+            <button className="vn-support-tool" type="button" disabled={improving || message.trim().length < 3} onClick={improve} aria-label={improveLabel} aria-describedby={writingHelpId} aria-busy={improving} title={improveLabel}>
               <PranaMark size={28}/>
               <span className="vn-support-tool-tip" aria-hidden="true">{improveLabel}</span>
             </button>
-            <button className="vn-support-tool" type="button" aria-disabled={!hasVoice} onClick={dictate} aria-pressed={listening} aria-label={dictateLabel} title={dictateLabel}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
-              <span className="vn-support-tool-tip" aria-hidden="true">{dictateLabel}</span>
-            </button>
+            <StudioDictation contact en={en} append={(words) => setDraft(current => ({
+              value: [current.value ?? message, words].filter(Boolean).join(" ").slice(0, 4000), original: null,
+            }))}/>
           </div>
         </div>
-        <small className="vn-support-writing-help" id={writingHelpId} title={t("Prana sender bare meldingsteksten til Groq. Diktering bruker nettleserens taletjeneste.", "Prana sends only this message to Groq. Dictation uses your browser’s speech service.")}>{t("Prana: Groq · Tale: nettleserens taletjeneste", "Prana: Groq · Voice: browser speech service")}</small>
+        <small className="vn-support-writing-help" id={writingHelpId} title={t("Forbedre med Prana sender bare meldingsutkastet til Groq for omskriving. Diktering bruker nettleserens taletjeneste.", "Improve with Prana sends only your draft message to Groq to rewrite it. Dictation uses your browser’s speech service.")}>{t("Prana omskriver kun utkastet via Groq · Diktering i nettleseren", "Prana rewrites only your draft via Groq · Browser dictation")}</small>
       </div>
       {fromPrana && <small>{t("Du kan redigere utdraget. Det deles med support når du sender skjemaet.", "You can edit this excerpt. Support receives it when you submit the form.")}</small>}
       <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("VastuNord kan lagre meldingen og kontakte meg om denne henvendelsen.", "VastuNord may save this enquiry and contact me about it.")}</label>
       {construction && <label className="vn-support-check"><input type="checkbox" name="review"/>{t("Jeg gir autoriserte saksbehandlere hos VastuNord tilgang til en privat kopi uten vannmerke for vurdering av denne henvendelsen. Bruk samme e-postadresse som i Studio.","I authorize VastuNord staff to retrieve a private, unmarked copy for construction review of this enquiry. Use your Studio account email.")}</label>}
       {topic==="support" && <label hidden className="vn-support-check"><input type="checkbox" name="device"/>{t("Ta med nettleserens navn og hovedversjon for feilsøking (valgfritt).","Include browser name and major version for troubleshooting (optional).")}</label>}
-      <Link href={publicHref("/privacy", locale)}>{t("Personvern", "Privacy and cookies")}</Link>
       {newsletter && <label className="vn-support-check"><input type="checkbox" name="newsletter"/>{t("Send meg en egen e-post for å bekrefte påmelding til nyhetsbrevet.", "Send me a separate email to confirm newsletter signup.")}</label>}
-      <button className="mk-action" type="submit">{state === "saving" ? t("Sender …", "Sending …") : t("Send melding", "Send message")}</button>
+      <div className="vn-support-send">
+        <Link href={publicHref("/privacy", locale)}>{t("Personvern", "Privacy and cookies")}</Link>
+        <button className="mk-action" type="submit">{state === "saving" ? t("Sender …", "Sending …") : t("Send melding", "Send message")}</button>
+      </div>
     </fieldset>
     {(state === "error" || state === "limited") && <p role="alert">{state === "limited" ?
       t("For mange forespørsler. Prøv igjen senere.", "Too many requests. Please try again later.") :

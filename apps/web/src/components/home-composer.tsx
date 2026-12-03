@@ -1,12 +1,15 @@
 "use client";
 
 import { PranaMark } from "./prana-mark";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
-import { GuestBatch } from "./guest-batch";
+import { GuestBatch, activeBatchKey } from "./guest-batch";
 import { StudioDictation } from "./studio-dictation";
 import { guestRenderRatios, maxRenderBatch } from "@/lib/render-entitlement";
 import { usePromptImprovement } from "./use-prompt-improvement";
+import { renderConsentText } from "@/lib/render-processing-consent";
+import { publicHref } from "@/lib/i18n";
+import { RenderRework, type ReworkDraft } from "./render-rework";
 
 const examples = {
   en: ["What would you like to transform today?", "Create a Scandinavian living room", "Reimagine this kitchen renovation", "Stage this property for sale", "Visualize my dream cabin", "Transform this floor plan into a modern home", "Explore a luxury Nordic interior"],
@@ -25,13 +28,24 @@ function ModelIcon({ path }: { path: string }) {
   return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>;
 }
 
-function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false, beforeOpen, triggerClass = "", compact = false }: {
+function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false,
+  beforeOpen, triggerClass = "", compact = false, restoreBatch = false }: {
   id: string; title: string; triggerContent: ReactNode; triggerLabel?: string; disabled?: boolean;
   closeLabel: string; children: ReactNode; action?: boolean; beforeOpen?: () => boolean; triggerClass?: string; compact?: boolean;
+  restoreBatch?:boolean;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+  useEffect(()=>{
+    if (!restoreBatch || new URLSearchParams(location.search).has("rework")) return;
+    const frame=requestAnimationFrame(()=>{
+      try {
+        if (sessionStorage.getItem(activeBatchKey) && panel.current && !panel.current.open) {panel.current.showModal();setOpen(true);}
+      } catch {}
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[restoreBatch]);
   useLayoutEffect(() => {
     if (!open || !panel.current || !trigger.current) return;
     const dialog = panel.current;
@@ -86,9 +100,11 @@ function Choices({ label, options, value, change, ratios = false }: {
   </fieldset>;
 }
 
-export function HomeComposer({ locale, value, change, chooseImages, limit, thumbnails, renderFiles, guestSitekey, images, reading, improveEnabled }: {
+export function HomeComposer({ locale, value, change, chooseImages, limit, thumbnails, renderFiles, guestSitekey, images,
+  attachmentKeys, reading, improveEnabled, setPriorCount }: {
   locale: Locale; value: string; change: (v: string) => void; chooseImages: () => void;
-  images: string[]; reading: boolean; improveEnabled: boolean; limit: number; thumbnails: ReactNode; renderFiles?: File[]; guestSitekey?:string;
+  images: string[]; attachmentKeys:string[];reading: boolean; improveEnabled: boolean; limit: number; thumbnails: ReactNode;
+  renderFiles?: File[]; guestSitekey?:string;setPriorCount:(count:number)=>void;
 }) {
   const en = locale === "en";
   const [model, setModel] = useState<(typeof models)[number]>(guestSitekey ? models[1] : models[0]);
@@ -97,9 +113,22 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
   const [outputs, setOutputs] = useState("1");
   const [focus, setFocus] = useState(false);
   const [hint, setHint] = useState(0);
+  const [accepted,setAccepted]=useState<string|null>(null);
+  const [draft,setDraft]=useState<ReworkDraft|null>(null);
+  const [priorIds,setPriorIds]=useState<string[]>([]);
+  const revision=JSON.stringify([locale,value,attachmentKeys,priorIds,draft?.id,ratio,outputs,model.tier]);
+  const allowed=accepted===revision;
   const editor = useRef<HTMLTextAreaElement>(null);
   const prompts = examples[locale];
-  const { improve, edit, undo, canUndo, busy, message } = usePromptImprovement(value, change, locale, improveEnabled, 4000, true);
+  function changeBrief(text:string) {setAccepted(null);change(text);}
+  const { improve, edit, undo, canUndo, busy, message } = usePromptImprovement(value, changeBrief, locale, improveEnabled, 4000, true);
+  const selectPrior=useCallback((ids:string[])=>{
+    setAccepted(null);setPriorIds(ids);setPriorCount(ids.length);
+  },[setPriorCount]);
+  const restore=useCallback((next:ReworkDraft)=>{
+    setDraft(next);setRatio(next.ratio);change(next.brief);
+    selectPrior([next.asset,...next.references]);
+  },[change,selectPrior]);
   useEffect(() => {
     if (focus || value) return;
     const timer = window.setInterval(() => {
@@ -138,6 +167,8 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <>
+    <RenderRework en={en} sitekey={guestSitekey} files={images.length} draft={draft} selection={priorIds}
+      restore={restore} select={selectPrior} clear={()=>{setDraft(null);selectPrior([]);}}/>
     <div className="home-brief-tools">
       {thumbnails}
       <div className="composer-field">
@@ -147,7 +178,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         {!focus && !value && <span key={hint} className="composer-hint" aria-hidden="true">{prompts[hint]}</span>}
       </div>
       <button type="button" className="composer-pill composer-upload" aria-label={uploadLabel} title={uploadLabel}
-        disabled={reading || images.length>=limit} onClick={chooseImages}><span aria-hidden="true">+</span></button>
+        disabled={reading || images.length+priorIds.length>=limit} onClick={chooseImages}><span aria-hidden="true">+</span></button>
       <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
         triggerLabel={(en ? "Model" : "Modell") + " · Prajñā " + model.tier} closeLabel={closeLabel}
         triggerContent={<><ModelIcon path={model.icon}/><span>Prajñā <span className="composer-tier">{model.tier}</span></span><i className="composer-chevron"/></>}>
@@ -162,15 +193,18 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
       <ComposerDialog id="composer-settings" title={settings} closeLabel={closeLabel} triggerClass="composer-settings"
         triggerLabel={settings + " · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel}
         triggerContent={<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 8h9m4 0h3M4 16h3m4 0h9M13 5v6M7 13v6"/></svg>}>
-        <Choices label={en ? "Aspect ratio" : "Sideforhold"} options={guestSitekey ? [...guestRenderRatios] : ["Auto", "1:1", "4:5", "3:4", "16:9", "9:16"]} value={ratio} change={setRatio} ratios/>
+        <Choices label={en ? "Aspect ratio" : "Sideforhold"} options={guestSitekey ? [...guestRenderRatios] : ["Auto", "1:1", "4:5", "3:4", "16:9", "9:16"]} value={ratio}
+          change={next=>{setAccepted(null);setRatio(next);}} ratios/>
         {guestSitekey ? <p>{quality}</p> : <Choices label={en ? "Quality" : "Kvalitet"} options={["HD", "2K", "4K"]} value={quality} change={setQuality}/>}
-        <Choices label={en ? "Outputs" : "Antall bilder"} options={Array.from({length:maxRenderBatch},(_,i)=>String(i+1))} value={outputs} change={setOutputs}/>
+        <Choices label={en ? "Outputs" : "Antall bilder"} options={Array.from({length:maxRenderBatch},(_,i)=>String(i+1))} value={outputs}
+          change={next=>{setAccepted(null);setOutputs(next);}}/>
       </ComposerDialog>
       <StudioDictation compact en={en} append={words=>edit([value,words].filter(Boolean).join(" ").slice(0,4000))}/>
       <div className="composer-prana">
         <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
-          aria-busy={busy} aria-disabled={!improveEnabled || busy} onClick={() => {
+          aria-busy={busy} aria-disabled={!improveEnabled || busy || !allowed} onClick={() => {
             if (!improveEnabled || busy) return;
+            if (!allowed) {document.getElementById("home-render-declaration")?.focus();return;}
             if (value.trim().length < 3) editor.current?.focus();
             else void improve();
           }}>
@@ -178,8 +212,19 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         </button>
         <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prana is currently unavailable" : "Prana er for tiden utilgjengelig")}</span>
       </div>
-      <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)}
-        disabled={reading || busy} beforeOpen={() => {
+    </div>
+    {(guestSitekey || improveEnabled) && <div className="home-render-consent">
+      <label><input id="home-render-declaration" type="checkbox" checked={allowed} aria-describedby="home-render-permission-info"
+        onChange={event=>setAccepted(event.target.checked ? revision : null)}/><span>{renderConsentText[locale]}</span></label>
+      <small id="home-render-permission-info">{accepted && !allowed
+        ? (en?"Your inputs changed. Confirm the updated draft.":"Utkastet er endret. Bekreft den oppdaterte versjonen.")
+        : en ? "Confirm to use Prana or render." : "Bekreft for å bruke Prana eller generere."}{" "}
+        <a href={publicHref("/privacy",locale)}>{en?"Privacy":"Personvern"}</a>
+      </small>
+    </div>}
+    <div className="home-render-actions">
+      <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
+        disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
           if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
           const field = editor.current;
           field?.focus();
@@ -189,8 +234,9 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           return false;
         }}
         triggerContent={<>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"} <span aria-hidden="true">↗</span></>}>
-        {guestSitekey && renderFiles ? <GuestBatch key={JSON.stringify([value,ratio,outputs,images])} en={en}
-          sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}/>
+        {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed}
+          sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
+          parent={draft?.id} priorIds={priorIds}/>
           : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}
             <p>{selected}</p>{images.length>0 && <ul>{images.map((name,i)=><li key={i}>{name}</li>)}</ul>}<p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
       </ComposerDialog>

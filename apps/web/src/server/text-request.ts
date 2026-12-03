@@ -15,6 +15,7 @@ import { guides } from "../components/workspace-experience-data";
 import { parsePranaHistory } from "../lib/prana-conversation";
 import { marketingResources } from "../lib/marketing-resources";
 import { publicHref } from "../lib/i18n";
+import { enquiryImproveVersion, renderConsentVersion } from "../lib/render-processing-consent";
 
 function reply(data: unknown, status = 200) {
   return Response.json(data, {
@@ -55,6 +56,11 @@ export async function answerTextRequest(
     (language !== "en" && language !== "nb-NO")
   )
     return reply({ status: "invalid" }, 400);
+  if (mode === "improve") {
+    const permission=body.purpose==="enquiry" ? enquiryImproveVersion : renderConsentVersion;
+    if (body.permission!==permission || Object.keys(body).some(key=>!["question","language","purpose","permission"].includes(key)))
+      return reply({status:"permission_required"},403);
+  }
   let stage = "identity";
   try {
     const production = isProduction();

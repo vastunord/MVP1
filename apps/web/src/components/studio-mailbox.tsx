@@ -6,7 +6,10 @@ import Link from "next/link";
 import { publicHref } from "@/lib/i18n";
 import { dailyFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
 
-export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified, onAddressVerified }: { en: boolean; sitekey?: string; member?: boolean; freeGuest?:boolean; onVerified?:(value:boolean)=>void; onAddressVerified?:(email:string)=>void }) {
+export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified, onAddressVerified, verificationOnly = false }: {
+  en: boolean; sitekey?: string; member?: boolean; freeGuest?:boolean; onVerified?:(value:boolean)=>void;
+  onAddressVerified?:(email:string)=>void;verificationOnly?:boolean;
+}) {
   const compact = Boolean(onAddressVerified);
   const upgrade = useRef<HTMLDialogElement>(null);
   const editingAddress = useRef(false);
@@ -94,7 +97,8 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
           <label><span className={compact?"sr-only":undefined}>{en ? "Eight-digit email code" : "Åttesifret e-postkode"}</span><input type="text" placeholder={compact?(en?"Email code":"E-postkode"):undefined} inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value)}/></label>}
         {binding && <StudioHumanCheck binding={binding} sitekey={sitekey} en={en} onToken={setToken}/>}
         {binding && !token && <button type="button" onClick={() => {setBinding(""); setToken("");}}>{en ? "Restart verification" : "Start bekreftelsen på nytt"}</button>}
-        <button title={compact ? (step==="code" ? (en?"Verify the code and start your render":"Bekreft koden og start genereringen") : (en?"Verify your email address":"Bekreft e-postadressen")) : undefined} disabled={busy || Boolean(binding && !token)}>{compact ? (en?"Verify":"Bekreft") : step === "email" && !binding ? (en ? "Continue to verification" : "Fortsett til bekreftelse") : step === "email" ? (en ? "Send code" : "Send kode") : (en ? "Verify code" : "Bekreft kode")}</button>
+        <button title={compact ? (step==="code" ? verificationOnly ? (en?"Verify and restore the draft":"Bekreft og hent utkastet")
+          : (en?"Verify the code and start your render":"Bekreft koden og start genereringen") : (en?"Verify your email address":"Bekreft e-postadressen")) : undefined} disabled={busy || Boolean(binding && !token)}>{compact ? (en?"Verify":"Bekreft") : step === "email" && !binding ? (en ? "Continue to verification" : "Fortsett til bekreftelse") : step === "email" ? (en ? "Send code" : "Send kode") : (en ? "Verify code" : "Bekreft kode")}</button>
       </>}
     {!compact && step !== "email" && <button type="button" disabled={busy} onClick={() => { editingAddress.current = true; onVerified?.(false); setStep("email"); setCode(""); setMessage(""); }}>{en ? "Use another email or request a new code" : "Bruk en annen e-post eller be om ny kode"}</button>}
     {message && <p role="alert">{message}</p>}

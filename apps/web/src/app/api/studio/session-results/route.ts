@@ -18,12 +18,14 @@ import { notificationInbox } from "@/server/mail-identity";
 import { contactPolicy, parseSupport } from "@/lib/support";
 import { saveEnquiry } from "@/server/support-store";
 import { RenderError } from "@/server/mnml";
+import { studioPreview } from "@/server/studio-view-bytes";
 import {
   isProductionDatabase,
   productionStore,
 } from "@/server/production-target";
 import { apiError, requestBody, requestContext } from "@/server/request-auth";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
+import { sendExistingGuestBatch } from "@/server/studio-auto-delivery";
 import {
   viewerCookie, viewerSession, viewerGrant, readCollectionGrant, rotateCollection, readSessionResult,
   recoverGuestResults, reserveSessionResults,
@@ -35,17 +37,47 @@ const headers = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex, nofollow",
+  "Cross-Origin-Resource-Policy": "same-origin",
 };
 const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers });
+const servingReady=()=>process.env.VERCEL_ENV === "production" && process.env.APP_ENV === "production" &&
+  isProductionDatabase(process.env.DATABASE_URL) && process.env.BLOB_STORE_ID === productionStore;
+
+async function viewFile(result:{key:string;sha256:string|null;byteSize:number}, attachment:boolean, thumb=false) {
+  const blob=await get(result.key,{access:"private",storeId:productionStore,useCache:false});
+  if (!blob || blob.statusCode!==200) throw new RenderError(404,"Private file unavailable");
+  if (blob.blob.contentType!=="image/webp" || blob.blob.size!==result.byteSize) {
+    await blob.stream.cancel();
+    throw new RenderError(404,"Private file unavailable");
+  }
+  const checked=result.sha256 ? await verifiedExportBytes(blob.stream,result.byteSize,result.sha256) : null;
+  const bytes=checked && !attachment ? new Uint8Array(await studioPreview(checked,thumb ? "thumb" : "preview")) : checked;
+  return new Response(bytes ?? blob.stream,{headers:{...headers,"Content-Type":"image/webp",
+    "Content-Length":String(bytes?.byteLength ?? result.byteSize),
+    "Content-Disposition":attachment ? 'attachment; filename="VastuNord-Studio.webp"' : "inline"}});
+}
+
+export async function GET(request:NextRequest) {
+  if (!servingReady()) return reply({error:"Unavailable"},503);
+  const query=request.nextUrl.searchParams;
+  const action=query.get("action"), index=query.get("index");
+  if (!index || !/^\d{1,3}$/.test(index) || !query.get("collection") ||
+    (action!=="preview" && action!=="download" && action!=="input")) return reply({error:"Invalid selection"},400);
+  const db=createDatabase();
+  try {
+    const grant=viewerGrant(request.cookies.get(viewerCookie)?.value,process.env.BETTER_AUTH_SECRET ?? "",query.get("collection"));
+    const result=await readCollectionGrant(db,grant,Number(index),action==="input" ? "input" : "output");
+    if ("items" in result) throw new RenderError(404,"Private file unavailable");
+    return await viewFile(result,action==="download",query.get("size")==="thumb");
+  } catch(error) {
+    return error instanceof RenderError ? reply({error:error.message},error.status) : apiError(error);
+  } finally { await db.$disconnect(); }
+}
+
 export async function POST(request: NextRequest) {
   const origin = authBaseUrl();
-  if (
-    process.env.VERCEL_ENV !== "production" ||
-    process.env.APP_ENV !== "production" ||
-    !isProductionDatabase(process.env.DATABASE_URL) ||
-    process.env.BLOB_STORE_ID !== productionStore
-  )
+  if (!servingReady())
     return reply({ error: "Unavailable" }, 503);
   if (!isTrustedMutationOrigin(request.headers.get("origin"), origin))
     return reply({ error: "Invalid origin" }, 403);
@@ -92,27 +124,7 @@ export async function POST(request: NextRequest) {
         ? await readCollectionGrant(db,grant,index)
         : await readSessionResult(db,input.token,index);
       if ("items" in result) return reply({ items: result.items, collection:result.collection });
-      const blob = await get(result.key, {
-        access: "private",
-        storeId: productionStore,
-        useCache: false,
-      });
-      if (!blob || blob.statusCode !== 200)
-        return reply({ error: "Unavailable" }, 404);
-      if (blob.blob.contentType !== "image/webp" || blob.blob.size !== result.byteSize) {
-        await blob.stream.cancel();
-        return reply({ error: "Unavailable" },404);
-      }
-      const body = result.sha256 ? await verifiedExportBytes(blob.stream,result.byteSize,result.sha256) : blob.stream;
-      return new Response(body, {
-        headers: {
-          ...headers,
-          "Content-Type": "image/webp",
-          "Content-Length": String(result.byteSize),
-          "Content-Disposition":
-            'attachment; filename="Vastu-Nord-Studio.webp"',
-        },
-      });
+      return await viewFile(result,input.inline!==true);
     }
     if (
       !["send","rotate"].includes(String(input.action)) ||
@@ -197,7 +209,7 @@ export async function POST(request: NextRequest) {
     const id = input.id;
     const reservation = await db.$transaction(async (tx) => {
       await intakeQuota(tx, request, "guest-delivery");
-      const result = await reserveSessionResults(
+      const result = privateBatch ? null : await reserveSessionResults(
         tx,
         scope,
         id,
@@ -221,6 +233,11 @@ export async function POST(request: NextRequest) {
           await db.supportRequest.update({where:{id:enquiry.id},data:{notifiedAt:new Date()}});
         } catch { /* The enquiry already exists in the protected support inbox. */ }
       }
+    }
+    if (!reservation) {
+      const delivery = await sendExistingGuestBatch(db,scope,id,email,input.language === "en" ? "en" : "nb",secret);
+      return reply({sent:delivery==="sent",delivery},delivery==="sent" ? 200 :
+        delivery==="retry" || delivery==="pending" ? 202 : delivery==="failed" ? 503 : 404);
     }
     if (!reservation.sent) {
       const en = reservation.language === "en";

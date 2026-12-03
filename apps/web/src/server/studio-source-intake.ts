@@ -18,7 +18,8 @@ export function intakeSelection(value:unknown): Selection[] {
     return {digest:item.digest,size:item.size,type:item.type,basis:"owned"};
   });
 }
-export async function prepareSourceBatch(tx:Prisma.TransactionClient,emailHash:string,selection:Selection[],previous?:string) {
+export async function prepareSourceBatch(tx:Prisma.TransactionClient,emailHash:string,selection:Selection[],previous?:string,
+  rework?:{workspaceId:string;projectId:string}) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(73612019::bigint)`;
   const [usage]=await tx.$queryRaw<{total:number;owner:number}[]>`
     SELECT count(*)::int AS total,count(*) FILTER(WHERE metadata->>'principal'=${emailHash})::int AS owner
@@ -28,16 +29,21 @@ export async function prepareSourceBatch(tx:Prisma.TransactionClient,emailHash:s
   let token = validGuestToken(previous) ? previous : guestToken();
   let scope = await tx.guestStudioSession.findFirst({where:{keyHash:tokenHash(token),expiresAt:{gt:new Date()}},
     select:{workspaceId:true,projectId:true}});
-  if (scope && !await tx.auditEvent.count({where:{workspaceId:scope.workspaceId,action:{in:["studio.source.requested","studio.draft.created"]},
-    metadata:{path:["principal"],equals:emailHash}}})) scope=null;
+  if (scope && ((rework && (scope.workspaceId!==rework.workspaceId || scope.projectId!==rework.projectId)) ||
+    !await tx.auditEvent.count({where:{id:"studio-draft:"+tokenHash(token),workspaceId:scope.workspaceId,
+      action:"studio.draft.created",metadata:{path:["principal"],equals:emailHash}}}))) scope=null;
   if (!scope) {
     const drafts = await tx.auditEvent.count({where:{action:"studio.draft.created",
       occurredAt:{gte:new Date(Date.now()-86400000)},metadata:{path:["principal"],equals:emailHash}}});
     if (drafts>=10) throw new RenderError(429,"Private draft capacity reached");
     token=guestToken();
-    const workspace=await tx.workspace.create({data:{name:"Private Studio"}});
-    const project=await tx.project.create({data:{workspaceId:workspace.id,name:"Private design exploration"}});
-    scope={workspaceId:workspace.id,projectId:project.id};
+    if (rework) {
+      scope={workspaceId:rework.workspaceId,projectId:rework.projectId};
+    } else {
+      const workspace=await tx.workspace.create({data:{name:"Private Studio"}});
+      const project=await tx.project.create({data:{workspaceId:workspace.id,name:"Private design exploration"}});
+      scope={workspaceId:workspace.id,projectId:project.id};
+    }
     const sessionHash = tokenHash(token);
     await tx.guestStudioSession.create({data:{keyHash:sessionHash,...scope,expiresAt:new Date(Date.now()+draftLifetimeSeconds*1000)}});
     await tx.auditEvent.create({data:{id:"studio-draft:"+sessionHash,workspaceId:scope.workspaceId,action:"studio.draft.created",

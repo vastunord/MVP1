@@ -1,6 +1,7 @@
 "use client";
 import { usePromptImprovement } from "./use-prompt-improvement";
 import type { Locale } from "@/lib/i18n";
+import { useState } from "react";
 
 export function StudioPrompt({
   value,
@@ -22,6 +23,8 @@ export function StudioPrompt({
   showImprove?: boolean;
 }) {
   const en = locale === "en";
+  const [allowedBrief,setAllowedBrief]=useState<string|null>(null);
+  const allowed=allowedBrief===value;
   const { improve, edit, accept, undo, dismiss, canUndo, busy, proposal, message } =
     usePromptImprovement(value, change, locale, enabled, limit);
   return (
@@ -38,9 +41,13 @@ export function StudioPrompt({
         onChange={(e) => edit(e.target.value)}
       />
       <div className="prompt-tools">
+        {showImprove && <label>
+          <input type="checkbox" checked={allowed} onChange={event=>setAllowedBrief(event.target.checked ? value : null)}/>
+          {en ? "Allow Prana to send this brief for text refinement." : "Tillat at Prana sender denne beskrivelsen til tekstforbedring."}
+        </label>}
         {showImprove && <button
           type="button"
-          disabled={!enabled || !value.trim() || busy}
+          disabled={!enabled || !allowed || !value.trim() || busy}
           onClick={improve}
         >
           {busy

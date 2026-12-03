@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/i18n";
+import { renderConsentVersion } from "@/lib/render-processing-consent";
 
 export function usePromptImprovement(value: string, change: (value: string) => void, locale: Locale, enabled: boolean, limit: number, applyInline = false) {
   const en = locale === "en";
@@ -21,7 +22,7 @@ export function usePromptImprovement(value: string, change: (value: string) => v
       const response = await fetch("/api/studio/improve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: value.trim(), language: locale }),
+        body: JSON.stringify({ question: value.trim(), language: locale, permission:renderConsentVersion }),
         signal: request.signal,
       });
       if (request.signal.aborted) return;

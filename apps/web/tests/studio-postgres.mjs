@@ -12,7 +12,9 @@ import sharp from "sharp";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.ts";
 import { parseRender, RenderError } from "../src/server/mnml.ts";
-import { resultExpiry, privateReadyId, expirePrivateResult } from "../src/server/private-result-expiry.ts";
+import { resultExpiry, privateReadyId, expirePrivateResult, expireUnfinishedRender } from "../src/server/private-result-expiry.ts";
+import { correctedRenderKey, galleryWatermarkPolicy, legacyRenderMasterKey, renderMasterIntentId, renderMasterKey, renderMasterReadyId } from "../src/lib/render-output-policy.ts";
+import { correctRetainedGalleryExport, currentMarkedExport, outputHash } from "../src/server/render-version-storage.ts";
 import { checkStudioExposure, readStudioExposure } from "../src/server/studio-daily-cost.ts";
 import { reserveTestRender } from "../src/server/test-render-budget.ts";
 import { existingRenderFunding, guestBudgetId, noncommercialBudgetId, noncommercialSupplyReady, renderFunding } from "../src/server/retail-render-budget.ts";
@@ -79,6 +81,12 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     } catch (error) {
       throw new Error(`Isolated fixture connection failed (${error?.code ?? "unknown"})`, { cause: error });
     }
+    const osloDays=await db.$queryRaw`
+      SELECT day::text,
+        extract(epoch FROM (((day+1)::timestamp AT TIME ZONE 'Europe/Oslo')
+          -(day::timestamp AT TIME ZONE 'Europe/Oslo')))::int/3600 AS hours
+      FROM (VALUES ('2026-03-29'::date),('2026-10-25'::date),('2026-12-03'::date)) days(day) ORDER BY day`;
+    assert.deepEqual(osloDays,[{day:"2026-03-29",hours:23},{day:"2026-10-25",hours:25},{day:"2026-12-03",hours:24}]);
     await checkStudioMailbox(db);
     assert.equal(
       await studioPersistenceReady(db),
@@ -222,6 +230,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     const writes = [];
     let submissions = 0;
     const storedHashes = new Map();
+    const storedBytes = new Map();
     const io = {
       async readSource(key) {
         assert.equal(key, "fixture-a");
@@ -251,7 +260,12 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
           headers: { "Content-Type": "image/png" },
         });
       },
+      async readOutput(key) {
+        const bytes=storedBytes.get(key);
+        return bytes ? new Response(bytes).body : null;
+      },
       async writeOutput(key, bytes) {
+        storedBytes.set(key,bytes);
         storedHashes.set(key, createHash("sha256").update(bytes).digest("hex"));
         writes.push(key);
         assert.equal((await sharp(bytes).metadata()).format, "webp");
@@ -374,40 +388,44 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     await assert.rejects(syncJob(db, "fixture", actor, "pa", input.id, expiredOutput), /temporarily unavailable/);
     assert.equal((await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).state, "RUNNING");
     assert.equal(await db.asset.count({ where: { id: (await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).outputAssetId } }), 0);
-    // Simulate the Blob write succeeding before the database attachment fails.
+    const outputId = (await db.renderJob.findUniqueOrThrow({where:{id:input.id}})).outputAssetId;
+    const masterKey = renderMasterKey("wa",outputId);
+    const failingStorage = { ...io, async writeOutput() { throw new Error("synthetic storage interruption"); } };
+    await assert.rejects(syncJob(db, "fixture", actor, "pa", input.id, failingStorage), /storage interruption/);
+    assert.equal(await db.auditEvent.count({where:{id:renderMasterIntentId(outputId)}}),1);
+    assert.equal(await db.auditEvent.count({where:{id:renderMasterReadyId(outputId)}}),0);
+    assert.equal((await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).state, "RUNNING");
+    const partialStorage = { ...io, async writeOutput(key,bytes) {
+      assert.equal(key,masterKey);
+      await io.writeOutput(key,bytes);
+      throw new Error("synthetic interruption after writing the object");
+    } };
+    await assert.rejects(syncJob(db, "fixture", actor, "pa", input.id, partialStorage), /after writing/);
+    assert.equal(await db.asset.count({where:{id:outputId}}),0);
+    assert.equal(await db.auditEvent.count({where:{id:renderMasterReadyId(outputId)}}),0);
+    const recoveryIo = { ...io,
+      async check(){assert.fail("Retained master must not require another provider status request");},
+      async fetchFile(){assert.fail("Retained master must not require another provider media request");},
+    };
+    // The verified master can recover both a transient export failure and a lost database attachment.
     let writtenBeforeDbFailure;
-    const dbFailureIo = { ...io, async writeOutput(key) { writtenBeforeDbFailure = key; } };
-    const failingDatabase = { renderJob: db.renderJob, async $transaction(callback, options) {
+    const dbFailureIo = { ...recoveryIo, async writeOutput(key) { writtenBeforeDbFailure = key; } };
+    const failingDatabase = { auditEvent:db.auditEvent,renderJob:db.renderJob,async $transaction(callback, options) {
       return db.$transaction(tx => callback(new Proxy(tx, { get(target, key) {
         if (key === "asset") return new Proxy(target.asset, { get(asset, operation) {
           if (operation === "create") return async () => { throw new Error("synthetic database attachment failure"); };
           return Reflect.get(asset, operation, asset);
         } });
         return Reflect.get(target, key, target);
-      } })), options);
+      }})), options);
     } };
     await assert.rejects(syncJob(failingDatabase, "fixture", actor, "pa", input.id, dbFailureIo), /database attachment failure/);
-    assert.equal(writtenBeforeDbFailure, "private/wa/" + (await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).outputAssetId + ".webp");
+    assert.equal(writtenBeforeDbFailure, "private/wa/" + outputId + ".webp");
     assert.equal((await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).state, "RUNNING");
-    assert.equal(await db.asset.count({ where: { id: (await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).outputAssetId } }), 0);
-    assert.equal(submissions, 1, "an expired provider URL must not trigger a new submission");
-    const failingStorage = { ...io, async writeOutput() { throw new Error("synthetic storage interruption"); } };
-    await assert.rejects(syncJob(db, "fixture", actor, "pa", input.id, failingStorage), /storage interruption/);
-    assert.equal((await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).state, "RUNNING");
-    assert.equal(submissions, 1, "saving failure must not submit another provider job");
-    let partiallyWrittenKey;
-    const partialStorage = { ...io, async writeOutput(key) {
-      partiallyWrittenKey = key;
-      throw new Error("synthetic interruption after writing the object");
-    } };
-    await assert.rejects(syncJob(db, "fixture", actor, "pa", input.id, partialStorage), /after writing/);
-    assert.equal((await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).state, "RUNNING");
-    assert.equal(await db.asset.count({ where: { id: (await db.renderJob.findUniqueOrThrow({ where: { id: input.id } })).outputAssetId } }), 0);
-    const resumedStorage = { ...io, async writeOutput(key, bytes, mime) {
-      if (key.endsWith("-master.webp")) assert.equal(key, partiallyWrittenKey, "retry reuses the deterministic private master key");
-      return io.writeOutput(key, bytes, mime);
-    } };
-    const done = await syncJob(db, "fixture", actor, "pa", input.id, resumedStorage);
+    assert.equal(await db.asset.count({where:{id:outputId}}),0);
+    assert.equal(await db.auditEvent.count({where:{id:renderMasterReadyId(outputId)}}),1);
+    assert.equal(submissions,1, "storage failure cannot trigger another submission");
+    const done = await syncJob(db, "fixture", actor, "pa", input.id, recoveryIo);
     assert.equal(submissions, 1, "saving retry must reuse the provider job");
     assert.equal(done.state, "SUCCEEDED");
     const savedGeometry = (await projectJobs(db, actor, "pa")).find(row => row.id === input.id);
@@ -430,7 +448,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
       done.outputAssetId,
     );
     assert.equal(writes.length, 2, "one private master and one branded delivery, with no writes on reopening");
-    assert.equal(writes[0], `private/wa/${done.outputAssetId}-master.webp`);
+    assert.equal(writes[0], masterKey);
     assert.equal(writes[1], `private/wa/${done.outputAssetId}.webp`);
     const exports = await db.auditEvent.findMany({ where: { action: "render.export.created", targetId: done.outputAssetId } });
     assert.equal(exports.length, 1, "reopening creates no second export record");
@@ -438,6 +456,9 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.notEqual(exports[0].metadata.sha256, storedHashes.get(writes[0]));
     const versions = await db.assetVersion.findMany({where:{assetId:done.outputAssetId},orderBy:{version:"asc"}});
     assert.deepEqual(versions.map(v=>v.privateObjectKey), writes);
+    assert.deepEqual(versions.map(v=>v.sha256),writes.map(key=>storedHashes.get(key)));
+    assert.equal(exports[0].metadata.master.providerSha256, outputHash(photo));
+    assert.equal(exports[0].metadata.master.sha256,storedHashes.get(masterKey));
     assert.equal(await createPrismaMediaRepository(db).findAsset(versions[0].id), null, "master version has no downloadable asset identity");
     const stored = await db.asset.findUniqueOrThrow({
       where: { id: done.outputAssetId },
@@ -818,6 +839,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.deepEqual(keys,[writes[0],writes[1]]);
     assert.equal(await expirePrivateResult(db,()=>assert.fail("replayed deletion")),false);
     assert.equal((await db.asset.findUniqueOrThrow({where:{id:done.outputAssetId}})).state,"DELETED");
+    await checkStoredRenderVersions(db);
     await checkStudioBatches(db);
 
   } finally {
@@ -826,6 +848,61 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     await memory.close();
   }
 });
+
+
+async function checkStoredRenderVersions(db) {
+  const workspaceId="wa",projectId="pa",assetId=randomUUID(),jobId=randomUUID();
+  const key=`private/${workspaceId}/${assetId}.webp`;
+  const masterKey=legacyRenderMasterKey(workspaceId,assetId);
+  const correctedKey=correctedRenderKey(workspaceId,assetId);
+  const width=640,height=480,mimeType="image/webp";
+  const master=await sharp({create:{width,height,channels:3,background:"#41453c"}}).webp().toBuffer();
+  const oldMarked=await sharp(master).modulate({brightness:1.1}).webp().toBuffer();
+  const storage=new Map([[masterKey,master],[key,oldMarked]]);
+  const read=async key=>storage.has(key) ? new Response(storage.get(key)).body : null;
+  const write=async (key,bytes)=>storage.set(key,bytes);
+  const remove=async key=>storage.delete(key);
+  const charges=await db.testRenderAttempt.count();
+  await db.asset.create({data:{id:assetId,workspaceId,projectId,ownerId:"a",state:"VALIDATED",privateObjectKey:key,mimeType,
+    byteSize:oldMarked.length,sha256:outputHash(oldMarked),width,height,versions:{create:[
+      {version:1,privateObjectKey:masterKey,mimeType,byteSize:master.length},
+      {version:2,privateObjectKey:key,mimeType,byteSize:oldMarked.length,sha256:outputHash(oldMarked)},
+    ]}}});
+  await db.renderJob.create({data:{id:jobId,workspaceId,projectId,toolId:"room-reimagination",outputAssetId:assetId,
+    state:"SUCCEEDED",submissionSettings:{outputPolicy:galleryWatermarkPolicy}}});
+  await db.auditEvent.create({data:{id:privateReadyId(assetId),workspaceId,action:"studio.result.private-ready",
+    targetType:"asset",targetId:assetId}});
+  assert.equal(await correctRetainedGalleryExport(db,{read,async write(){throw Error("synthetic export storage failure");}}),"unavailable");
+  assert.equal((await db.assetVersion.count({where:{assetId}})),2);
+  await db.auditEvent.updateMany({where:{targetId:assetId,action:"render.export.correction-unavailable"},data:{occurredAt:new Date(Date.now()-2*86400000)}});
+  assert.equal(await correctRetainedGalleryExport(db,{read,write}),"corrected");
+  const asset=await db.asset.findUniqueOrThrow({where:{id:assetId}});
+  assert.equal(asset.privateObjectKey,key,"older deployment continues using its original marked export");
+  assert.equal(asset.sha256,outputHash(oldMarked));
+  const corrected=await currentMarkedExport(db,asset);
+  assert.equal(corrected.privateObjectKey,correctedKey);
+  assert.equal(corrected.sha256,outputHash(storage.get(correctedKey)));
+  assert.deepEqual(await sharp(storage.get(correctedKey)).metadata().then(({width,height})=>[width,height]),[width,height]);
+  const exportAudit=await db.auditEvent.findFirstOrThrow({where:{targetId:assetId,action:"render.export.created"}});
+  assert.equal(exportAudit.metadata.qr.verified,true);
+  assert.equal(exportAudit.metadata.master.sha256,outputHash(master));
+  assert.equal(await correctRetainedGalleryExport(db,{read,write}),"none");
+  assert.equal(await db.testRenderAttempt.count(),charges);
+  await db.auditEvent.update({where:{id:privateReadyId(assetId)},data:{occurredAt:new Date("2020-01-01")}});
+  assert.equal(await expirePrivateResult(db,remove),true);
+  assert.equal(storage.size,0,"expiry removes both delivered versions and the clean master");
+  const pendingAsset=randomUUID(),pendingJob=randomUUID();
+  await db.renderJob.create({data:{id:pendingJob,workspaceId,projectId,toolId:"room-reimagination",outputAssetId:pendingAsset,
+    state:"RUNNING",providerJobId:"fixture-pending-expiry"}});
+  await db.auditEvent.create({data:{id:renderMasterIntentId(pendingAsset),workspaceId,action:"render.master.prepared",
+    targetType:"asset",targetId:pendingAsset,metadata:{jobId:pendingJob},occurredAt:new Date("2020-01-01")}});
+  storage.set(renderMasterKey(workspaceId,pendingAsset),master);
+  storage.set(`private/${workspaceId}/${pendingAsset}.webp`,oldMarked);
+  assert.equal(await expireUnfinishedRender(db,remove),true);
+  assert.equal(storage.size,0);
+  assert.equal(await expireUnfinishedRender(db,remove),false);
+  assert.equal((await db.renderJob.findUniqueOrThrow({where:{id:pendingJob}})).state,"FAILED");
+}
 
 async function checkSponsoredRendering(db, actor, other, input, io) {
   const id = "noncommercial-fixture";

@@ -40,6 +40,11 @@ export type OrphanStore = {
   removeObject(key: string): Promise<void>;
 };
 
+const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const knownPrivateMediaKey = new RegExp(
+  `^(?:private/[a-zA-Z0-9_-]+/${uuid}(?:\\.(?:jpg|png|webp|mp4)|-(?:master|marked-v3)\\.webp)|private/render-masters/[a-zA-Z0-9_-]+/${uuid}\\.webp)$`, "i",
+);
+
 export async function reconcileOrphanedObjects(
   store: OrphanStore,
   now: Date = new Date(),
@@ -56,9 +61,7 @@ export async function reconcileOrphanedObjects(
   for (const object of page.objects.slice(0, 20)) {
     result.examined++;
     if (
-      !/^private\/[a-zA-Z0-9_-]+\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\.(?:jpg|png|webp|mp4)|-master\.webp)$/i.test(
-        object.key,
-      ) ||
+      !knownPrivateMediaKey.test(object.key) ||
       !Number.isFinite(object.uploadedAt.getTime()) ||
       object.uploadedAt.getTime() >= now.getTime() - 60 * 60_000
     )

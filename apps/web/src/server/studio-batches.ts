@@ -1,25 +1,25 @@
-import { createHash } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import { galleryWatermarkPolicy } from "../lib/render-output-policy.ts";
+import { galleryWatermarkPolicy, renderMasterIntentId } from "../lib/render-output-policy.ts";
 import { guestRenderRatios, maxRenderBatch, maxRenderInputs } from "../lib/render-entitlement.ts";
+import { renderConsentVersion } from "../lib/render-processing-consent.ts";
 import { assertFundedStill, jobIdPattern, parseRender, RenderError } from "./mnml.ts";
 import { dispatchJob, renderAssets, reserveJob, syncJob, type Actor, type Config } from "./studio-jobs.ts";
 import { lockStudioExposure } from "./studio-daily-cost.ts";
 import { verifyTestRenderQuote } from "./mnml-test-quote.ts";
 import { guestScopeCheck, studioMailbox } from "./guest-studio.ts";
+import { renderSourceRevisions, reworkLineage, type SourceRevision } from "./studio-render-source.ts";
+import { refinementVersion, renderBriefPrefix, snapshotHash as hash, type RenderConsent } from "./studio-render-consent.ts";
 
 const batchAction = "studio.render.batch.admitted";
 export const guestRenderUnitPrice = 99000;
 export const guestRenderPolicy = "guest-owned-mnml-v1";
-const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const eventId = (id: string) => "studio-batch:" + id;
-type AssetRevision = {id:string; digest:string};
 type Manifest = {
   requestId: string;
   principal: string;
   session: string;
-  source: AssetRevision[];
-  prompt: string;
+  source: (Pick<SourceRevision,"id"|"digest"> & Partial<SourceRevision>)[];
+  prompt?: string;
   ratio: string;
   model: "fast";
   count: number;
@@ -27,21 +27,27 @@ type Manifest = {
   quote: number;
   supplierScope?: string;
   refinedPrompt?: string;
+  promptVersion?: string;
+  briefRecord?: "v1";
+  effectivePromptHash?: string;
+  consent?: RenderConsent;
+  lineage?: NonNullable<Awaited<ReturnType<typeof reworkLineage>>>;
 };
 export type Batch = { manifest: Manifest; children: string[]; digest: string; budget: string; projectId: string };
 
 export function guestBatchRequest(value: Record<string,unknown>) {
-  const { id, prompt, ratio, count, ids } = value;
+  const { id, prompt, ratio, count, ids, declaration, parent } = value;
   if (typeof id !== "string" || !jobIdPattern.test(id) ||
       typeof prompt !== "string" || prompt.trim().length < 3 || prompt.length > 4000 ||
       typeof ratio !== "string" || !guestRenderRatios.some(item => item === ratio) ||
       typeof count !== "number" || !Number.isSafeInteger(count) || count < 1 || count > maxRenderBatch ||
       !Array.isArray(ids) || ids.length > maxRenderInputs ||
       ids.some(item => typeof item !== "string" || !jobIdPattern.test(item)) || new Set(ids).size !== ids.length ||
-      value.model !== "fast" || value.permission !== guestRenderPolicy ||
-      Object.keys(value).some(key => !["id","prompt","ratio","count","ids","model","permission"].includes(key)))
+      value.model !== "fast" || value.permission !== guestRenderPolicy || declaration !== renderConsentVersion ||
+      (parent!==undefined && (typeof parent!=="string" || !jobIdPattern.test(parent))) ||
+      Object.keys(value).some(key => !["id","prompt","ratio","count","ids","model","permission","declaration","parent"].includes(key)))
     throw new RenderError(400,"Invalid render manifest or processing permission");
-  return {id,prompt:prompt.trim(),ratio,count,ids:ids as string[]};
+  return {id,prompt:prompt.trim(),ratio,count,ids:ids as string[],declaration,...(parent ? {parent} : {})};
 }
 
 function childId(id: string, ordinal: number) {
@@ -51,33 +57,38 @@ function childId(id: string, ordinal: number) {
 
 export const childContactId = (requestId:string) => childId(requestId,0);
 
-function childBrief(batch: Batch, id: string) {
+type PrivateBrief={prompt:string;refinedPrompt?:string;effectivePrompt?:string};
+type BatchReader=Pick<PrismaClient,"verification">;
+
+async function readBatchBrief(db:BatchReader,manifest:Manifest):Promise<PrivateBrief|undefined> {
+  if (manifest.briefRecord!=="v1") return typeof manifest.prompt==="string"
+    ? {prompt:manifest.prompt,refinedPrompt:manifest.refinedPrompt} : undefined;
+  const record=await db.verification.findFirst({where:{id:renderBriefPrefix+manifest.requestId,expiresAt:{gt:new Date()}},
+    select:{value:true}});
+  if (!record) return undefined;
+  const saved=JSON.parse(record.value) as PrivateBrief;
+  return hash(saved.prompt)===manifest.consent?.briefRevision && hash(saved.effectivePrompt ?? null)===manifest.effectivePromptHash
+    ? saved : undefined;
+}
+
+function childBrief(batch: Batch, id: string, text:PrivateBrief) {
   const manifest = batch.manifest;
   const ids = manifest.source.map(item=>item.id);
   const brief = parseRender({id,projectId:batch.projectId,sourceAssetId:ids[0] ?? null,referenceIds:ids.slice(1),
     toolId:"room-reimagination",workflow:ids.length ? "design" : "concept",
     engine:manifest.model,values:manifest.ratio === "Auto" ? {} : {ratio:manifest.ratio},
-    prompt:manifest.refinedPrompt ?? manifest.prompt,consent:true},true);
+    prompt:text.refinedPrompt ?? text.prompt,consent:true},true);
   assertFundedStill(brief);
-  return {...brief,hash:hash([batch.digest,id,brief.hash]),snapshot:{...brief.snapshot,outputPolicy:galleryWatermarkPolicy,batch:batch.children[0],manifestDigest:batch.digest}};
-}
-
-type ReadRepo = Pick<PrismaClient,"asset"|"auditEvent"|"$queryRaw">;
-async function revisions(db:ReadRepo, actor:Actor, projectId:string, ids:string[], principal:string) {
-  if (!ids.length) return [];
-  const rows = await db.$queryRaw<{id:string;digest:string}[]>`
-    SELECT a.id,a.sha256 AS digest FROM "Asset" a
-    JOIN "AuditEvent" d ON d.id='studio-declaration:'||a.id AND d."workspaceId"=a."workspaceId"
-    WHERE a.id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))
-      AND a."workspaceId"=${actor.workspaceId} AND a."projectId"=${projectId}
-      AND a."ownerId" IS NULL AND a.state='VALIDATED' AND a.origin='USER' AND a.sha256 IS NOT NULL
-      AND d.action='studio.source.declared' AND d.metadata->>'principal'=${principal}
-      AND d.metadata->>'workingHash'=a.sha256 AND d.metadata->>'basis'='SELF_DECLARED'
-      AND EXISTS(SELECT FROM "AssetVersion" v WHERE v."assetId"=a.id AND v."workspaceId"=a."workspaceId"
-        AND v.version=1 AND v.sha256=a.sha256 AND v."privateObjectKey"=a."privateObjectKey")
-    ORDER BY a.id FOR SHARE OF a`;
-  if (rows.length !== ids.length) throw new RenderError(403,"Image rights or source revision unavailable");
-  return ids.map(id => rows.find(row=>row.id===id)!);
+  if (text.effectivePrompt!==undefined && brief.fields.prompt!==text.effectivePrompt)
+    throw new RenderError(409,"The admitted provider brief changed");
+  // The private brief lives in a time-limited record. Keep metadata and model
+  // settings in the job while excluding text from the append-only audit trail.
+  const fields={...brief.snapshot.resolved.fields};
+  delete fields.prompt;
+  return {...brief,hash:hash([batch.digest,id,brief.hash]),snapshot:{...brief.snapshot,outputPolicy:galleryWatermarkPolicy,
+    requested:{...brief.snapshot.requested,prompt:""},resolved:{...brief.snapshot.resolved,fields},
+    batch:batch.children[0],manifestDigest:batch.digest,
+    ...(manifest.lineage ?? {})}};
 }
 
 export const guestDispatchControl = "studio.guest.dispatch.control";
@@ -95,7 +106,7 @@ async function assertGuestDispatch(tx: Prisma.TransactionClient) {
 }
 
 export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Actor, projectId:string, principal:string,
-  input:ReturnType<typeof guestBatchRequest>, consume:(tx:Prisma.TransactionClient)=>Promise<void>, supplierScope?:string, refinedPrompt?:string) {
+  input:ReturnType<typeof guestBatchRequest>, consume:(tx:Prisma.TransactionClient)=>Promise<void>, consent:RenderConsent, refinedPrompt?:string) {
   if (!actor.guest || config.fundingSource !== "noncommercial" || config.quoteMicrousd !== guestRenderUnitPrice)
     throw new RenderError(403,"Guest funding unavailable");
   const guest=actor.guest;
@@ -103,10 +114,14 @@ export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Acto
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${eventId(input.id)},0))`;
     await guestScopeCheck(tx,guest,actor.workspaceId,projectId);
     if (await studioMailbox(tx,guest.mailboxToken)!==principal) throw new RenderError(403,"Verified mailbox required");
-    const source=await revisions(tx,actor,projectId,input.ids,principal);
-    const manifest:Manifest={requestId:input.id,principal,session:guest.sessionHash,source,prompt:input.prompt,ratio:input.ratio,
-      model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice, ...(supplierScope ? {supplierScope} : {}), ...(refinedPrompt ? {refinedPrompt} : {})};
-    const digest=hash(manifest);
+    const source=await renderSourceRevisions(tx,{workspaceId:actor.workspaceId,projectId},input.ids,principal);
+    const lineage=await reworkLineage(tx,{workspaceId:actor.workspaceId,projectId},principal,source,input.parent);
+    if (consent.version!==renderConsentVersion || consent.sourceRevision!==hash(source) ||
+      consent.briefRevision!==hash(input.prompt) || consent.lineageRevision!==hash(lineage))
+      throw new RenderError(403,"Consent no longer matches this render");
+    const manifest:Manifest={requestId:input.id,principal,session:guest.sessionHash,source,ratio:input.ratio,
+      model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice,supplierScope:consent.scope,consent,
+      briefRecord:"v1",...(lineage ? {lineage} : {}),...(refinedPrompt ? {promptVersion:refinementVersion} : {})};
     const prior=await tx.auditEvent.findUnique({where:{id:eventId(input.id)}});
     if (prior) {
       if (prior.workspaceId!==actor.workspaceId || prior.action!==batchAction ||
@@ -119,9 +134,18 @@ export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Acto
       return input.id;
     }
     await consume(tx);
-    const batch:Batch={manifest,digest,budget:config.campaignId,projectId,
+    const batch:Batch={manifest,digest:"",budget:config.campaignId,projectId,
       children:Array.from({length:input.count},(_,ordinal)=>childId(input.id,ordinal))};
-    for (const id of batch.children) await reserveJob(tx,config,actor,childBrief(batch,id));
+    const text:PrivateBrief={prompt:input.prompt,...(refinedPrompt ? {refinedPrompt} : {})};
+    const effective=childBrief(batch,batch.children[0],text).fields.prompt;
+    if (typeof effective!=="string" || !effective.trim()) throw new RenderError(422,"The render brief is unavailable");
+    text.effectivePrompt=effective;
+    manifest.effectivePromptHash=hash(effective);
+    batch.digest=hash(manifest);
+    const briefId=renderBriefPrefix+input.id;
+    await tx.verification.create({data:{id:briefId,identifier:briefId,value:JSON.stringify(text),
+      expiresAt:new Date(Date.now()+30*86400_000)}});
+    for (const id of batch.children) await reserveJob(tx,config,actor,childBrief(batch,id,text));
     await assertGuestDispatch(tx);
     await tx.auditEvent.create({data:{id:eventId(input.id),action:batchAction,targetType:"project",targetId:projectId,
       workspaceId:actor.workspaceId,metadata:batch}});
@@ -142,19 +166,36 @@ export async function ownedGuestBatch(...scope:Parameters<typeof findOwnedGuestB
 }
 
 export function checkBatchReplay(batch:Batch,input:ReturnType<typeof guestBatchRequest>) {
-  const {prompt,ratio,count,source}=batch.manifest;
-  if (input.prompt!==prompt || input.ratio!==ratio || input.count!==count ||
+  const {prompt,ratio,count,source,consent}=batch.manifest;
+  const identical=consent ? hash(input.prompt)===consent.briefRevision : input.prompt===prompt;
+  if (!identical || input.ratio!==ratio || input.count!==count || input.parent!==batch.manifest.lineage?.parentRenderId ||
       hash(input.ids)!==hash(source.map(asset=>asset.id)))
     throw new RenderError(409,"Batch key is already bound to another request");
 }
 
 export async function batchStatus(db:PrismaClient,batch:Batch) {
+  const text=await readBatchBrief(db,batch.manifest);
   const jobs=await db.renderJob.findMany({where:{id:{in:batch.children},projectId:batch.projectId},
-    select:{id:true,state:true,outputAssetId:true,sourceAssetId:true,retailAttempt:{select:{state:true}}}});
+    select:{id:true,state:true,createdAt:true,outputAssetId:true,sourceAssetId:true,retailAttempt:{select:{state:true}}}});
+  const readyIds=jobs.flatMap(job=>job.state==="SUCCEEDED" && job.outputAssetId ? [job.outputAssetId] : []);
+  const assets=await db.asset.findMany({where:{id:{in:readyIds},projectId:batch.projectId,state:"VALIDATED"},
+    select:{id:true,width:true,height:true}});
+  const preparingIds=jobs.flatMap(job=>job.state==="RUNNING" && job.outputAssetId ? [renderMasterIntentId(job.outputAssetId)] : []);
+  const history=await db.auditEvent.findMany({where:{id:{in:[...preparingIds,...assets.map(asset=>"studio-private-ready:"+asset.id)]}},
+    select:{action:true,targetId:true,occurredAt:true}});
   return batch.children.map(id=>{
     const job=jobs.find(item=>item.id===id);
+    const asset=assets.find(item=>item.id===job?.outputAssetId);
+    const available=history.find(item=>item.action==="studio.result.private-ready" && item.targetId===asset?.id);
+    const expiresAt=available && new Date(+available.occurredAt+30*86400000);
+    const visible=asset && expiresAt && +expiresAt>Date.now();
+    const stage=job?.state==="RUNNING" ? history.some(item=>item.action==="render.master.prepared" &&
+      item.targetId===job.outputAssetId) ? "finishing" : "generating" : job?.state==="QUEUED" ? "preparing" : undefined;
     return {id,state:job?.state==="QUEUED" && job.retailAttempt?.state==="UNCERTAIN" ? "UNCERTAIN" : job?.state ?? "FAILED",
-      asset:job?.state==="SUCCEEDED"?job.outputAssetId:null,source:job?.sourceAssetId};
+      asset:visible ? asset.id : null,source:job?.sourceAssetId,hasInput:Boolean(job?.sourceAssetId),
+      width:visible ? asset.width : null,height:visible ? asset.height : null,createdAt:job?.createdAt,expiresAt,
+      stage,ratio:batch.manifest.ratio,brief:text?.prompt,refined:text?.refinedPrompt,
+      model:"Prajñā Lite",tool:"room-reimagination"};
   });
 }
 
@@ -173,12 +214,19 @@ export async function advanceGuestBatch(db:PrismaClient,config:Config,actor:Acto
   if (queued && allowDispatch && batch.budget===config.campaignId && !await guestDispatchPaused(db)) {
     if (await verifyQuote(config.key,fetch,Math.max(0,batch.manifest.source.length-1))!==batch.manifest.quote)
       throw new RenderError(503,"Provider price changed");
-    const brief=childBrief(batch,queued.id);
+    const text=await readBatchBrief(db,batch.manifest);
+    if (!text) throw new RenderError(410,"The private brief is no longer available");
+    const brief=childBrief(batch,queued.id,text);
     const assets=await renderAssets(db,actor,brief);
     try {
       await dispatchJob(db,config,actor,brief,queued,assets,io,async tx=>{
-        const actual=await revisions(tx,actor,batch.projectId,batch.manifest.source.map(asset=>asset.id),batch.manifest.principal);
-        if (hash(actual)!==hash(batch.manifest.source)) throw new RenderError(403,"Source revision changed");
+        const actual=await renderSourceRevisions(tx,{workspaceId:actor.workspaceId,projectId:batch.projectId},
+          batch.manifest.source.map(asset=>asset.id),batch.manifest.principal);
+        const revisions=batch.manifest.consent ? actual : actual.map(({id,digest})=>({id,digest}));
+        if (hash(revisions)!==hash(batch.manifest.source)) throw new RenderError(403,"Source revision changed");
+        const lineage=await reworkLineage(tx,{workspaceId:actor.workspaceId,projectId:batch.projectId},
+          batch.manifest.principal,actual,batch.manifest.lineage?.parentRenderId);
+        if (hash(lineage)!==hash(batch.manifest.lineage ?? null)) throw new RenderError(403,"Parent render is unavailable");
         await assertGuestDispatch(tx);
       });
     } catch (error) {

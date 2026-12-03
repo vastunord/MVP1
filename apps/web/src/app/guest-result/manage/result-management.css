@@ -1,0 +1,11 @@
+.vn-result-management { padding: clamp(2rem, 8vh, 6rem) clamp(0.65rem, 3vw, 2rem) max(6rem, calc(4rem + env(safe-area-inset-bottom))); }
+.vn-result-management .ac-card { max-width: 42rem; margin-inline: auto; overflow-wrap: anywhere; }
+.vn-result-management-brand { display: inline-block; margin-bottom: 0.85rem; }
+.vn-result-management h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.16; }
+.vn-result-management form { display: grid; gap: 0.85rem; margin-block: 1rem; }
+.vn-result-management fieldset { display: grid; gap: 0.4rem; border-radius: 0.75rem; padding: 0.5rem 1rem; }
+.vn-result-management label { display: flex; gap: 0.65rem; min-height: 44px; align-items: center; cursor: pointer; }
+.vn-result-management input { accent-color: var(--accent, #536647); }
+.vn-result-management button { justify-self: start; }
+.vn-management-support { display: inline-block; margin-top: 0.75rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.vn-result-management :is(label,button,a) { scroll-margin-block-end: 5rem; }

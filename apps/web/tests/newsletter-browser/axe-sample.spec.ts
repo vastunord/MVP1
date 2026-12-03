@@ -35,7 +35,7 @@ test("sampled accessible names and ARIA references while each overlay is open", 
   await page.goto("/en");
   await page.addScriptTag({ path: axeScript });
   for (const item of [
-    { launcher: "Newsletter", panel: "Vastu Nord newsletter" },
+    { launcher: "Newsletter", panel: "VastuNord newsletter" },
     { launcher: "Ask Prana", panel: "Ask Prana" },
     { launcher: "Cookie settings", panel: "Cookie settings" },
   ]) {

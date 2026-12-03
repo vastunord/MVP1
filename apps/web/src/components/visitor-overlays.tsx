@@ -112,8 +112,8 @@ export function CookieSettingsButton({ locale }: { locale: Locale }) {
       onClick={context?.customize}
     >
       {locale === "en"
-        ? "Cookie settings"
-        : "Innstillinger for informasjonskapsler"}
+        ? "Manage cookie preferences"
+        : "Administrer informasjonskapsler"}
     </button>
   );
 }
@@ -343,7 +343,7 @@ function VisitorDialog({
   );
 }
 
-function allowsNewsletter(path: string) {
+function allowsAutomaticNewsletter(path: string) {
   const segment = path.replace(/^\/en(?=\/|$)/, "").split("/")[1] || "";
   return ["", "features", "about", "pricing", "resources", "contact"].includes(
     segment,
@@ -374,6 +374,8 @@ export function VisitorExperience({
       ? language
       : pathname === "/en" || pathname.startsWith("/en/")
         ? "en"
+        : /^\/guest-result(?:\/|$)/.test(pathname)
+        ? language
         : "nb-NO";
   const en = locale === "en";
   const rawConsent = useSyncExternalStore(
@@ -398,15 +400,7 @@ export function VisitorExperience({
     null,
   );
   if (open && open.pathname !== pathname) setOpen(null);
-  const newsletterRoute = allowsNewsletter(pathname);
-  const dockRoute =
-    newsletterRoute || pathname === "/privacy" || pathname === "/en/privacy";
-  const level = open?.pathname === pathname ? open.layer : null;
-  const layer =
-    level === "newsletter" &&
-    (!choices || !dockRoute || display === "confirmed")
-      ? null
-      : level;
+  const layer = open?.pathname === pathname ? open.layer : null;
   const newsletterDock = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -418,11 +412,11 @@ export function VisitorExperience({
     const releasePointer = () => { clearTimeout(pointerReset); pointerReset = setTimeout(endPointer, 0); };
     const keyboardInput = endPointer;
     function keepFocusedControlVisible(event: FocusEvent) {
-      if (pointerDown || window.matchMedia("(min-width: 768px)").matches) return;
+      if (pointerDown) return;
       const focused = event.target;
       if (!(focused instanceof HTMLElement) || !focused.matches("a[href], button, input, select, textarea, summary")) return;
       // Dialogs manage their own focus and should not trigger page scrolling.
-      if (focused.closest('[role="dialog"]')) return;
+      if (focused.closest('dialog, [role="dialog"], .vn-visitor-dock')) return;
       const target = focused instanceof HTMLInputElement && (focused.type === "radio" || focused.type === "checkbox")
         ? focused.closest("label") ?? focused : focused;
       const rect = target.getBoundingClientRect();
@@ -476,7 +470,7 @@ export function VisitorExperience({
   }, [pathname]);
   function openOffer() {
     // Mark the automatic offer as seen before presenting it, including a reload mid-dialog.
-    setNewsletterDisplay("minimized");
+    if (display !== "confirmed") setNewsletterDisplay("minimized");
     launch("newsletter");
   }
   function close() {
@@ -488,7 +482,7 @@ export function VisitorExperience({
         layer === "newsletter"
           ? newsletterDock.current
           : layer === "preferences" && !invoker?.isConnected
-            ? document.querySelector<HTMLButtonElement>(".vn-footer-cookie")
+            ? document.querySelector<HTMLButtonElement>(".vn-cookie-dock")
             : invoker;
       if (next?.isConnected) next.focus({ preventScroll: true });
       else focusMain();
@@ -499,11 +493,10 @@ export function VisitorExperience({
       Boolean(choices) &&
       !display &&
       !layer &&
-      newsletterRoute && !home,
+      allowsAutomaticNewsletter(pathname) && !home,
     pathname,
     openOffer,
   );
-  if (pathname === "/admin/contacts") return <>{children}</>;
   return (
     <VisitorContext.Provider
       value={{
@@ -514,20 +507,18 @@ export function VisitorExperience({
     >
       {children}
       <div className="vn-visitor-dock">
-        {home && <button type="button" className="vn-dock-button vn-cookie-dock" aria-label={en ? "Cookie settings" : "Innstillinger for informasjonskapsler"} title={en ? "Cookie settings" : "Innstillinger for informasjonskapsler"} onClick={() => launch("preferences")}><DockIcon kind="cookie"/></button>}
-        {!home && dockRoute && display === "minimized" && choices && (
-          <button
-            ref={newsletterDock}
-            type="button"
-            className="vn-dock-button vn-newsletter-dock"
-            aria-haspopup="dialog"
-            aria-expanded={layer === "newsletter"}
-            onClick={openOffer}
-          >
-            <DockIcon kind="ticket" />
-            {en ? "Newsletter" : "Nyhetsbrev"}
-          </button>
-        )}
+        <button type="button" className="vn-dock-button vn-cookie-dock"
+          aria-label={en ? "Cookie settings" : "Innstillinger for informasjonskapsler"} aria-haspopup="dialog"
+          aria-expanded={layer === "preferences"} onClick={() => launch("preferences")}>
+          <DockIcon kind="cookie" />
+          <span className="vn-dock-tip" aria-hidden="true">{en ? "Cookie settings" : "Innstillinger for informasjonskapsler"}</span>
+        </button>
+        <button ref={newsletterDock} type="button" className="vn-dock-button vn-newsletter-dock"
+          aria-label={en ? "Newsletter" : "Nyhetsbrev"} aria-haspopup="dialog"
+          aria-expanded={layer === "newsletter"} onClick={openOffer}>
+          <DockIcon kind="ticket" />
+          <span className="vn-dock-tip" aria-hidden="true">{en ? "Newsletter" : "Nyhetsbrev"}</span>
+        </button>
         <button
           type="button"
           id="vn-prana-launcher"
@@ -561,7 +552,12 @@ export function VisitorExperience({
         >
           {layer === "prana" ? (
             <PranaPanel dismiss={close} locale={locale} enabled={pranaEnabled} filmId={filmId} />
-          ) : layer === "newsletter" ? (
+          ) : layer === "newsletter" ? display === "confirmed" ? (
+            <div className="vn-visitor-content">
+              <p>{en ? "Your newsletter subscription was confirmed on this browser." : "Påmeldingen til nyhetsbrevet ble bekreftet i denne nettleseren."}</p>
+              <button type="button" className="vn-panel-action" onClick={close}>{en ? "Close" : "Lukk"}</button>
+            </div>
+          ) : (
             <NewsletterInvitation
               locale={locale}
               available={newsletterEnabled}

@@ -98,23 +98,21 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
   await page.goto("/en/about");
   await page.bringToFront();
   const prana = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
-  const invite = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
+  const invite = page.getByRole("dialog", { name: "VastuNord newsletter" });
   await page.clock.fastForward(32_000);
   await expect(invite).toHaveCount(0);
   await prana.click();
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
-  await expect(panel.getByRole("tab")).toHaveText([
-    "Prana",
-    "Quick Tips",
-    "Film",
-  ]);
-  await panel.locator('[data-choice="ask"]').focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(panel.getByRole("tabpanel")).toContainText("layered lighting");
-  await page.keyboard.press("End");
+  await expect(panel.getByRole("button", { name: /^Ask Prana/ })).toBeVisible();
+  await expect(panel.getByRole("link", { name: /^Contact us/ })).toBeVisible();
+  await panel.locator('[data-choice="tips"]').press("Enter");
+  await expect(panel.getByText(/layered lighting/)).toBeVisible();
+  await panel.locator(".prana-back").press("Enter");
+  await panel.locator('[data-choice="film"]').press("Enter");
   await expect(panel.getByRole("link", { name: /@VastuNord/ })).toHaveAttribute("href", "https://www.youtube.com/@VastuNord");
   expect(await panel.evaluate((node) => node.matches(":modal"))).toBe(false);
   await page.keyboard.press("Escape");
+  await page.clock.fastForward(250);
   await expect(prana).toBeFocused();
   await page.getByRole("button", { name: "Reject optional" }).click();
   await page.clock.fastForward(10_000);
@@ -122,6 +120,7 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
   await page.clock.fastForward(35_000);
   await expect(invite).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
   await page.clock.fastForward(15_000);
   await expect(invite).toHaveCount(0);
   await page.clock.fastForward(60_000);
@@ -168,7 +167,7 @@ test("existing dialogs, signup, privacy reading and Studio editing never get an 
   await page.clock.fastForward(45_000);
   await expect(page.locator("dialog[open]")).toHaveCount(1);
   await expect(
-    page.getByRole("dialog", { name: "Vastu Nord newsletter" }),
+    page.getByRole("dialog", { name: "VastuNord newsletter" }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.goto("/en/resources");
@@ -191,7 +190,7 @@ test("existing dialogs, signup, privacy reading and Studio editing never get an 
   }
 });
 
-test("confirmed status suppresses future invitations on this browser", async ({
+test("a confirmed subscription suppresses automatic invitations and leaves the launcher available", async ({
   page,
 }) => {
   await page.clock.install();
@@ -209,11 +208,11 @@ test("confirmed status suppresses future invitations on this browser", async ({
   await page.goto("/en/resources");
   await page.clock.fastForward(60_000);
   await expect(
-    page.getByRole("dialog", { name: "Vastu Nord newsletter" }),
+    page.getByRole("dialog", { name: "VastuNord newsletter" }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Newsletter", exact: true }),
-  ).toHaveCount(0);
+  const newsletter = page.getByRole("button", { name: "Newsletter", exact: true });
+  await newsletter.click();
+  await expect(page.getByRole("dialog", { name: "VastuNord newsletter" })).toContainText("confirmed on this browser");
   expect(
     await page.evaluate(
       () => JSON.parse(localStorage.getItem("vn-newsletter-display")!).state,

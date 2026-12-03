@@ -15,7 +15,7 @@ test("enabled invitation delays, validates and retries without losing the reques
   await page.bringToFront();
   await page.getByRole("button", { name: "Reject optional" }).click();
   await page.clock.fastForward(26_000);
-  const dialog = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
+  const dialog = page.getByRole("dialog", { name: "VastuNord newsletter" });
   await expect(dialog).toHaveCount(0);
   await page.clock.fastForward(1_500);
   await expect(dialog).toBeVisible();
@@ -62,11 +62,11 @@ for (const width of [390, 768, 1363]) {
     await page.goto("/en");
     const dock = page.getByRole("button", { name: "Newsletter", exact: true });
     await dock.click();
-    await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "VastuNord newsletter" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true })).click();
     await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "VastuNord newsletter" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Cookie settings" }).click();
     await expect(page.getByRole("dialog", { name: "Cookie settings" })).toBeVisible();
@@ -83,8 +83,8 @@ test("confirmed subscription suppresses the enabled offer", async ({ page }) => 
   await page.goto("/en");
   await page.bringToFront();
   await page.clock.fastForward(60_000);
-  await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Newsletter", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "VastuNord newsletter" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Newsletter", exact: true })).toBeVisible();
 });
 
 test("Norwegian dark theme has a usable invitation and dismissal", async ({ page, context }) => {
@@ -96,7 +96,7 @@ test("Norwegian dark theme has a usable invitation and dismissal", async ({ page
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("button", { name: "Nyhetsbrev", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Nyhetsbrev fra Vastu Nord" });
+  const dialog = page.getByRole("dialog", { name: "Nyhetsbrev fra VastuNord" });
   await expect(dialog.getByRole("button", { name: "Meld meg på" })).toBeVisible();
   await dialog.getByRole("button", { name: "Ikke nå" }).click();
   await expect(page.getByRole("button", { name: "Nyhetsbrev", exact: true })).toBeFocused();
@@ -116,7 +116,7 @@ test("Prana pauses the newsletter timer and the offer resumes after closing", as
   await launcher.click();
   await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
   await page.clock.fastForward(40_000);
-  const offer = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
+  const offer = page.getByRole("dialog", { name: "VastuNord newsletter" });
   await expect(offer).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toHaveCount(0);
@@ -138,8 +138,8 @@ test("enabled newsletter does not interrupt sign-in or Studio", async ({ page })
     await page.bringToFront();
     await page.clock.runFor(100);
     await page.clock.fastForward(60_000);
-    await expect(page.getByRole("dialog", { name: /Vastu Nord newsletter|Nyhetsbrev fra Vastu Nord/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Newsletter|Nyhetsbrev/, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /VastuNord newsletter|Nyhetsbrev fra VastuNord/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Newsletter|Nyhetsbrev/, exact: true })).toBeVisible();
   }
 });
 
@@ -147,7 +147,7 @@ test("cookie choices take precedence over an enabled newsletter invitation", asy
   await page.clock.install();
   await page.goto("/en");
   await page.bringToFront();
-  const offer = page.getByRole("dialog", { name: "Vastu Nord newsletter" });
+  const offer = page.getByRole("dialog", { name: "VastuNord newsletter" });
   const notice = page.getByRole("complementary", { name: "Your cookie choices" });
   await expect(notice).toBeVisible();
   await page.clock.fastForward(60_000);
@@ -175,7 +175,7 @@ test("active resource search is not interrupted by an enabled offer", async ({ p
   await search.fill("daylight");
   await expect(search).toBeFocused();
   await page.clock.fastForward(60_000);
-  await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "VastuNord newsletter" })).toHaveCount(0);
   await expect(search).toHaveValue("daylight");
   await expect(search).toBeFocused();
 });

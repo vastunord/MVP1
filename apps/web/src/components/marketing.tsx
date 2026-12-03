@@ -101,7 +101,7 @@ export function Footer({ locale, compact = false }: { locale: Locale; compact?: 
           </nav>
         </div>}
         <div className="vn-footer-privacy">
-          {compact && <>{company}<Link href={publicHref("/faq", locale)}>FAQs</Link></>}
+          {compact && <Link href={publicHref("/faq", locale)}>FAQs</Link>}
           <Link href={publicHref("/terms", locale)}>{locale === "en" ? "Terms of use" : "Bruksvilkår"}</Link>
           <Link href={publicHref("/privacy", locale)}>{locale === "en" ? "Privacy and cookies" : "Personvern og informasjonskapsler"}</Link>
           <CookieSettingsButton locale={locale} />

@@ -95,6 +95,9 @@ test("orphan scan only removes old generated keys without active asset records",
     "private/a/unrelated.png",
     `private/e/${id}.mp4`,
     `private/f/${id}.mp4`,
+    `private/render-masters/a/${id}.webp`,
+    `private/b/${id}-marked-v3.webp`,
+    `private/c/${id}-master.webp`,
   ];
   const now = new Date("2026-11-21T12:00:00Z");
   const old = new Date("2026-11-21T10:00:00Z");
@@ -114,7 +117,8 @@ test("orphan scan only removes old generated keys without active asset records",
       async stateFor(key) {
         if (key === keys[0]) return null;
         if (key === keys[5]) return null;
-        if (key === keys[1]) return "DELETED";
+        if (key === keys[1] || key === keys[8]) return "DELETED";
+        if (key === keys[7]) return "PENDING";
         return "VALIDATED";
       },
       async removeObject(key) {
@@ -123,10 +127,10 @@ test("orphan scan only removes old generated keys without active asset records",
     },
     now,
   );
-  assert.equal(result.examined, 7);
-  assert.equal(result.removed, 3);
+  assert.equal(result.examined, 10);
+  assert.equal(result.removed, 4);
   assert.equal(result.nextCursor, "next-page");
-  assert.deepEqual(removed, [keys[0], keys[1],keys[5]]);
+  assert.deepEqual(removed, [keys[0], keys[1], keys[5], keys[8]]);
 });
 
 test("reconciliation is bounded, refuses unsafe keys, and is retryable", async () => {

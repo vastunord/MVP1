@@ -2,7 +2,7 @@ import "server-only";
 import { resultExpiry } from "./private-result-expiry.ts";
 import { withdrawDeletedAsset } from "./asset-consent.ts";
 import { profileDraftId } from "./profile-media.ts";
-import { renderMasterKey } from "../lib/render-output-policy.ts";
+import { correctedRenderKey, isRenderMasterKey } from "../lib/render-output-policy.ts";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { Actor, MediaRepository } from "./media";
 
@@ -26,9 +26,11 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
     async findAsset(id) {
       const asset = await db.asset.findUnique({
         where: { id },
-        include: { uploadIntent: true, versions: { where: { version: 1 }, select: { privateObjectKey: true } } },
+        include: { uploadIntent: true, versions: { where: { version: {in:[1,3]} }, select: { version:true,privateObjectKey:true,sha256:true } } },
       });
       if (!asset) return null;
+      const master = asset.versions.find(v=>v.version===1)?.privateObjectKey;
+      const corrected = asset.versions.find(v=>v.version===3 && v.sha256)?.privateObjectKey;
       return {
         id: asset.id,
         workspaceId: asset.workspaceId,
@@ -41,8 +43,8 @@ export function createPrismaMediaRepository(db: PrismaClient): MediaRepository {
         uploadExpiresAt: asset.uploadIntent?.expiresAt,
         retentionUntil: asset.retentionUntil,
         privateExpiresAt: asset.versions.length ? await resultExpiry(db,id) : null,
-        renderMasterKey: asset.versions[0]?.privateObjectKey === renderMasterKey(asset.workspaceId, id)
-          ? asset.versions[0].privateObjectKey : undefined,
+        renderMasterKey: master && isRenderMasterKey(master,asset.workspaceId,id) ? master : undefined,
+        renderCorrectedKey: corrected===correctedRenderKey(asset.workspaceId,id) ? corrected : undefined,
       };
     },
     async createPending({

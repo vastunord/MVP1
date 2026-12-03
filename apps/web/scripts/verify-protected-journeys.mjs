@@ -1,4 +1,6 @@
 // Run through the isolated Vastu Nord CLI's env run. Results contain no tokens or page bodies.
+import { renderConsentVersion } from "../src/lib/render-processing-consent.ts";
+
 const target = new URL(process.argv[2]);
 if (
   target.protocol !== "https:" ||
@@ -92,6 +94,6 @@ await check("/en", page(/Open Studio/));
           return false;
         }
       },
-      { question, language },
+      { question, language, ...(path === "/api/studio/improve" ? {permission:renderConsentVersion} : {}) },
     );
 }

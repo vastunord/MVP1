@@ -9,7 +9,10 @@ import { draftCookie,draftLifetimeSeconds,intakeSelection,prepareSourceBatch,rec
 import { productionStore } from "@/server/production-target";
 import { requestBody } from "@/server/request-auth";
 import { readStudioPhoto } from "@/server/studio-photo";
-import { RenderError } from "@/server/mnml";
+import { jobIdPattern, RenderError } from "@/server/mnml";
+import { ownedRework } from "@/server/studio-render-source";
+import { maxRenderInputs } from "@/lib/render-entitlement";
+import { renderConsentVersion } from "@/lib/render-processing-consent";
 
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}});
 export async function POST(request:NextRequest) {
@@ -26,7 +29,19 @@ export async function POST(request:NextRequest) {
       const input=await requestBody(request);
       if (input.declaration!=="private-intake-v1") return reply({error:"Confirm private storage and validation"},400);
       const selection=Array.isArray(input.files) && input.files.length===0 ? [] : intakeSelection(input.files);
-      const batch=await db.$transaction(tx=>prepareSourceBatch(tx,principal,selection,request.cookies.get(draftCookie)?.value));
+      const reworkId=input.rework;
+      if (reworkId!==undefined && (typeof reworkId!=="string" || !jobIdPattern.test(reworkId) || input.permission!==renderConsentVersion))
+        throw new RenderError(400,"Confirm the current rework declaration");
+      const batch=await db.$transaction(async tx=>{
+        const rework=typeof reworkId==="string" ? await ownedRework(tx,reworkId,principal) : undefined;
+        const prior=input.priorIds ?? [];
+        if (!Array.isArray(prior) || (prior.length && !rework) || selection.length+prior.length>maxRenderInputs ||
+          new Set(prior).size!==prior.length ||
+          prior.some(asset=>!rework || ![rework.asset,rework.original,...rework.references].includes(asset)) ||
+          (rework && prior.includes(rework.asset) && prior.includes(rework.original)))
+          throw new RenderError(403,"Selected rework references are unavailable");
+        return prepareSourceBatch(tx,principal,selection,request.cookies.get(draftCookie)?.value,rework);
+      });
       const response=reply({ids:batch.ids},201);
       response.cookies.set(draftCookie,batch.token,{secure:true,httpOnly:true,sameSite:"strict",path:"/",maxAge:draftLifetimeSeconds});
       return response;

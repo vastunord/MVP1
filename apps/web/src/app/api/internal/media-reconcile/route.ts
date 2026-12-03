@@ -139,10 +139,16 @@ export async function GET(request: Request) {
           };
         },
         async stateFor(key) {
-          if (key.endsWith("-master.webp")) {
+          if (key.startsWith("private/render-masters/") || key.endsWith("-master.webp") || key.endsWith("-marked-v3.webp")) {
             const version = await client.assetVersion.findUnique({
               where: { privateObjectKey: key }, select: { asset: { select: { state: true } } },
             });
+            if (!version && key.startsWith("private/render-masters/")) {
+              const assetId=key.split("/").at(-1)?.slice(0,-5);
+              const master=await client.auditEvent.findFirst({where:{id:`studio-render-master-intent:${assetId}`,
+                action:"render.master.prepared",occurredAt:{gte:new Date(Date.now()-30*86400000)}},select:{id:true}});
+              if (master) return "PENDING";
+            }
             return version?.asset.state ?? null;
           }
           const asset = await client.asset.findUnique({

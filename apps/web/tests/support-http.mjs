@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {fileURLToPath} from "node:url";
 import { hashPassword } from "better-auth/crypto";
+import { seedRenderReport, checkRenderReport, checkRenderReportBrowser } from "./render-report-fixture.mjs";
 
 // Runs the built application against a disposable loopback database. No provider
 // keys, user files or existing database URLs are inherited by the child.
@@ -20,6 +21,7 @@ const fixturePort=process.env.VN_SUPPORT_FIXTURE_PORT || "3187";
 const origin = "http://127.0.0.1:"+fixturePort;
 const localOnly = "data:text/javascript," + encodeURIComponent(`
   import {appendFile} from "node:fs/promises";
+  import {randomUUID} from "node:crypto";
   const fetchLocal = globalThis.fetch;
   globalThis.fetch = (input, options) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -27,7 +29,7 @@ const localOnly = "data:text/javascript," + encodeURIComponent(`
       const body=JSON.parse(options.body);
       if (!body.to.every(to=>to.endsWith("@example.invalid"))) throw Error("Unexpected fixture recipient");
       return appendFile(process.env.VN_FIXTURE_MAIL,JSON.stringify({...body,key:new Headers(options.headers).get("Idempotency-Key")})+"\\n")
-        .then(()=>Response.json({id:"fixture"}));
+        .then(()=>Response.json({id:randomUUID()}));
     }
     if (url.hostname !== "127.0.0.1") throw Error("External requests are disabled in this fixture");
     return fetchLocal(input, options);
@@ -114,18 +116,34 @@ test("built support routes authenticate two local users, protect admin operation
       assert.equal(report.filtered,tab==="newsletter"?1:0);assert.ok(!JSON.stringify(report).includes(input.email));
     }
     assert.equal((await send("/api/admin/support/report",{tab:"transactions"},operator)).status,400);
-    await memory.exec(`INSERT INTO "Project"(id,"workspaceId",name,"updatedAt") VALUES ('fixture-report-project','customer','Report project',now());
-      INSERT INTO "RenderJob"(id,"workspaceId","projectId","toolId",state,"submissionSettings","updatedAt") VALUES
-      ('fixture-report-job','customer','fixture-report-project','room-reimagination','SUCCEEDED','{"batch":"fixture-report-job"}',now());
-      INSERT INTO "Verification"(id,identifier,value,"expiresAt","createdAt","updatedAt") VALUES
-      ('vn:studio-mail:render-contact:fixture-report-job','fixture-report-contact','{"email":"render@example.invalid","device":"Desktop","browser":"Chrome","network":"192.0.2.0/24","language":"en"}',NOW()+interval '1 day',now(),now())`);
-    const activity=await send("/api/admin/support/report",{tab:"activity",search:"render@example.invalid"},operator);
-    assert.equal(activity.status,200);
-    const recorded=(await activity.json()).rows[0];
-    assert.equal(recorded.email,"render@example.invalid");
-    assert.match(recorded.detail,/Desktop \/ Chrome.*192\.0\.2\.0\/24/);
-    await memory.query(`UPDATE "Verification" SET "expiresAt"=now()-interval '1 second' WHERE identifier='fixture-report-contact'`);
-    assert.equal((await (await send("/api/admin/support/report",{tab:"activity",search:"render@example.invalid"},operator)).json()).filtered,0);
+    await seedRenderReport(memory);
+    if(process.env.VN_SUPPORT_BROWSER_EXECUTABLE)
+      await checkRenderReportBrowser(origin,operator,process.env.VN_SUPPORT_BROWSER_EXECUTABLE);
+    for(const [cookie,status] of [[null,401],[customer,403]]){
+      for(const format of [undefined,"csv"]){
+        const res=await send("/api/admin/support/report",{tab:"activity",format},cookie);
+        assert.equal(res.status,status);
+        assert.match(res.headers.get("cache-control"),/no-store/);
+        assert.doesNotMatch(await res.text(),/report-job-01|render@example.invalid/);
+      }
+    }
+    await checkRenderReport(async filter=>{
+      const reply=await send("/api/admin/support/report",filter,operator);
+      assert.equal(reply.status,200,JSON.stringify(filter));
+      assert.match(reply.headers.get("cache-control"),/no-store/);
+      return filter.format==="csv"?reply.text():reply.json();
+    }, anchor=>memory.query(`UPDATE "Verification" SET "expiresAt"=now()-interval '1 second' WHERE id=$1`,
+      ["vn:studio-mail:render-contact:"+anchor]),async asset=>{
+      await memory.query(`UPDATE "AuditEvent" SET "occurredAt"=now()-interval '31 days' WHERE id=$1`,
+        ["studio-private-ready:"+asset]);
+      await memory.query(`UPDATE "Asset" SET state='DELETED' WHERE id=$1`,[asset]);
+    }, requestId=>memory.query(`UPDATE "Verification" SET "expiresAt"=now()-interval '1 second' WHERE id=$1`,
+      ["vn:studio-render:brief:"+requestId]));
+    for(const cookie of [null,customer]){
+      const res=await send("/api/admin/support/construction-copy",{jobId:"report-job-01",contactId:input.id},cookie);
+      assert.equal(res.status,503,"Production-only master route stays closed in this local fixture");
+      assert.doesNotMatch(res.headers.get("content-type")??"",/image\//);
+    }
     // These columns hold UTC without timezone. Oslo's clock change on October 25,
     // 2026 makes this local report date 25 hours, from 22:00Z to 23:00Z.
     for(const [index,utc] of ["2026-10-24 21:59:59","2026-10-24 22:00:00","2026-10-25 22:59:59","2026-10-25 23:00:00"].entries()){

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { get, put } from "@vercel/blob";
+import { get } from "@vercel/blob";
 import sharp from "sharp";
 import type { Prisma, PrismaClient, RenderJob } from "@/generated/prisma/client";
 import type { RenderStatus } from "@/lib/studio-render";
@@ -12,9 +12,10 @@ import {
   type RenderBrief,
 } from "./mnml.ts";
 import { isStudioMp4 } from "./studio-video.ts";
-import { brandGalleryRender } from "./render-brand-export.ts";
+import { brandGalleryRender, verifiedRenderQr } from "./render-brand-export.ts";
 import { brandRender } from "./render-watermark.ts";
-import { galleryWatermarkPolicy, currentRenderWatermark, hasRenderWatermark, paidRenderPolicy, renderWatermarkPolicy, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
+import { galleryExportTransform, galleryWatermarkPolicy, currentRenderWatermark, hasRenderWatermark, paidRenderPolicy, renderWatermarkPolicy, renderMasterKey, requiresRenderDisclosure } from "../lib/render-output-policy.ts";
+import { masterMetadata, outputHash, privateRenderObject, readMasterIntent, recordExportRetry, saveRenderMaster, storedRenderMaster, writePrivateRenderObject } from "./render-version-storage.ts";
 import { privateReadyId } from "./private-result-expiry.ts";
 import { checkStudioExposure } from "./studio-daily-cost.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
@@ -64,6 +65,7 @@ async function readBytes(
 const services = {
   submit: submitRender,
   check: checkRender,
+  readOutput: privateRenderObject,
   fetchFile: (url: URL) =>
     fetch(url, {
       cache: "no-store",
@@ -81,22 +83,15 @@ const services = {
     const bytes = await readBytes(result.stream, 15_000_000);
     return "data:" + mime + ";base64," + bytes.toString("base64");
   },
-  async writeOutput(key: string, data: Buffer, mime: string) {
-    await put(key, data, {
-      access: "private",
-      token: process.env.BLOB_READ_WRITE_TOKEN,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: mime,
-    });
-  },
+  writeOutput:writePrivateRenderObject,
 };
+type JobServices = Omit<typeof services,"readOutput"> & {readOutput?:typeof privateRenderObject};
 export async function startJob(
   db: PrismaClient,
   config: Config,
   actor: Actor,
   brief: RenderBrief,
-  io = services,
+  io: JobServices = services,
 ) {
   if (actor.guest) await guestScopeCheck(db,actor.guest,actor.workspaceId,brief.projectId);
   const assets = await renderAssets(db,actor,brief);
@@ -219,7 +214,7 @@ export async function reserveJob(tx: Prisma.TransactionClient, config: Config, a
 
 export async function dispatchJob(
   db: PrismaClient, config: Config, actor: Actor, brief: RenderBrief, job: RenderJob,
-  assets: Awaited<ReturnType<typeof renderAssets>>, io = services,
+  assets: Awaited<ReturnType<typeof renderAssets>>, io: JobServices = services,
   admitted?: (tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   const sponsored = config.fundingSource === "noncommercial";
@@ -289,10 +284,14 @@ export async function dispatchJob(
     throw error;
   }
   await db.$transaction(async (tx) => {
-    await tx.renderJob.updateMany({
+    const recorded = await tx.renderJob.updateMany({
       where: { id: job.id, providerJobId: null, state: "QUEUED" },
       data: { providerJobId: accepted.id, state: "RUNNING" },
     });
+    if (recorded.count) await tx.auditEvent.create({data:{
+      id:"studio-provider-accepted:"+job.id,workspaceId:job.workspaceId,action:"studio.provider.accepted",
+      targetType:"renderJob",targetId:job.id,
+    }});
     // Only settle a reported, bounded charge. Missing or inconsistent prices
     // remain uncertain and consume the full reservation pending reconciliation.
     await applyRenderStatement(tx, job.id, accepted);
@@ -355,7 +354,7 @@ export async function reconcileRenderStatement(
   db: PrismaClient,
   key: string,
   jobId: string,
-  io = services,
+  io: JobServices = services,
 ) {
   const row = await db.renderJob.findUnique({ where: { id: jobId }, select: { providerJobId: true } });
   if (!row?.providerJobId) throw new RenderError(404, "Accepted render unavailable");
@@ -367,7 +366,7 @@ export async function reconcileRenderStatement(
 export async function reconcileStudioOutput(
   db: PrismaClient,
   key: string,
-  io = services,
+  io: JobServices = services,
 ) {
   const personal = await db.renderJob.findFirst({
     where: {
@@ -430,12 +429,12 @@ export async function syncJob(
   actor: Actor,
   projectId: string,
   id: string,
-  io = services,
+  io: JobServices = services,
 ) {
   if (actor.guest) await guestScopeCheck(db,actor.guest,actor.workspaceId,projectId);
   return syncStoredJob(db,key,actor,projectId,id,io);
 }
-async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:string,id:string,io=services) {
+async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:string,id:string,io:JobServices) {
   const row = await db.renderJob.findFirst({
     where: {
       id,
@@ -456,121 +455,150 @@ async function syncStoredJob(db:PrismaClient,key:string,actor:Actor,projectId:st
     ["SUCCEEDED", "CANCELLED", "FAILED"].includes(row.state)
   )
     return status(row);
-  const job = await io.check(key, row.providerJobId);
-  await db.$transaction(tx => applyRenderStatement(tx, id, job));
-  if (job.status === "failed" || job.status === "canceled") {
-    await db.renderJob.updateMany({
-        where: { id, state: "RUNNING", providerJobId: row.providerJobId },
-        data: {
-          state: job.status === "failed" ? "FAILED" : "CANCELLED",
-        },
-      });
-    return status(await db.renderJob.findUniqueOrThrow({ where: { id } }));
-  }
-  if (job.status !== "succeeded") return status(row);
   const video = row.outputMedia === "video";
-  const file = await io.fetchFile(signedOutput(job, video ? "video" : "image"));
-  if (!file.ok)
-    throw new RenderError(502, "Rendered image temporarily unavailable");
-  const source = await readBytes(file.body, (video ? 40 : 24) * 1024 * 1024);
-  if (
-    video &&
-    (file.headers.get("content-type")?.split(";")[0] !== "video/mp4" ||
-      !isStudioMp4(source))
-  )
-    throw new RenderError(502, "Invalid video file");
-  const { data: master, info } = video
-    ? { data: source, info: { width: null, height: null } }
-    : await sharp(source, { limitInputPixels: 40_000_000, failOn: "error" })
-        .rotate()
-        .webp({ quality: 90 })
-        .toBuffer({ resolveWithObject: true });
   const assetId = row.outputAssetId;
+  const owner = {id,workspaceId:row.workspaceId,outputAssetId:assetId};
   const branded = !video && hasRenderWatermark(row.submissionSettings);
   const policy = row.submissionSettings as {outputPolicy?:string}|null;
-  const data = branded && policy?.outputPolicy===galleryWatermarkPolicy
-    ? await brandGalleryRender(master,info.width!,info.height!,assetId,Boolean(row.sourceAssetId))
-    : branded ? await brandRender(master, info.width!, info.height!,
-    currentRenderWatermark(row.submissionSettings),
-    requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined,
-    policy?.outputPolicy === renderWatermarkPolicy) : master;
+  const galleryExport=policy?.outputPolicy===galleryWatermarkPolicy;
+  const masterKey = renderMasterKey(actor.workspaceId, assetId);
+  let saved = branded ? await readMasterIntent(db,owner) : null;
+  const stored = saved && io.readOutput ? await storedRenderMaster(owner,saved,io.readOutput) : null;
+  const repairMissing=Boolean(saved && io.readOutput && !stored);
+  let master:Buffer;
+  let info:{width:number|null;height:number|null};
+  if (stored && saved) {
+    master=stored;
+    info=saved;
+  } else {
+    const job = await io.check(key, row.providerJobId);
+    await db.$transaction(tx => applyRenderStatement(tx, id, job));
+    if (job.status === "failed" || job.status === "canceled") {
+      await db.renderJob.updateMany({
+        where: { id, state: "RUNNING", providerJobId: row.providerJobId },
+        data: { state: job.status === "failed" ? "FAILED" : "CANCELLED" },
+      });
+      return status(await db.renderJob.findUniqueOrThrow({ where: { id } }));
+    }
+    if (job.status !== "succeeded") return status(row);
+    const file = await io.fetchFile(signedOutput(job, video ? "video" : "image"));
+    if (!file.ok) throw new RenderError(502, "Rendered image temporarily unavailable");
+    const source = await readBytes(file.body, (video ? 40 : 24) * 1024 * 1024);
+    if (video) {
+      if (file.headers.get("content-type")?.split(";")[0] !== "video/mp4" || !isStudioMp4(source))
+        throw new RenderError(502, "Invalid video file");
+      master=source;
+      info={width:null,height:null};
+    } else {
+      ({data:master,info}=await sharp(source,{limitInputPixels:40_000_000,failOn:"error"})
+        .rotate().webp({quality:90}).toBuffer({resolveWithObject:true}));
+      if (branded) saved=masterMetadata(id,master,info.width!,info.height!,source);
+    }
+  }
+  if (saved) {
+    try {
+      await saveRenderMaster(db,owner,saved,async()=>{
+        if (!stored) await io.writeOutput(masterKey,master,"image/webp");
+      },repairMissing);
+    } catch(error) {
+      await recordExportRetry(db,owner,"master").catch(()=>{});
+      throw error;
+    }
+  }
   const paidExport = Boolean(!video && row.submissionSettings && typeof row.submissionSettings === "object" &&
     "outputPolicy" in row.submissionSettings && row.submissionSettings.outputPolicy === paidRenderPolicy);
-  const markedHash = branded || paidExport ? createHash("sha256").update(data).digest("hex") : null;
-  const masterKey = renderMasterKey(actor.workspaceId, assetId);
   const mime = video ? "video/mp4" : "image/webp";
   const objectKey =
     "private/" + actor.workspaceId + "/" + assetId + (video ? ".mp4" : ".webp");
-  return db.$transaction(
-    async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${id})::bigint)`;
-      const current = await tx.renderJob.findUniqueOrThrow({ where: { id } });
-      if (current.state !== "RUNNING") return status(current);
-      const project = await tx.project.findFirst({
-        select: { id: true },
-        where: {
-          id: projectId,
-          workspaceId: actor.workspaceId,
-          archivedAt: null,
-          deletedAt: null,
-          workspace: { personalOwnerId: actor.guest ? null : actor.userId },
-        },
-      });
-      if (!project) throw new RenderError(404, "Project unavailable");
-      const galleryExport=policy?.outputPolicy===galleryWatermarkPolicy;
-      const sourceStates=galleryExport ? await tx.$queryRaw<{state:string}[]>`
-        SELECT state::text FROM "Asset" WHERE id=${current.sourceAssetId} OR id IN (
-          SELECT jsonb_array_elements_text(coalesce(${JSON.stringify(current.submissionSettings)}::jsonb->'referenceIds','[]'::jsonb)))
-        ORDER BY id FOR SHARE` : [];
-      const quarantined=sourceStates.some(source=>source.state!=="VALIDATED");
-      if (branded) await io.writeOutput(masterKey, master, mime);
-      await io.writeOutput(objectKey, data, mime);
-      await tx.asset.create({
-        data: {
-          id: assetId,
-          workspaceId: actor.workspaceId,
-          projectId,
-          ownerId: actor.guest ? null : actor.userId,
-          origin: "USER",
-          state: quarantined ? "QUARANTINED" : "VALIDATED",
-          privateObjectKey: objectKey,
-          mimeType: mime,
-          byteSize: data.length,
-          width: info.width,
-          height: info.height,
-          sha256: markedHash,
-          ...(branded ? { versions: { create: [
-            { version: 1, privateObjectKey: masterKey, mimeType: mime, byteSize: master.length },
-            { version: 2, privateObjectKey: objectKey, mimeType: mime, byteSize: data.length, ...(galleryExport ? {sha256:markedHash} : {}) },
-          ] } } : {}),
-        },
-      });
-      const usePrivateRetention = !video && (requiresRenderDisclosure(row.submissionSettings) || paidExport);
-      if (usePrivateRetention) {
-        await tx.auditEvent.create({data:{id:privateReadyId(assetId),workspaceId:actor.workspaceId,
-          action:"studio.result.private-ready",targetType:"asset",targetId:assetId,metadata:{policy:"30-days-v1"}}});
-      }
-      if (branded) {
-        await tx.auditEvent.create({ data: {
-          workspaceId: actor.workspaceId,
-          action: "render.export.created",
-          targetType: "asset",
-          targetId: assetId,
-          metadata: {
-            jobId: id, version: 2, mimeType: mime, width: info.width, height: info.height,
-            byteSize: data.length, sha256: markedHash,
+  try {
+    const data = galleryExport && branded
+      ? await brandGalleryRender(master,info.width!,info.height!,assetId,Boolean(row.sourceAssetId))
+      : branded ? await brandRender(master, info.width!, info.height!,
+        currentRenderWatermark(row.submissionSettings),
+        requiresRenderDisclosure(row.submissionSettings) ? { assetId, transformed: Boolean(row.sourceAssetId) } : undefined,
+        policy?.outputPolicy === renderWatermarkPolicy) : master;
+    const markedHash = branded || paidExport ? outputHash(data) : null;
+    const qr=galleryExport ? await verifiedRenderQr(data,info.width!,info.height!) : undefined;
+    if (qr && !qr.verified) throw Error("Encoded render contact QR could not be verified");
+    return await db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${id})::bigint)`;
+        const current = await tx.renderJob.findUniqueOrThrow({ where: { id } });
+        if (current.state !== "RUNNING") return status(current);
+        const project = await tx.project.findFirst({
+          select: { id: true },
+          where: {
+            id: projectId,
+            workspaceId: actor.workspaceId,
+            archivedAt: null,
+            deletedAt: null,
+            workspace: { personalOwnerId: actor.guest ? null : actor.userId },
           },
-        } });
-      }
-      return status(
-        await tx.renderJob.update({
-          where: { id },
+        });
+        if (!project) throw new RenderError(404, "Project unavailable");
+        const snapshot=current.submissionSettings as {parentAssetId?:string;referenceIds?:string[]}|null;
+        const expected=new Set([current.sourceAssetId,snapshot?.parentAssetId,...(snapshot?.referenceIds??[])].filter(Boolean));
+        const sourceStates=galleryExport && expected.size ? await tx.$queryRaw<{state:string;expired:boolean}[]>`
+          SELECT a.state::text,COALESCE(ready."occurredAt"<=(clock_timestamp() AT TIME ZONE 'UTC')-interval '30 days',false) AS expired
+          FROM "Asset" a LEFT JOIN "AuditEvent" ready ON ready.id='studio-private-ready:'||a.id
+          WHERE a."workspaceId"=${current.workspaceId} AND a.id IN (
+            SELECT jsonb_array_elements_text(${JSON.stringify([...expected])}::jsonb))
+          ORDER BY a.id FOR SHARE OF a` : [];
+        const quarantined=galleryExport && (sourceStates.length!==expected.size ||
+          sourceStates.some(source=>source.state!=="VALIDATED" || source.expired));
+        await io.writeOutput(objectKey, data, mime);
+        await tx.asset.create({
           data: {
-            state: "SUCCEEDED",
+            id: assetId,
+            workspaceId: actor.workspaceId,
+            projectId,
+            ownerId: actor.guest ? null : actor.userId,
+            origin: "USER",
+            state: quarantined ? "QUARANTINED" : "VALIDATED",
+            privateObjectKey: objectKey,
+            mimeType: mime,
+            byteSize: data.length,
+            width: info.width,
+            height: info.height,
+            sha256: markedHash,
+            ...(saved ? { versions: { create: [
+              { version: 1, privateObjectKey: masterKey, mimeType: mime, byteSize: saved.byteSize, sha256: saved.sha256 },
+              { version: 2, privateObjectKey: objectKey, mimeType: mime, byteSize: data.length, sha256: markedHash },
+            ] } } : {}),
           },
-        }),
-      );
-    },
-    { timeout: 25000 },
-  );
+        });
+        const usePrivateRetention = !video && (requiresRenderDisclosure(row.submissionSettings) || paidExport);
+        if (usePrivateRetention) {
+          await tx.auditEvent.create({data:{id:privateReadyId(assetId),workspaceId:actor.workspaceId,
+            action:"studio.result.private-ready",targetType:"asset",targetId:assetId,metadata:{policy:"30-days-v1"}}});
+        }
+        if (saved) {
+          await tx.auditEvent.create({ data: {
+            workspaceId: actor.workspaceId,
+            action: "render.export.created",
+            targetType: "asset",
+            targetId: assetId,
+            metadata: {
+              jobId: id, version: 2, mimeType: mime, width: info.width, height: info.height,
+              byteSize: data.length, sha256: markedHash, master:saved,
+              transform:galleryExport ? galleryExportTransform : policy?.outputPolicy ?? "watermark",
+              ...(qr ? {qr} : {}),
+            },
+          } });
+        }
+        return status(
+          await tx.renderJob.update({
+            where: { id },
+            data: {
+              state: "SUCCEEDED",
+            },
+          }),
+        );
+      },
+      { timeout: 25000 },
+    );
+  } catch(error) {
+    if (saved) await recordExportRetry(db,owner,"marked").catch(()=>{});
+    throw error;
+  }
 }

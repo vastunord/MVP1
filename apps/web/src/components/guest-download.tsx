@@ -1,138 +1,160 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { findTool } from "@vastunord/contracts/tools";
 
-type Item = { index: number; tool: string; width?:number; height?:number; expiresAt?:string; createdAt?:string };
+import { useEffect, useRef, useState } from "react";
+import { ResultViewer, studioReworkUrl, type RenderDisplayData } from "./render-result-viewer";
+
+type Item = RenderDisplayData & {
+  index: number;
+  hasInput?: boolean;
+  canRework?: boolean;
+};
+
+type Gallery = { items: Item[]; collection: string; selected: number };
+
+function galleryImage(action: "preview" | "download" | "input", collection: string, index: number, thumbnail = false) {
+  return "/api/studio/session-results?" + new URLSearchParams({
+    action, collection, index: String(index), ...(thumbnail ? { size: "thumb" } : {}),
+  });
+}
+
+async function session(action: { action: "list" } | { action: "exchange"; token: string }, signal: AbortSignal) {
+  const response = await fetch("/api/studio/session-results", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+    referrerPolicy: "no-referrer",
+    body: JSON.stringify(action),
+    signal,
+  });
+  if (!response.ok) throw Error("Unavailable");
+  const data: { items: Item[]; collection: string } = await response.json();
+  if (!Array.isArray(data.items) || !data.items.length || typeof data.collection !== "string") throw Error("Unavailable");
+  return data;
+}
+
+async function historicResult(token: string, signal?: AbortSignal) {
+  const response = await fetch("/api/guest/studio?action=receipt", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+    cache: "no-store",
+    referrerPolicy: "no-referrer",
+    signal,
+  });
+  if (!response.ok || response.headers.get("content-type") !== "image/webp") throw Error("Unavailable");
+  return URL.createObjectURL(await response.blob());
+}
+
 export function GuestDownload({ en }: { en: boolean }) {
   const token = useRef("");
-  const collection = useRef("");
-  const [preview,setPreview] = useState<{url:string;index:number}|null>(null);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); },[preview]);
-  const format = new Intl.DateTimeFormat(en ? "en-GB" : "nb-NO",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Oslo"});
-  const [items, setItems] = useState<Item[]>([]);
-  const [state, setState] = useState<
-    "loading" | "ready" | "busy" | "done" | "failed"
-  >("loading");
+  const legacyDownload = useRef<AbortController>(null);
+  const [gallery, setGallery] = useState<Gallery | null>(null);
+  const [legacy, setLegacy] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [downloadStatus, setDownloadStatus] = useState<"loading" | "started" | "failed">();
+  const [retry, setRetry] = useState(0);
+
   useEffect(() => {
     if (location.hash) {
       token.current = location.hash.slice(1);
       history.replaceState(null, "", location.pathname + location.search);
     }
     const abort = new AbortController();
-    if (token.current.startsWith("s_") || !token.current) {
-      void fetch("/api/studio/session-results", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify(token.current ? { action: "exchange", token: token.current } : { action:"list" }),
-        signal: abort.signal,
-      })
-        .then(async (response) => {
-          if (!response.ok) throw Error();
-          const data = await response.json();
-          if (!Array.isArray(data.items) || !data.items.length) throw Error();
-          if (!abort.signal.aborted) {
-            collection.current = data.collection;
-            token.current = "";
-            setItems(data.items);
-            setState("ready");
+    let legacyUrl: string | undefined;
+    const open = async () => {
+      try {
+        if (/^[\w-]{43}$/.test(token.current)) {
+          // Historical single-image links remain marked-only.
+          const url = await historicResult(token.current, abort.signal);
+          if (abort.signal.aborted) URL.revokeObjectURL(url);
+          else {
+            legacyUrl = url;
+            setLegacy(url);
           }
-        })
-        .catch(() => {
-          if (!abort.signal.aborted) setState("failed");
-        });
-    } else if (/^[\w-]{43}$/.test(token.current)) {
-      // Single-image email links issued before session delivery remain usable.
-      setItems([{ index: 0, tool: "" }]);
-      setState("ready");
-    } else setState("failed");
-    return () => abort.abort();
-  }, []);
+          return;
+        }
+        const data = await session(token.current ? { action: "exchange", token: token.current } : { action: "list" }, abort.signal);
+        if (abort.signal.aborted) return;
+        const index = new URLSearchParams(location.search).get("image");
+        const selected = data.items.find(item => String(item.index) === index)?.index ?? data.items[0].index;
+        token.current = "";
+        setGallery({ ...data, selected });
+      } catch {
+        if (!abort.signal.aborted) setFailed(true);
+      }
+    };
+    const start = window.setTimeout(() => { void open(); }, 0);
+    return () => {
+      window.clearTimeout(start);
+      abort.abort();
+      legacyDownload.current?.abort();
+      if (legacyUrl) URL.revokeObjectURL(legacyUrl);
+    };
+  }, [retry]);
 
-  async function openImage(index: number, previewOnly=false) {
-    if (state === "busy") return;
-    setState("busy");
+  async function downloadLegacy() {
+    if (legacyDownload.current) return;
+    const request = new AbortController();
+    legacyDownload.current = request;
+    setDownloadStatus("loading");
     try {
-      const session = !token.current || token.current.startsWith("s_");
-      const response = await fetch(
-        session
-          ? "/api/studio/session-results"
-          : "/api/guest/studio?action=receipt",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "download",
-            token: token.current || undefined,
-            collection: collection.current || undefined,
-            index,
-          }),
-          cache: "no-store",
-        },
-      );
-      if (!response.ok || response.headers.get("content-type") !== "image/webp")
-        throw Error();
-      const url = URL.createObjectURL(await response.blob());
-      if (previewOnly) {
-        setPreview({url,index});
-        setState("ready");
+      const url = await historicResult(token.current, request.signal);
+      if (request.signal.aborted) {
+        URL.revokeObjectURL(url);
         return;
       }
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "Vastu-Nord-Studio-" + (index + 1) + ".webp";
+      anchor.download = "VastuNord-Studio.webp";
       anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-      setState("done");
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setDownloadStatus("started");
     } catch {
-      setState("failed");
+      if (!request.signal.aborted) setDownloadStatus("failed");
+    } finally {
+      if (legacyDownload.current === request) legacyDownload.current = null;
     }
   }
+
+  if (legacy) return <>
+    <ResultViewer en={en} item={{ previewUrl: legacy }} onDownload={() => void downloadLegacy()} />
+    {downloadStatus && <p role="status">{downloadStatus === "loading"
+      ? (en ? "Preparing your download…" : "Klargjør nedlastingen …")
+      : downloadStatus === "started"
+        ? (en ? "Download requested." : "Nedlasting forespurt.")
+        : (en ? "The file is no longer available." : "Filen er ikke lenger tilgjengelig.")}</p>}
+  </>;
+
+  if (!gallery) return failed ? <div className="vn-result-output" role="status">
+    <p>{en
+      ? "This private result could not be opened. The link may have expired, been revoked, or the image may have been removed."
+      : "Det private resultatet kunne ikke åpnes. Lenken kan ha utløpt, blitt trukket tilbake eller bildet kan være fjernet."}</p>
+    <button className="vn-result-action" type="button" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>
+      {en ? "Try again" : "Prøv igjen"}
+    </button>
+  </div> : <p role="status">{en ? "Opening your results…" : "Åpner resultatene dine …"}</p>;
+
+  const item = gallery.items.find(value => value.index === gallery.selected) ?? gallery.items[0];
+  function select(index: number) {
+    setGallery(current => current && ({ ...current, selected: index }));
+    const url = new URL(location.href);
+    url.searchParams.set("image", String(index));
+    history.replaceState(null, "", url.pathname + url.search);
+  }
   return (
-    <>
-      <ul>
-        {items.map((item) => (
-          <li key={item.index}>
-            {item.width && item.height && <p>{item.width} × {item.height} px</p>}
-            {item.createdAt && <p>{en ? "Created" : "Opprettet"} {format.format(new Date(item.createdAt))} (Oslo)</p>}
-            {item.expiresAt && <p>{en ? "Private image expires" : "Privat bilde utløper"} {format.format(new Date(item.expiresAt))} (Oslo)</p>}
-            <button type="button" disabled={state==="busy"} onClick={() => void openImage(item.index,true)}>{en ? "View image" : "Vis bilde"} {item.index+1}</button>
-            <button
-              type="button"
-              className="button"
-              disabled={state === "busy"}
-              onClick={() => void openImage(item.index)}
-            >
-              {en ? "Download full-resolution image" : "Last ned bilde i full oppløsning"}
-              {items.length > 1 ? " " + (item.index + 1) : ""}
-              {item.tool
-                ? " · " + (findTool(item.tool)?.name || item.tool)
-                : ""}
-            </button>
-          </li>
-        ))}
-      </ul>
-      {preview && <figure>
-        {/* eslint-disable-next-line @next/next/no-img-element -- this URL represents authorized private bytes in this browser only. */}
-        <img src={preview.url} alt={(en ? "Private Studio result " : "Privat Studio-resultat ") + (preview.index+1)} style={{maxWidth:"100%",height:"auto"}}/>
-        <figcaption>{en ? "AI design concept for private exploration." : "KI-designkonsept for privat utforsking."}</figcaption>
-        <button type="button" onClick={() => setPreview(null)}>{en ? "Close image" : "Lukk bildet"}</button>
-      </figure>}
-      <p role="status">
-        {state === "loading"
-          ? en
-            ? "Opening your results…"
-            : "Åpner resultatene dine …"
-          : state === "failed"
-            ? en
-              ? "Open the original link from your email. Images may have expired or been removed."
-              : "Åpne den opprinnelige lenken i e-posten. Bildene kan ha utløpt eller blitt fjernet."
-            : state === "done"
-              ? en
-                ? "Your download has started."
-                : "Nedlastingen har startet."
-              : ""}
-      </p>
-    </>
+      <ResultViewer en={en} item={{
+        ...item,
+        previewUrl: galleryImage("preview", gallery.collection, item.index),
+        downloadUrl: galleryImage("download", gallery.collection, item.index),
+        inputUrl: item.hasInput ? galleryImage("input", gallery.collection, item.index) : undefined,
+        reworkUrl: item.canRework && item.renderId ? studioReworkUrl(en, item.renderId) : undefined,
+      }} picker={gallery.items.length > 1 && <div className="vn-result-picker" role="group" aria-label={en ? "Choose a render" : "Velg et bilde"}>
+        {gallery.items.map(choice => <button key={choice.index} type="button" aria-pressed={item.index === choice.index}
+          aria-label={(en ? "Image " : "Bilde ") + (choice.index + 1)} onClick={() => select(choice.index)}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- private thumbnail is served only to the scoped browser */}
+          <img src={galleryImage("preview", gallery.collection, choice.index, true)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+          <span>{choice.index + 1}</span>
+        </button>)}
+      </div>} />
   );
 }
