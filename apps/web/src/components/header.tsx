@@ -11,6 +11,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { transitionToPage } from "./page-arrival";
+import { publicInformationPath } from "@/lib/homepage-surface";
 import { PranaMark } from "./prana-mark";
 import "./header-v7.css";
 
@@ -154,10 +155,11 @@ export function Header({
   const marketingLinks: HeaderLink[] = [
     { href: publicHref("/gallery", locale), label: en ? "Gallery" : "Galleri" },
     { href: publicHref("/resources", locale), label: t.resources },
-    { href: publicHref("/contact", locale), label: t.contact },
+    ...(!renderOnly ? [{ href: publicHref("/contact", locale), label: t.contact }] : []),
     { href: publicHref("/about", locale), label: en ? "About Us" : "Om oss" },
   ];
   const primaryLinks = marketingLinks;
+  const showNavigation = !renderOnly || home || publicInformationPath(path);
   function link(item: HeaderLink) {
     const active =
       path === item.href ||
@@ -188,7 +190,7 @@ export function Header({
       </a>
       <header
         ref={header}
-        className={(home ? "vg-header home-masthead" : "vg-header") + (renderOnly ? " vg-render-only" : "")}
+        className={(home ? "vg-header home-masthead" : "vg-header") + (showNavigation ? "" : " vg-render-only")}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget))
             setMenuOpen(false);
@@ -225,7 +227,7 @@ export function Header({
               />
             ))}
           </Link>
-          {!renderOnly && <nav
+          {showNavigation && <nav
             aria-label={en ? "Primary navigation" : "Hovednavigasjon"}
             className="vg-primary"
           >
@@ -245,7 +247,7 @@ export function Header({
             <PranaMark/>
             <span>{en ? "Ask Prāṇa" : "Spør Prāṇa"}</span>
           </button>
-          {!renderOnly && <><button
+          {showNavigation && <><button
             className="vg-menu-toggle"
             type="button"
             ref={menuButton}

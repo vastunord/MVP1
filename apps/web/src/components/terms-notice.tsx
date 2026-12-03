@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { billingMerchant } from "@/lib/billing-merchant";
 import { publicHref, type Locale } from "@/lib/i18n";
+import { renderConsentText } from "@/lib/render-processing-consent";
 import "./privacy-notice.css";
 
 export function TermsNotice({ locale }: { locale: Locale }) {
   const t = (nb: string, en: string) => locale === "en" ? en : nb;
   return <article className="vn-privacy">
     <h1>{t("Bruksvilkår", "Terms of use")}</h1>
+    <section id="render-processing">
+      <h2>{t("Samtykke til bildegenerering", "Consent to render")}</h2>
+      <p>{renderConsentText[locale]}</p>
+    </section>
     <section>
       <h2>{t("Bruk av Studio", "Using Studio")}</h2>
       <p>{t("I Studio kan du utforske rom, materialer og lys. Det er gratis å se de publiserte studiene. Eksempelprosjekter er illustrasjoner. Funksjoner som krever en konto eller en ekstern tjeneste kan være stengt.", "Use Studio to explore rooms, materials and light. Published studies are free to browse. Sample projects are illustrations. Features that require an account or an external service may be unavailable.")}</p>

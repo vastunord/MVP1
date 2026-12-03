@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-03: Restored Gallery, Knowledge and About Us in the top menu. Moved rendering consent beside Render with the full wording in Terms of Use, and placed the homepage footer over the hero photograph.
 - 2026-12-03: Split Contact into first and last names, added international dialing and preset or custom email domains, added the FAQs icon and homepage dialog, and grouped the microphone, Prāṇa and Render inside the composer.
 - 2026-12-03: Restricted the public site to the bilingual render homepage, moved legal and contact content into dialogs, paired Render and Prāṇa, adopted the Prāṇa display name, and added a second protected test mailbox to the existing controlled campaign.
 - 2026-12-03: Added pre-render consent, accessible mobile composition and progress, inline private results and rework, deterministic native watermark exports, branded result email with scoped management, and a Render ID-first report.

@@ -7,7 +7,6 @@ import { GuestBatch, activeBatchKey } from "./guest-batch";
 import { StudioDictation } from "./studio-dictation";
 import { guestRenderRatios, maxRenderBatch } from "@/lib/render-entitlement";
 import { usePromptImprovement } from "./use-prompt-improvement";
-import { renderConsentText } from "@/lib/render-processing-consent";
 import { publicHref } from "@/lib/i18n";
 import { RenderRework, type ReworkDraft } from "./render-rework";
 
@@ -185,15 +184,6 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}/>
         {!focus && !value && <span key={hint} className="composer-hint" aria-hidden="true">{prompts[hint]}</span>}
       </div>
-      {(guestSitekey || improveEnabled) && <div className="home-render-consent">
-        <label><input id="home-render-declaration" type="checkbox" checked={allowed} aria-describedby="home-render-permission-info"
-          onChange={event=>setAccepted(event.target.checked ? revision : null)}/><span>{renderConsentText[locale]}</span></label>
-        <small id="home-render-permission-info">{accepted && !allowed
-          ? (en?"Your inputs changed. Confirm the updated draft.":"Utkastet er endret. Bekreft den oppdaterte versjonen.")
-          : en ? "Confirm to use Prāṇa or render." : "Bekreft for å bruke Prāṇa eller generere."}{" "}
-          <a href={renderOnly ? "#privacy" : publicHref("/privacy",locale)}>{en?"Privacy":"Personvern"}</a>
-        </small>
-      </div>}
       <button type="button" className="composer-pill composer-upload" aria-label={uploadLabel} title={uploadLabel}
         disabled={reading || images.length+priorIds.length>=limit} onClick={chooseImages}><span aria-hidden="true">+</span></button>
       <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
@@ -230,6 +220,13 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           </button>
           <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prāṇa is currently unavailable" : "Prāṇa er for tiden utilgjengelig")}</span>
         </div>
+        {(guestSitekey || improveEnabled) && <div className="home-render-consent">
+          <input id="home-render-declaration" type="checkbox" checked={allowed}
+            aria-label={en ? "I agree to the rendering terms" : "Jeg godtar vilkårene for bildegenerering"}
+            onChange={event=>setAccepted(event.target.checked ? revision : null)}/>
+          <a href={renderOnly ? "#terms" : publicHref("/terms",locale)+"#render-processing"}
+            aria-label={en ? "I agree · Terms of Use" : "Jeg godtar · Bruksvilkår"}>{en ? "I agree" : "Jeg godtar"}</a>
+        </div>}
         <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
           disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
             if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;

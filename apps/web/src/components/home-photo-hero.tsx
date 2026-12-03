@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { FreeStudio } from "./free-studio";
 import { studioVerificationStatus } from "@/server/studio-challenge";
 import { guestActivation } from "@/server/studio-activation";
@@ -8,7 +9,7 @@ import { HeroLight } from "./hero-light";
 import type { Locale } from "@/lib/i18n";
 import "./home-photo-hero.css";
 
-export function HomePhotoHero({locale, signedIn}: {locale:Locale; signedIn?:boolean}) {
+export function HomePhotoHero({locale, signedIn, footer}: {locale:Locale; signedIn?:boolean; footer:ReactNode}) {
   const en = locale === "en";
   return <section className="photo-hero" aria-labelledby="home-title">
     <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/fonts/zalando/expanded-latin.woff2"/>
@@ -29,6 +30,7 @@ export function HomePhotoHero({locale, signedIn}: {locale:Locale; signedIn?:bool
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}
           sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined}/>
       </div>
+      {footer}
     </div>
   </section>;
 }

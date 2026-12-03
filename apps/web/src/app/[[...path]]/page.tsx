@@ -133,13 +133,14 @@ export default async function Page({ params, searchParams }: Props) {
       ) : (
         <Marketing
           locale={locale}
-            contactTopic={segments.join("/") === "contact" ? (await searchParams).topic : undefined}
+          contactTopic={segments.join("/") === "contact" ? (await searchParams).topic : undefined}
           page={segments.join("/")}
           authReady={authState.ready}
           signedIn={signedIn}
+          renderOnly={renderOnly}
         />
       )}
-      {!authPage || !renderOnly ? <Footer locale={locale} compact={segments.length === 0} renderOnly={renderOnly} /> : null}
+      {segments.length > 0 && (!authPage || !renderOnly) && <Footer locale={locale} renderOnly={renderOnly} />}
     </>
   );
 }

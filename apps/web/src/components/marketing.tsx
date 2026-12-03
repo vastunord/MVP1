@@ -40,12 +40,14 @@ export function Marketing({
   contactTopic,
   authReady = false,
   signedIn = false,
+  renderOnly = false,
 }: {
   locale: Locale;
   page?: string;
   contactTopic?: string | string[];
   authReady?: boolean;
   signedIn?: boolean;
+  renderOnly?: boolean;
 }) {
   const study = page.startsWith("resources/") ? visualStudy(page.slice(10), locale) : undefined;
   return (
@@ -67,7 +69,7 @@ export function Marketing({
           {page === "resources" && journalOrigin(process.env) && <div className="mk-wrap"><Link className="mk-action" href={publicHref("/resources/journal",locale)}>{locale==="en"?"Read the editorial journal":"Les tidsskriftet"} <span aria-hidden="true">↗</span></Link></div>}
         </>
       ) : (
-        <HomePhotoHero locale={locale} signedIn={signedIn} />
+        <HomePhotoHero locale={locale} signedIn={signedIn} footer={<Footer locale={locale} compact renderOnly={renderOnly} />} />
       )}
     </main>
   );
@@ -83,7 +85,7 @@ export function Footer({ locale, compact = false, renderOnly = false }: { locale
   ];
   const company = <address>Shenoy Gruppen · {locale === "en" ? "Company no." : "Org.nr."} 936 191 371<br/>Rundtom 99, 1385 Asker</address>;
   return (
-    <footer className={compact ? "mk-footer home-footer" : "mk-footer"}>
+    <footer className={compact ? "mk-footer home-footer" : "mk-footer"} role={compact ? "contentinfo" : undefined}>
       <div className="mk-wrap">
         {!compact && !renderOnly && <div className="mk-footer-main">
           <div>

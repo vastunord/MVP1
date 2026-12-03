@@ -12,13 +12,17 @@ export function homePanel(value: string): HomePanel | undefined {
   if (value === "contact" || value === "privacy" || value === "terms" || value === "faq") return value;
 }
 
+export function publicInformationPath(path: string) {
+  return /^(?:\/en)?\/(?:gallery|about|resources(?:\/[a-z0-9-]+|\/journal\/[a-z0-9-]+)?)\/?$/.test(path);
+}
+
 export function homepageRoute(path: string, query: URLSearchParams) {
   const normalized = path.replace(/\/+$/, "") || "/";
   const en = normalized === "/en" || normalized.startsWith("/en/");
   const localized = en ? normalized.slice(3) || "/" : normalized;
   const panel = homePanel(localized.slice(1));
   if (panel) return { panel, home: en ? "/en" : "/" };
-  if (localized === "/" || /^\/guest-result(?:\/manage)?$/.test(localized) ||
+  if (localized === "/" || publicInformationPath(normalized) || /^\/guest-result(?:\/manage)?$/.test(localized) ||
     /^\/newsletter\/(?:confirm|unsubscribe)$/.test(localized) ||
     normalized === "/admin/contacts" || normalized === "/robots.txt" || normalized === "/sitemap.xml" ||
     normalized.startsWith("/api/") ||
