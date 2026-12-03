@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 3 December 2026 · Contact, FAQs and homepage composer
+
+Canonical Production serves `29474ba091805ee042c527ddf4562fa13f980e81` on `dpl_3Zz3ysPyQet4ER8S4jZagL2Mn2d2`. The composer groups the microphone, Prāṇa and Render in the lower-right corner. The Contact dialog has paired name fields, international dialing and preset or custom email domains. FAQs use a shared speech-bubble icon and open within the homepage. Chromium verified both languages and the compact 320 × 568 layout. [Release evidence](GO_LIVE_EXECUTION.md)
+
+The existing controlled campaign still has two configured testers. The protected stage saw four of five attempts committed (USD 0.396), no pending or uncertain holds, and one attempt at USD 0.099 remaining. No verification email, enquiry or render was submitted in these checks. Public rendering awaits the account-specific output-rights and processing evidence.
+
 ## 3 December 2026 · Homepage-only Production and two controlled testers
 
 Canonical Production serves `ff35c19de908ead2f289b654ec46939f080d56ef` on `dpl_2hUHXARs6ipe4TXntHxVghVyBs6H`. Public visitors see the bilingual render homepage. Render and Prāṇa share one action row and the processing declaration remains above it. Contact, Terms and Privacy open in dialogs. Public sign-in, marketing and workspace URLs return 404. Direct operator sign-in remains tied to reporting, and private result and management links retain their scoped grants. [Release evidence](GO_LIVE_EXECUTION.md)

@@ -1,5 +1,13 @@
 # Production release execution
 
+## 3 December 2026 · Contact, FAQs and homepage composer
+
+Source `29474ba091805ee042c527ddf4562fa13f980e81` was staged in controlled mode and promoted to `dpl_3Zz3ysPyQet4ER8S4jZagL2Mn2d2`. The protected workflow and a separate canonical HTTPS request both confirmed the deployment. Compatible prior deployment `dpl_2hUHXARs6ipe4TXntHxVghVyBs6H`. [Stage](https://github.com/vastunord/MVP1/actions/runs/47109068763) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47109323672)
+
+Frozen installation, application build, typecheck, lint, 188 unit tests, and eight focused Contact Chromium regressions passed. The local browser verified normalized phone and email payloads with mocked submissions and independently exercised the standalone FAQ search and keyboard reader. The legacy marketing smoke suite still expects the pre-existing eleven-section About page, which was compacted in an earlier release. Canonical Chromium verified the composer controls and consent at 320 × 568 in English and Norwegian, 390 × 844 in Norwegian, and 1440 × 900 in English. On all four viewports it verified the Contact submission control, country and email domain controls, and the homepage FAQs dialog. Both legacy FAQ routes redirect to the localized dialog. Direct Gallery and sign-in routes returned 404.
+
+The stage confirmed two configured testers, an active five-attempt campaign, four committed attempts at USD 0.396, and zero pending or uncertain holds. One attempt at USD 0.099 remained at 13:48 Oslo. These UI checks made no live render, mail or enquiry submission and changed no migrations, grants or limits.
+
 ## 3 December 2026 · Homepage-only Production and two controlled testers
 
 Published `ff35c19de908ead2f289b654ec46939f080d56ef` as `dpl_2hUHXARs6ipe4TXntHxVghVyBs6H`, with `dpl_BLdSiEUB8eUgwZcKetCyEseCnBuo` as the prior application. The existing protected stage and promotion workflow verified the exact source and alias. No migration, grant change or spend increase. [Stage](https://github.com/vastunord/MVP1/actions/runs/47106747075) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47106947600)
