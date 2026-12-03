@@ -12,12 +12,13 @@ test("homepage-only routing keeps public marketing and account pages closed at t
     assert.equal(homepageRoute(path,query),"allow",path);
   }
   for (const path of ["/login","/en/login","/signup","/en/signup","/app","/app/renders","/app/support-admin",
-    "/gallery","/en/resources/choosing-the-right-interior-style","/about","/faq","/admin/other","/private.html"]) {
+    "/gallery","/en/resources/choosing-the-right-interior-style","/about","/admin/other","/private.html"]) {
     assert.equal(homepageRoute(path,query),"hidden",path);
   }
   assert.equal(homepageRoute("/en/login",new URLSearchParams({returnTo:"/admin/contacts"})),"allow");
   assert.equal(homepageRoute("/en/login",new URLSearchParams({returnTo:"/app"})),"hidden");
   assert.deepEqual(homepageRoute("/en/contact",query),{panel:"contact",home:"/en"});
+  assert.deepEqual(homepageRoute("/en/faq",query),{panel:"faq",home:"/en"});
   assert.deepEqual(homepageRoute("/privacy",query),{panel:"privacy",home:"/"});
   assert.equal(homePanelHref("privacy","en"),"/en#privacy");
 });

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/min";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { enquiryImproveVersion } from "@/lib/render-processing-consent";
 import { contactPolicy, pranaSupportDraftKey, readSharedPranaDraft, supportBrowserFamily, type SupportTopic } from "@/lib/support";
@@ -9,6 +10,7 @@ import { StudioDictation } from "./studio-dictation";
 import "./support-form.css";
 
 const noChange = () => () => {};
+const emailDomains = ["gmail.com","outlook.com","hotmail.com","icloud.com","yahoo.com","proton.me","live.com","online.no"];
 function constructionJob() {
   const id = new URLSearchParams(window.location.search).get("render");
   return id && /^[A-Za-z0-9_-]{1,120}$/.test(id) ? id : "";
@@ -54,6 +56,19 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
     } catch {setReview("failed");} finally {reviewing.current=false;}
   }
   const [improving, setImproving] = useState(false);
+  const [emailName,setEmailName] = useState("");
+  const [domain,setDomain] = useState("");
+  const [customDomain,setCustomDomain] = useState("");
+  const contactId=useId();
+  const phoneInput=useRef<HTMLInputElement>(null);
+  const emailInput=useRef<HTMLInputElement>(null);
+  const domainInput=useRef<HTMLInputElement>(null);
+  const domainSelect=useRef<HTMLSelectElement>(null);
+  const countries=useMemo(()=>{
+    const regions=new Intl.DisplayNames([locale],{type:"region"});
+    return getCountries().map(code=>({code,name:regions.of(code) ?? code,dial:getCountryCallingCode(code)}))
+      .sort((left,right)=>left.name.localeCompare(right.name,locale));
+  },[locale]);
   const messageId = useId();
   const writingHelpId = useId();
   const submission = useRef<{ value: string; id: string } | null>(null);
@@ -78,7 +93,27 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
     event.preventDefault();
     if (submitted.current) return;
     const form = new FormData(event.currentTarget);
-    const data = { name: form.get("name"), email: form.get("email"), phone: form.get("phone"), website: form.get("website"),
+    const name=[form.get("givenName"),form.get("familyName")].map(part=>String(part ?? "").trim()).join(" ");
+    const phoneText=String(form.get("phone") ?? "").trim();
+    const phone=phoneText ? parsePhoneNumberFromString(phoneText,{defaultCountry:form.get("country") as CountryCode,extract:false}) : undefined;
+    if (phoneText && !phone?.isPossible()) {
+      phoneInput.current?.setCustomValidity(t("Skriv inn et telefonnummer som passer valgt land.","Enter a contact number for the selected country."));
+      phoneInput.current?.reportValidity();
+      return;
+    }
+    const directEmail=emailName.includes("@");
+    const host=(directEmail ? emailName.split("@")[1] : domain==="custom" ? customDomain : domain).trim();
+    const email=directEmail ? emailName.trim() : emailName.trim()+"@"+host;
+    const emailCheck=document.createElement("input");
+    emailCheck.type="email";
+    emailCheck.value=email;
+    if (!emailCheck.validity.valid || !host.includes(".") || email.length>254) {
+      const field=domainInput.current ?? emailInput.current;
+      field?.setCustomValidity(t("Skriv inn en gyldig e-postadresse.","Enter a valid email address."));
+      field?.reportValidity();
+      return;
+    }
+    const data = {name,email,phone:phone?.number ?? "",website:form.get("website"),
       message, topic, locale, policy: contactPolicy, permission: form.has("permission"),
       ...(topic==="support" && form.has("device") ? {includeDevice:true,browser:supportBrowserFamily(navigator.userAgent)} : {}),
       ...(fromPrana && topic === "support" ? {source:"prana"} : {}) };
@@ -115,9 +150,66 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
   </div>;
   return <form className="vn-support-form" onSubmit={submit}>
     <fieldset disabled={state === "saving"}><legend>{t("Dine kontaktopplysninger", "Your contact details")}</legend>
-      <label>{t("Fullt navn", "Full Name")}<input required name="name" autoComplete="name" maxLength={100}/></label>
-      <label>{t("E-post", "Email")}<input required type="email" name="email" autoComplete="email" maxLength={254}/></label>
-      <label className="support-phone">{t("Telefon (valgfritt)", "Phone (optional)")}<input type="tel" name="phone" autoComplete="tel" maxLength={32} pattern={String.raw`[+0-9\(\). \-]{5,32}`}/></label>
+      <div className="vn-support-names">
+        <label>{t("Fornavn","First Name")}<input required name="givenName" autoComplete="given-name" maxLength={49}/></label>
+        <label>{t("Etternavn","Last Name")}<input required name="familyName" autoComplete="family-name" maxLength={50}/></label>
+      </div>
+      <div className="vn-support-contact-row">
+        <div className="vn-support-field">
+          <label htmlFor={contactId+"-phone"}>{t("Telefonnummer","Contact No.")} <span className="vn-contact-optional">{t("(valgfritt)","(optional)")}</span></label>
+          <div className="vn-support-phone">
+            <select name="country" defaultValue="NO" aria-label={t("Land eller region","Country or region")}
+              onChange={()=>phoneInput.current?.setCustomValidity("")}>
+              {countries.map(({code,name,dial})=><option key={code} value={code}>+{dial} {name}</option>)}
+            </select>
+            <input id={contactId+"-phone"} name="phone" ref={phoneInput} type="tel" autoComplete="tel-national" maxLength={32}
+              onChange={event=>event.currentTarget.setCustomValidity("")}/>
+          </div>
+        </div>
+        <div className="vn-support-field">
+          <label htmlFor={contactId+"-email"}>{t("E-postadresse","Email address")}</label>
+          <div className="vn-support-email">
+            <input id={contactId+"-email"} required type="text" inputMode="email" autoComplete="email" ref={emailInput}
+              spellCheck={false} autoCapitalize="none" maxLength={254} value={emailName}
+              onChange={event=>{
+                event.currentTarget.setCustomValidity("");
+                domainInput.current?.setCustomValidity("");
+                setEmailName(event.currentTarget.value);
+              }}
+              onBlur={event=>{
+                const [local,host,...extra]=event.currentTarget.value.split("@");
+                if (local && host && !extra.length) {
+                  const normalized=host.trim().toLowerCase();
+                  setEmailName(local);
+                  setDomain(emailDomains.includes(normalized) ? normalized : "custom");
+                  setCustomDomain(normalized);
+                }
+              }}/>
+            <span aria-hidden="true">@</span>
+            {domain==="custom" ? <div className="vn-support-custom-domain">
+              <input required type="text" inputMode="email" ref={domainInput} spellCheck={false} autoCapitalize="none"
+                aria-label={t("Eget e-postdomene","Custom email domain")} maxLength={253} value={customDomain}
+                placeholder={t("domene.no","domain.com")}
+                onChange={event=>{event.currentTarget.setCustomValidity("");setCustomDomain(event.currentTarget.value);}}/>
+              <button type="button" aria-label={t("Velg e-postdomene","Choose an email domain")} onClick={()=>{
+                setDomain("");emailInput.current?.setCustomValidity("");requestAnimationFrame(()=>domainSelect.current?.focus());
+              }}>
+                <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+            </div> : <select required={!emailName.includes("@")} ref={domainSelect} aria-label={t("E-postdomene","Email domain")} value={domain}
+              onChange={event=>{
+                const selected=event.currentTarget.value;
+                emailInput.current?.setCustomValidity("");
+                setDomain(selected);
+                if (selected === "custom") requestAnimationFrame(()=>domainInput.current?.focus());
+              }}>
+              <option value="" disabled>{t("Domene","Domain")}</option>
+              {emailDomains.map(host=><option key={host} value={host}>{host}</option>)}
+              <option value="custom">{t("Eget domene…","Custom domain…")}</option>
+            </select>}
+          </div>
+        </div>
+      </div>
       <label className="vn-intake-trap" aria-hidden="true">Website<input name="website" autoComplete="off" tabIndex={-1}/></label>
       <div className="support-message">
         <label htmlFor={messageId}>{t("Melding", "Message")}</label>
@@ -137,7 +229,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
             }))}/>
           </div>
         </div>
-        <small className="vn-support-writing-help" id={writingHelpId} title={t("Forbedre med Prāṇa sender bare meldingsutkastet til Groq for omskriving. Diktering bruker nettleserens taletjeneste.", "Improve with Prāṇa sends only your draft message to Groq to rewrite it. Dictation uses your browser’s speech service.")}>{t("Prāṇa omskriver kun utkastet via Groq · Diktering i nettleseren", "Prāṇa rewrites only your draft via Groq · Browser dictation")}</small>
+        <small className="vn-support-writing-help" id={writingHelpId} title={t("Forbedre med Prāṇa sender bare meldingsutkastet til Groq for omskriving. Diktering bruker nettleserens taletjeneste.", "Improve with Prāṇa sends only your draft message to Groq to rewrite it. Dictation uses your browser’s speech service.")}>{t("Kun utkast til Groq · Diktering i nettleseren", "Draft only via Groq · Browser dictation")}</small>
       </div>
       {fromPrana && <small>{t("Du kan redigere utdraget. Det deles med support når du sender skjemaet.", "You can edit this excerpt. Support receives it when you submit the form.")}</small>}
       <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("VastuNord kan lagre meldingen og kontakte meg om denne henvendelsen.", "VastuNord may save this enquiry and contact me about it.")}</label>
@@ -145,7 +237,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
       {topic==="support" && <label hidden className="vn-support-check"><input type="checkbox" name="device"/>{t("Ta med nettleserens navn og hovedversjon for feilsøking (valgfritt).","Include browser name and major version for troubleshooting (optional).")}</label>}
       {newsletter && <label className="vn-support-check"><input type="checkbox" name="newsletter"/>{t("Send meg en egen e-post for å bekrefte påmelding til nyhetsbrevet.", "Send me a separate email to confirm newsletter signup.")}</label>}
       <div className="vn-support-send">
-        <Link href={publicHref("/privacy", locale)}>{t("Personvern", "Privacy and cookies")}</Link>
+        <Link href={publicHref("/privacy", locale)}>{t("Personvern", "Privacy")}</Link>
         <button className="mk-action" type="submit">{state === "saving" ? t("Sender …", "Sending …") : t("Send melding", "Send message")}</button>
       </div>
     </fieldset>

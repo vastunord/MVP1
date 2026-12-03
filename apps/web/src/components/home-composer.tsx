@@ -185,6 +185,15 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}/>
         {!focus && !value && <span key={hint} className="composer-hint" aria-hidden="true">{prompts[hint]}</span>}
       </div>
+      {(guestSitekey || improveEnabled) && <div className="home-render-consent">
+        <label><input id="home-render-declaration" type="checkbox" checked={allowed} aria-describedby="home-render-permission-info"
+          onChange={event=>setAccepted(event.target.checked ? revision : null)}/><span>{renderConsentText[locale]}</span></label>
+        <small id="home-render-permission-info">{accepted && !allowed
+          ? (en?"Your inputs changed. Confirm the updated draft.":"Utkastet er endret. Bekreft den oppdaterte versjonen.")
+          : en ? "Confirm to use Prāṇa or render." : "Bekreft for å bruke Prāṇa eller generere."}{" "}
+          <a href={renderOnly ? "#privacy" : publicHref("/privacy",locale)}>{en?"Privacy":"Personvern"}</a>
+        </small>
+      </div>}
       <button type="button" className="composer-pill composer-upload" aria-label={uploadLabel} title={uploadLabel}
         disabled={reading || images.length+priorIds.length>=limit} onClick={chooseImages}><span aria-hidden="true">+</span></button>
       <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
@@ -207,47 +216,38 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         <Choices label={en ? "Outputs" : "Antall bilder"} options={Array.from({length:maxRenderBatch},(_,i)=>String(i+1))} value={outputs}
           change={next=>{setAccepted(null);setOutputs(next);}}/>
       </ComposerDialog>
-      <StudioDictation compact en={en} append={words=>edit([value,words].filter(Boolean).join(" ").slice(0,4000))}/>
-    </div>
-    {(guestSitekey || improveEnabled) && <div className="home-render-consent">
-      <label><input id="home-render-declaration" type="checkbox" checked={allowed} aria-describedby="home-render-permission-info"
-        onChange={event=>setAccepted(event.target.checked ? revision : null)}/><span>{renderConsentText[locale]}</span></label>
-      <small id="home-render-permission-info">{accepted && !allowed
-        ? (en?"Your inputs changed. Confirm the updated draft.":"Utkastet er endret. Bekreft den oppdaterte versjonen.")
-        : en ? "Confirm to use Prāṇa or render." : "Bekreft for å bruke Prāṇa eller generere."}{" "}
-        <a href={renderOnly ? "#privacy" : publicHref("/privacy",locale)}>{en?"Privacy":"Personvern"}</a>
-      </small>
-    </div>}
-    <div className="home-render-actions">
-      <div className="composer-prana">
-        <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
-          aria-busy={busy} aria-disabled={!improveEnabled || busy || !allowed} onClick={() => {
-            if (!improveEnabled || busy) return;
-            if (!allowed) {document.getElementById("home-render-declaration")?.focus();return;}
-            if (value.trim().length < 3) editor.current?.focus();
-            else void improve();
-          }}>
-          <PranaMark size={36}/>
-        </button>
-        <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prāṇa is currently unavailable" : "Prāṇa er for tiden utilgjengelig")}</span>
+      <div className="home-render-actions">
+        <StudioDictation compact en={en} append={words=>edit([value,words].filter(Boolean).join(" ").slice(0,4000))}/>
+        <div className="composer-prana">
+          <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
+            aria-busy={busy} aria-disabled={!improveEnabled || busy || !allowed} onClick={() => {
+              if (!improveEnabled || busy) return;
+              if (!allowed) {document.getElementById("home-render-declaration")?.focus();return;}
+              if (value.trim().length < 3) editor.current?.focus();
+              else void improve();
+            }}>
+            <PranaMark size={36}/>
+          </button>
+          <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prāṇa is currently unavailable" : "Prāṇa er for tiden utilgjengelig")}</span>
+        </div>
+        <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
+          disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
+            if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
+            const field = editor.current;
+            field?.focus();
+            field?.setCustomValidity(en ? "Describe an idea or add an image to start your brief." : "Beskriv en idé eller legg til et bilde for å starte utkastet.");
+            field?.reportValidity();
+            field?.setCustomValidity("");
+            return false;
+          }}
+          triggerContent={<><RenderIcon/>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</>}>
+          {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed}
+            sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
+            parent={draft?.id} priorIds={priorIds}/>
+            : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}
+              <p>{selected}</p>{images.length>0 && <ul>{images.map((name,i)=><li key={i}>{name}</li>)}</ul>}<p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
+        </ComposerDialog>
       </div>
-      <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
-        disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
-          if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
-          const field = editor.current;
-          field?.focus();
-          field?.setCustomValidity(en ? "Describe an idea or add an image to start your brief." : "Beskriv en idé eller legg til et bilde for å starte utkastet.");
-          field?.reportValidity();
-          field?.setCustomValidity("");
-          return false;
-        }}
-        triggerContent={<><RenderIcon/>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</>}>
-        {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed}
-          sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
-          parent={draft?.id} priorIds={priorIds}/>
-          : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}
-            <p>{selected}</p>{images.length>0 && <ul>{images.map((name,i)=><li key={i}>{name}</li>)}</ul>}<p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
-      </ComposerDialog>
     </div>
     {canUndo && <div className="composer-feedback" role="status">{en ? "Prāṇa refined your prompt." : "Prāṇa har forbedret teksten."} <button type="button" onClick={undo}>{en ? "Undo" : "Angre"}</button></div>}
     {message && <p className="composer-feedback" role="status">{message}</p>}

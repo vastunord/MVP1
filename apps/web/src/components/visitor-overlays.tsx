@@ -34,6 +34,8 @@ import { PranaMark } from "./prana-mark";
 import { homePanel, type HomePanel } from "@/lib/homepage-surface";
 import { PrivacyNotice, privacyTitle } from "./privacy-notice";
 import { TermsNotice } from "./terms-notice";
+import { HomepageFaq } from "./marketing-faq";
+import { FaqMark } from "./faq-mark";
 import { SupportForm } from "./support-form";
 import { supportTopics } from "@/lib/support";
 import "./visitor-overlays.css";
@@ -332,6 +334,7 @@ function VisitorDialog({
           <Image className="prana-logo-light" src="/brand/vastunord-primary-olive.svg" alt="" width={130} height={18} unoptimized/>
           <Image className="prana-logo-dark" src="/brand/vastunord-primary-ivory.svg" alt="" width={130} height={18} unoptimized/></Link>}
         <h2 id="vn-panel-title">
+          {layer === "faq" && <FaqMark/>}
           {title}
         </h2>
         <button
@@ -568,6 +571,7 @@ export function VisitorExperience({
           locale={locale}
           layer={layer}
           title={
+            layer === "faq" ? "FAQs" :
             layer === "privacy" ? privacyTitle(locale) :
             layer === "terms" ? (en ? "Terms of use" : "Bruksvilkår") :
             layer === "contact" ? (en ? "Contact us" : "Kontakt oss") :
@@ -590,6 +594,8 @@ export function VisitorExperience({
             <PrivacyNotice locale={locale} newsletterEnabled={newsletterEnabled} />
           ) : layer === "terms" ? (
             <TermsNotice locale={locale} />
+          ) : layer === "faq" ? (
+            <HomepageFaq locale={locale} />
           ) : layer === "contact" ? (
             <div className="vn-visitor-content">
               <p>{en ? "We turn ideas into digital designs and help bring them to life." : "Vi gjør ideer til digitale design og hjelper deg å realisere dem."}</p>

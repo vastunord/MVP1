@@ -28,7 +28,7 @@
 #contact-form .vn-support-form fieldset {gap:.9rem}
 #contact-form .vn-support-form :is(legend,label,small,a) {color:var(--letter-ink)}
 #contact-form .vn-support-form legend {font-size:1.02rem;font-weight:650}
-#contact-form .vn-support-form input:not([type="checkbox"]),#contact-form .vn-support-form textarea {
+#contact-form .vn-support-form :is(input:not([type="checkbox"]),textarea,select) {
   border:1px solid var(--rule);background:var(--field);border-radius:.65rem;color:var(--letter-ink);padding:.68rem .8rem;
 }
 #contact-form .vn-support-form textarea {resize:vertical;min-height:6.8rem}
@@ -60,10 +60,9 @@
 .contact-envelope .mp-kicker {margin-bottom:.35rem;}
 .contact-writing h1 {font-size:clamp(2.05rem,4vw,4.2rem);margin-bottom:.35rem;}
 .contact-writing header > p:not(.mp-kicker) {max-width:49ch;font-size:.9rem;}
-#contact-form .vn-support-form fieldset {grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .75rem;}
-#contact-form .vn-support-form fieldset > :not(legend):not(label:has(input[name="name"],input[name="email"])) {grid-column:1/-1;}
+#contact-form .vn-support-form fieldset {gap:.4rem .75rem;}
 #contact-form .vn-support-form :is(label,small,summary) {font-size:.84rem;}
-#contact-form .vn-support-form :is(input:not([type="checkbox"]),textarea) {padding:.38rem .55rem;min-height:38px;}
+#contact-form .vn-support-form :is(input:not([type="checkbox"]),textarea,select) {padding:.38rem .55rem;min-height:38px;}
 #contact-form .vn-support-form textarea {min-height:3.65rem;}
 #contact-form .vn-support-form [type="submit"] {padding:.45rem 1.15rem;}
 #contact-form .vn-support-form .vn-support-check[hidden] {display:none;}

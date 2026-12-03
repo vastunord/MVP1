@@ -212,11 +212,16 @@ body:has(.vn-visitor-dock):not(:has(.mk-footer)) {
 .vn-preferences-dialog {
   width: min(32rem, calc(100vw - 2rem));
 }
-.vn-visitor-dialog:is(.vn-contact-dialog,.vn-terms-dialog,.vn-privacy-dialog) {
+.vn-visitor-dialog:is(.vn-contact-dialog,.vn-terms-dialog,.vn-privacy-dialog,.vn-faq-dialog) {
   inset: 0;
   margin: auto;
   width: min(42rem, calc(100vw - 2rem));
 }
+.vn-faq-mark { flex:none; vertical-align:middle; margin-inline-end:.35em; }
+.vn-home-faq { padding:.4rem 1.2rem 1rem; }
+.vn-home-faq details + details { border-top:1px solid var(--glass-edge); }
+.vn-home-faq summary { padding:.65rem 0; cursor:pointer; font-weight:600; }
+.vn-home-faq p { margin:.15rem 0 .85rem; line-height:1.5; }
 .vn-visitor-dialog .vn-privacy {
   padding: 1rem 1.35rem 1.5rem;
 }
@@ -238,11 +243,7 @@ body:has(.vn-visitor-dock):not(:has(.mk-footer)) {
   line-height: 1.35;
 }
 .vn-contact-dialog .vn-support-form fieldset {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .4rem .55rem;
-}
-.vn-contact-dialog .vn-support-form fieldset > :nth-child(n + 4) {
-  grid-column: 1 / -1;
 }
 .vn-contact-dialog .vn-support-form legend {
   position: absolute;
@@ -256,7 +257,7 @@ body:has(.vn-visitor-dock):not(:has(.mk-footer)) {
   font-size: .8rem;
   line-height: 1.3;
 }
-.vn-contact-dialog .vn-support-form :is(input:not([type=checkbox]), textarea) {
+.vn-contact-dialog .vn-support-form :is(input:not([type=checkbox]), textarea, select) {
   padding: .32rem .45rem;
   min-width: 0;
   min-height: 36px;
@@ -275,6 +276,14 @@ body:has(.vn-visitor-dock):not(:has(.mk-footer)) {
 }
 .vn-contact-dialog .vn-support-form .vn-support-send button {
   padding-inline: .55rem;
+}
+@media (max-width: 400px) and (max-height: 650px) {
+  .vn-contact-dialog .vn-panel-heading { padding-block: .4rem; }
+  .vn-contact-dialog .vn-visitor-content { gap: .35rem; padding-block: .5rem; }
+  .vn-contact-dialog .vn-support-form { padding-block: .45rem; }
+  .vn-contact-dialog .vn-support-form fieldset { row-gap: .25rem; }
+  .vn-contact-dialog .vn-support-contact-row { row-gap: .25rem; }
+  .vn-contact-dialog .vn-support-form .vn-support-message-editor textarea { min-height: 4.55rem; }
 }
 .vn-panel-heading {
   display: flex;

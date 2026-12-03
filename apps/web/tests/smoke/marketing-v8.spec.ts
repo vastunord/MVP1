@@ -39,7 +39,7 @@ for (const [prefix, locale, width] of [["/en", "en", 1440], ["", "nb-NO", 390]] 
     expect(assets.size).toBe(15);
     await page.goto(prefix + "/faq");
     const main = page.getByRole("main");
-    await expect(main.getByRole("heading", {level:1})).toHaveText(locale === "en" ? "Frequently asked questions" : "Vanlige spørsmål");
+    await expect(main.getByRole("heading", {level:1})).toHaveText("FAQs");
     const tiles = main.locator(".faq-tile");
     await expect(tiles).toHaveCount(7);
     const sound = main.locator(".faq-sound");

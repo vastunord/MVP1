@@ -5,11 +5,11 @@ export function homepageOnly(env: Record<string, string | undefined> = process.e
     (env.APP_ENV === "production" && env.VERCEL_ENV === "production");
 }
 
-export type HomePanel = "contact" | "privacy" | "terms";
+export type HomePanel = "contact" | "privacy" | "terms" | "faq";
 export const homePanelHref=(panel:HomePanel,locale:Locale)=>publicHref("/",locale)+"#"+panel;
 
 export function homePanel(value: string): HomePanel | undefined {
-  if (value === "contact" || value === "privacy" || value === "terms") return value;
+  if (value === "contact" || value === "privacy" || value === "terms" || value === "faq") return value;
 }
 
 export function homepageRoute(path: string, query: URLSearchParams) {

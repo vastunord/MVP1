@@ -3,6 +3,7 @@ import Link from "next/link";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { marketingCards } from "@/lib/marketing-cards";
 import { Section } from "./marketing-elements";
+import { FaqMark } from "./faq-mark";
 import "./marketing-content.css";
 
 const groups = {
@@ -33,5 +34,5 @@ export function MarketingStudies({ group, locale }: { group: keyof typeof groups
 }
 
 export function FaqLink({locale}: {locale: Locale}) {
-  return <div className="mk-wrap v8-faq-link"><Link href={publicHref("/faq",locale)}>{locale === "en" ? "Frequently asked questions" : "Vanlige spørsmål"} <span aria-hidden="true">→</span></Link></div>;
+  return <div className="mk-wrap v8-faq-link"><Link href={publicHref("/faq",locale)}><FaqMark/> FAQs <span aria-hidden="true">→</span></Link></div>;
 }

@@ -16,8 +16,9 @@ for (const en of [false,true]) {
     await page.getByRole("link",{name:en?/^Partnerships/:/^Samarbeid/}).click();
     await expect(form.locator(".mp-kicker")).toHaveText(en?"Partnerships":"Samarbeid");
     await expect(form.locator("textarea")).toHaveValue(en?"I would like to partner on ":"Jeg ønsker å samarbeide om ");
-    await form.locator("input[name=name]").fill("Studio fixture");
-    await form.locator("input[name=email]").fill("fixture@example.invalid");
+    await form.locator("input[name=givenName]").fill("Studio");
+    await form.locator("input[name=familyName]").fill("Fixture");
+    await form.locator("input[autocomplete=email]").fill("fixture@example.invalid");
     await form.locator("textarea").fill("I have a question about the living room.");
     await form.locator("input[name=permission]").check();
     await form.locator("button[type=submit]").click();
@@ -26,7 +27,7 @@ for (const en of [false,true]) {
     await expect(form.getByRole("status")).toContainText(en?"Your enquiry is in our inbox":"Henvendelsen er mottatt");
     expect(posts).toHaveLength(2);
     expect(posts[0]).toEqual(posts[1]);
-    expect(posts[0]).toMatchObject({topic:"partnership", permission:true, policy:"contact-reply-v1"});
+    expect(posts[0]).toMatchObject({name:"Studio Fixture",email:"fixture@example.invalid",phone:"",topic:"partnership", permission:true, policy:"contact-reply-v1"});
   });
 }
 
@@ -39,8 +40,9 @@ test("contact improvement sends only the description and retains the draft if a 
   });
   await page.goto("/en/contact");
   const form = page.locator("#contact-form");
-  await form.locator("input[name=name]").fill("Private contact");
-  await form.locator("input[name=email]").fill("private@example.invalid");
+  await form.locator("input[name=givenName]").fill("Private");
+  await form.locator("input[name=familyName]").fill("Contact");
+  await form.locator("input[autocomplete=email]").fill("private@example.invalid");
   await form.getByRole("textbox",{name:"Message",exact:true}).fill("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prāṇa"}).click();
   await expect(form.getByRole("status").filter({hasText:"session could not be verified"})).toBeVisible();
@@ -61,7 +63,8 @@ for (const en of [false, true]) {
     });
     await page.goto((en ? "/en" : "") + "/contact");
     const form = page.locator("#contact-form form");
-    await expect(form.getByRole("textbox",{name:en?"Full Name":"Fullt navn",exact:true})).toBeVisible();
+    await expect(form.getByRole("textbox",{name:en?"First Name":"Fornavn",exact:true})).toBeVisible();
+    await expect(form.getByRole("textbox",{name:en?"Last Name":"Etternavn",exact:true})).toBeVisible();
     await expect(form.locator("details, summary")).toHaveCount(0);
     const editor = form.locator(".vn-support-message-editor");
     const improve = editor.getByRole("button",{name:en?"Improve with Prāṇa":"Forbedre med Prāṇa",exact:true});
@@ -102,12 +105,39 @@ test("sharing a Prāṇa question prefills only the local editable contact draft
   expect(await page.evaluate(()=>sessionStorage.getItem("vn:prana-support-draft:v1"))).toBeNull();
   expect(posts.length).toBe(0);
   await page.locator("#contact-form textarea").fill("Please help with lighting near my sofa.");
-  await page.locator("#contact-form input[name=name]").fill("Test");
-  await page.locator("#contact-form input[name=email]").fill("test@example.invalid");
+  await page.locator("#contact-form input[name=givenName]").fill("Test");
+  await page.locator("#contact-form input[name=familyName]").fill("Contact");
+  await page.locator("#contact-form input[autocomplete=email]").fill("test@example.invalid");
   await page.locator("#contact-form input[name=permission]").check();
   await page.locator("#contact-form button[type=submit]").click();
   await expect.poll(()=>posts.length).toBe(1);
   expect(posts[0]).toMatchObject({source:"prana",message:"Please help with lighting near my sofa."});
+});
+
+test("contact country and domain controls submit one normalized phone and full email",async({page})=>{
+  const posts:unknown[]=[];
+  await page.route("**/api/contact",route=>{
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({status:posts.length===1?503:201,json:{status:posts.length===1?"unavailable":"received"}});
+  });
+  await page.goto("/en/contact", {waitUntil:"networkidle"});
+  const form=page.locator("#contact-form form");
+  await form.getByLabel("First Name").fill("Ada");
+  await form.getByLabel("Last Name").fill("Lovelace");
+  await form.getByLabel("Country or region").selectOption("US");
+  await form.getByLabel(/Contact No/).fill("202 555 0104");
+  await form.getByLabel("Email address").fill("ada+studio");
+  await form.getByLabel("Email domain",{exact:true}).selectOption("gmail.com");
+  await form.getByLabel("Message",{exact:true}).fill("Please help with the reading corner.");
+  await form.locator("input[name=permission]").check();
+  await form.getByRole("button",{name:"Send message"}).click();
+  await expect(form.getByRole("alert")).toBeVisible();
+  await form.getByLabel("Email domain",{exact:true}).selectOption("custom");
+  await form.getByLabel("Custom email domain").fill("mail.example.org");
+  await form.getByRole("button",{name:"Send message"}).click();
+  await expect.poll(()=>posts.length).toBe(2);
+  expect(posts[0]).toMatchObject({name:"Ada Lovelace",phone:"+12025550104",email:"ada+studio@gmail.com"});
+  expect(posts[1]).toMatchObject({name:"Ada Lovelace",phone:"+12025550104",email:"ada+studio@mail.example.org"});
 });
 
 test("offline cookie decision stays effective and synchronizes once under its original receipt on reload", async ({page}) => {

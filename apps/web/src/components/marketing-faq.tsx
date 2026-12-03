@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { faqCategories, faqEntries } from "@/lib/marketing-faq";
+import { FaqMark } from "./faq-mark";
 import "./story-faq.css";
 
 const covers = {
@@ -17,6 +18,22 @@ const additional = [
   {id:"build-brief", category:"build", policyPath:"/contact", nb:{question:"Hvordan tar jeg ideen videre?",answer:"Velg en visualisering og noter hva du vil beholde. Send oss en prosjektforespørsel med land, romtype og prioriteringer. En lokal fagperson må vurdere mål, konstruksjon og tillatelser."},en:{question:"How do I take an idea to a builder?",answer:"Choose a concept and note what you want to keep. Send a project enquiry with your country, room type and priorities. A local professional needs to verify dimensions, structure and permissions."}},
 ];
 const entries=[...faqEntries.filter(entry=>entry.publishable),...additional];
+const homepageTopics = ["upload","time","quality","geometry","training","gdpr","source","support"];
+
+export function HomepageFaq({locale}:{locale:Locale}) {
+  const en=locale==="en", lang=en?"en":"nb";
+  return <div className="vn-home-faq">
+    <details>
+      <summary>{en?"How do I get my render?":"Hvordan får jeg bildet mitt?"}</summary>
+      <p>{en?"If you have access to rendering, verify your email during the request. When your render is ready, open the private link in your inbox to view and download it.":"Hvis du har tilgang til bildegenerering, bekrefter du e-postadressen i forespørselen. Når bildet er klart, bruker du den private lenken i innboksen til å vise og laste det ned."}</p>
+    </details>
+    {faqEntries.filter(entry=>entry.publishable && homepageTopics.includes(entry.id)).map(entry=><details key={entry.id}>
+      <summary>{entry[lang].question}</summary>
+      <p>{entry[lang].answer}</p>
+    </details>)}
+  </div>;
+}
+
 export function MarketingFaq({locale,embedded=false}:{locale:Locale;embedded?:boolean}) {
   const en=locale==="en", lang=en?"en":"nb";
   const [query,setQuery]=useState("");
@@ -43,7 +60,7 @@ export function MarketingFaq({locale,embedded=false}:{locale:Locale;embedded?:bo
     }
   }
   return <article className="story-faq">
-    <header><Heading>{en?"Frequently asked questions":"Vanlige spørsmål"}</Heading>
+    <header><Heading><FaqMark/> FAQs</Heading>
       <input type="search" aria-label={en?"Search questions and answers":"Søk i spørsmål og svar"} placeholder={en?"Find a question…":"Finn et spørsmål …"} value={query} onChange={e=>setQuery(e.target.value)}/>
       <button className="faq-sound" type="button" aria-pressed={sound} onClick={()=>setSound(!sound)}>{en?"Sound":"Lyd"} {sound?"♪":"○"}</button>
     </header>

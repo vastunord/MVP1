@@ -13,6 +13,7 @@ import { Gallery } from "./workspace-gallery";
 import { PublishedRenders } from "./published-renders";
 import { journalOrigin } from "@/server/journal";
 import { MarketingFaq } from "./marketing-faq";
+import { FaqMark } from "./faq-mark";
 import { homePanelHref } from "@/lib/homepage-surface";
 import "./marketing-v5.css";
 
@@ -79,7 +80,6 @@ export function Footer({ locale, compact = false, renderOnly = false }: { locale
     [t.about, publicHref("/about", locale)],
     [t.resources, publicHref("/resources", locale)],
     [t.contact, publicHref("/contact", locale)],
-    ["FAQs", publicHref("/faq", locale)],
   ];
   const company = <address>Shenoy Gruppen · {locale === "en" ? "Company no." : "Org.nr."} 936 191 371<br/>Rundtom 99, 1385 Asker</address>;
   return (
@@ -99,10 +99,11 @@ export function Footer({ locale, compact = false, renderOnly = false }: { locale
           <div>{company}</div>
           <nav aria-label={locale === "en" ? "Footer" : "Bunnmeny"}>
             {links.map(([name,url]) => <Link href={url} key={url}>{name}</Link>)}
+            <Link href={publicHref("/faq",locale)}><FaqMark/> FAQs</Link>
           </nav>
         </div>}
         <div className="vn-footer-privacy">
-          {compact && !renderOnly && <Link href={publicHref("/faq", locale)}>FAQs</Link>}
+          {(compact || renderOnly) && <a href={renderOnly ? homePanelHref("faq",locale) : publicHref("/faq",locale)}><FaqMark/> FAQs</a>}
           <a href={renderOnly ? homePanelHref("terms",locale) : publicHref("/terms",locale)}>{locale === "en" ? "Terms of use" : "Bruksvilkår"}</a>
           <a href={renderOnly ? homePanelHref("privacy",locale) : publicHref("/privacy",locale)}>{locale === "en" ? "Privacy and cookies" : "Personvern og informasjonskapsler"}</a>
           <CookieSettingsButton locale={locale} />

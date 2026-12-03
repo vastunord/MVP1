@@ -24,6 +24,7 @@
     "@vercel/blob": "2.9.0",
     "better-auth": "1.7.27",
     "jsqr": "1.4.0",
+    "libphonenumber-js": "1.12.31",
     "next": "16.4.6",
     "pg": "^8.23.1",
     "qrcode": "1.5.4",

@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-03: Split Contact into first and last names, added international dialing and preset or custom email domains, added the FAQs icon and homepage dialog, and grouped the microphone, Prāṇa and Render inside the composer.
 - 2026-12-03: Restricted the public site to the bilingual render homepage, moved legal and contact content into dialogs, paired Render and Prāṇa, adopted the Prāṇa display name, and added a second protected test mailbox to the existing controlled campaign.
 - 2026-12-03: Added pre-render consent, accessible mobile composition and progress, inline private results and rework, deterministic native watermark exports, branded result email with scoped management, and a Render ID-first report.
 - 2026-12-02: Simplified the homepage and verification flow, added prompt-only Studio rendering and automatic private email delivery, consolidated Knowledge, and updated protected activity reporting.
