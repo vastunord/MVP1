@@ -23,11 +23,13 @@ export function AuthScreen({
   mode,
   enabled,
   providers,
+  operatorOnly = false,
 }: {
   locale: Locale;
   mode: Mode;
   enabled: boolean;
   providers: OAuthProvider[];
+  operatorOnly?:boolean;
 }) {
   const en = locale === "en";
   const mainRef = useRef<HTMLElement>(null);
@@ -294,6 +296,7 @@ export function AuthScreen({
               try {
                 const result = await authClient.signIn.social({
                   provider, callbackURL: workspaceEntry, errorCallbackURL: href("/login?oauth=incomplete"),
+                  ...(operatorOnly ? {requestSignUp:false} : {}),
                 });
                 checkAuthError(result.error);
               } catch (failure) {
@@ -412,11 +415,11 @@ export function AuthScreen({
                 {en ? "Forgot password?" : "Glemt passord?"}
               </Link>
             </p>
-            <p>
+            {!operatorOnly && <p>
               <Link href={href("/signup")}>
                 {en ? "Create account" : "Opprett konto"}
               </Link>
-            </p>
+            </p>}
           </>
         )}
         {mode === "signup" && (

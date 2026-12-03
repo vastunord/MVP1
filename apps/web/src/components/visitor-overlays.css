@@ -212,6 +212,57 @@ body:has(.vn-visitor-dock):not(:has(.mk-footer)) {
 .vn-preferences-dialog {
   width: min(32rem, calc(100vw - 2rem));
 }
+.vn-visitor-dialog:is(.vn-contact-dialog,.vn-terms-dialog,.vn-privacy-dialog) {
+  inset: 0;
+  margin: auto;
+  width: min(42rem, calc(100vw - 2rem));
+}
+.vn-visitor-dialog .vn-privacy {
+  padding: 1rem 1.35rem 1.5rem;
+}
+.vn-visitor-dialog .vn-privacy > h1 {
+  display: none;
+}
+.vn-contact-dialog .vn-visitor-content {
+  gap: .55rem;
+}
+.vn-contact-dialog .vn-visitor-content > p {
+  margin: 0;
+  font-size: .83rem;
+  line-height: 1.4;
+}
+.vn-contact-dialog .vn-support-form {
+  padding: .7rem;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+.vn-contact-dialog .vn-support-form fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem .55rem;
+}
+.vn-contact-dialog .vn-support-form fieldset > :nth-child(n + 4) {
+  grid-column: 1 / -1;
+}
+.vn-contact-dialog .vn-support-form legend {
+  margin-bottom: .4rem;
+}
+.vn-contact-dialog .vn-support-form label {
+  gap: .2rem;
+}
+.vn-contact-dialog .vn-support-form :is(input:not([type=checkbox]), textarea) {
+  padding: .45rem;
+}
+.vn-contact-dialog .vn-support-form .vn-support-message-editor textarea {
+  min-height: 5.3rem;
+  padding-bottom: 2.8rem;
+}
+.vn-contact-dialog .vn-support-form .vn-support-send {
+  justify-content: space-between;
+  gap: .25rem;
+}
+.vn-contact-dialog .vn-support-form .vn-support-send button {
+  padding-inline: .55rem;
+}
 .vn-panel-heading {
   display: flex;
   justify-content: space-between;

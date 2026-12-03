@@ -53,7 +53,7 @@ test("enabled invitation delays, validates and retries without losing the reques
   await expect(dock).toBeFocused();
 });
 for (const width of [390, 768, 1363]) {
-  test(`newsletter, cookies and Prana remain separate at ${width}px`, async ({ page }) => {
+  test(`newsletter, cookies and Prāṇa remain separate at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.addInitScript(() => {
       localStorage.setItem("vn-cookie-choices", JSON.stringify({ version: 1, decidedAt: new Date().toISOString(), statistics: false, marketing: false }));
@@ -64,13 +64,13 @@ for (const width of [390, 768, 1363]) {
     await dock.click();
     await expect(page.getByRole("dialog", { name: "VastuNord newsletter" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true })).click();
-    await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
+    await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prāṇa", exact:true })).click();
+    await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "VastuNord newsletter" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Cookie settings" }).click();
     await expect(page.getByRole("dialog", { name: "Cookie settings" })).toBeVisible();
-    await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ })).toHaveCount(0);
   });
 }
 
@@ -102,24 +102,24 @@ test("Norwegian dark theme has a usable invitation and dismissal", async ({ page
   await expect(page.getByRole("button", { name: "Nyhetsbrev", exact: true })).toBeFocused();
 });
 
-test("Prana pauses the newsletter timer and the offer resumes after closing", async ({ page }) => {
+test("Prāṇa pauses the newsletter timer and the offer resumes after closing", async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {
     localStorage.setItem("vn-cookie-choices", JSON.stringify({ version: 1, decidedAt: new Date().toISOString(), statistics: false, marketing: false }));
   });
   await page.goto("/en");
   await page.bringToFront();
-  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
+  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prāṇa", exact:true }));
   await expect(launcher).toBeVisible();
   await page.clock.runFor(100);
   await page.clock.fastForward(10_000);
   await launcher.click();
-  await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ })).toBeVisible();
   await page.clock.fastForward(40_000);
   const offer = page.getByRole("dialog", { name: "VastuNord newsletter" });
   await expect(offer).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ })).toHaveCount(0);
   // Run the next animation frame so the close handler restores focus before
   // advancing the offer timer; real users also get that frame before 27s elapse.
   await page.clock.runFor(100);

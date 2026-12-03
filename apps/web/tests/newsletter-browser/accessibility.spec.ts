@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("non-modal Prana permits keyboard work in the Studio and remains fixed on scroll", async ({ page }) => {
+test("non-modal Prāṇa permits keyboard work in the Studio and remains fixed on scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     localStorage.setItem("vn-cookie-choices", JSON.stringify({ version: 1, decidedAt: new Date().toISOString(), statistics: false, marketing: false }));
   });
   await page.goto("/app/tools/room-reimagination");
-  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prana", exact:true }));
+  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prāṇa", exact:true }));
   await launcher.click();
-  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
   await expect(panel).toBeVisible();
   const before = await panel.boundingBox();
   await page.evaluate(() => window.scrollTo(0, 300));
@@ -31,16 +31,16 @@ test("non-modal Prana permits keyboard work in the Studio and remains fixed on s
   await expect(launcher).toBeFocused();
 });
 
-test("cookie and Prana controls reflow in a 195 by 225 CSS-pixel viewport", async ({ page }) => {
+test("cookie and Prāṇa controls reflow in a 195 by 225 CSS-pixel viewport", async ({ page }) => {
   // A narrow CSS-pixel viewport exercises reflow, but is not an OS/browser zoom test.
   await page.setViewportSize({ width: 195, height: 225 });
   await page.goto("/en");
   const notice = page.getByRole("complementary", { name: "Your cookie choices" });
   await expect(notice).toBeVisible();
   await notice.getByRole("button", { name: "Reject optional" }).click();
-  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
+  const launcher = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prāṇa", exact:true }));
   await launcher.click();
-  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
   await expect(panel).toBeVisible();
   const close = panel.getByRole("button", { name: "Close" });
   await expect(close).toBeVisible();
@@ -127,14 +127,14 @@ test("newsletter controls remain reachable in a short viewport", async ({ page }
   await expect(dialog).toHaveCount(0);
 });
 
-test("Prana exposes useful unavailable-answer and empty-film states", async ({ page }) => {
+test("Prāṇa exposes useful unavailable-answer and empty-film states", async ({ page }) => {
   await page.route("**/api/prana/film", (route) => route.fulfill({ status: 503, json: { error: "synthetic outage" } }));
   let chatPosts = 0;
   page.on("request", (request) => { if (request.method() === "POST" && new URL(request.url()).pathname === "/api/prana") chatPosts++; });
   await page.goto("/en?assistant=prana");
-  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
   await expect(panel.getByText("Live answers are currently unavailable. Quick Tips is open below.")).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Ask Prana", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Ask Prāṇa", exact: true })).toHaveCount(0);
   await panel.locator('[data-choice="film"]').click();
   await expect(panel.getByText("There’s no film available to play here right now.")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Play here" })).toHaveCount(0);

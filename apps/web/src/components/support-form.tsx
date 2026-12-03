@@ -58,7 +58,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
   const writingHelpId = useId();
   const submission = useRef<{ value: string; id: string } | null>(null);
   const submitted = useRef(false);
-  const improveLabel = improving ? t("Forbedrer …", "Improving …") : t("Forbedre med Prana", "Improve with Prana");
+  const improveLabel = improving ? t("Forbedrer …", "Improving …") : t("Forbedre med Prāṇa", "Improve with Prāṇa");
   const undoLabel = t("Angre forbedring", "Undo improvement");
   async function improve() {
     const original = message;
@@ -70,8 +70,8 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
       if (result.ok && data.kind === "home" && typeof data.answer === "string" && data.answer.trim() && data.answer.length <= 4000) {
         setDraft(current => (current.value ?? message) === original ? {value:data.answer,original} : current);
       } else setNote(result.status === 401 ? t("Økten kunne ikke bekreftes. Teksten er beholdt, og du kan sende den slik den er.", "Your session could not be verified. Your wording is preserved and can still be sent.") :
-        t("Prana kunne ikke forbedre teksten. Du kan redigere og sende den selv.", "Prana could not improve this message. You can edit and send your own wording."));
-    } catch { setNote(t("Prana er utilgjengelig. Teksten din er beholdt.", "Prana is unavailable. Your wording is preserved.")); }
+        t("Prāṇa kunne ikke forbedre teksten. Du kan redigere og sende den selv.", "Prāṇa could not improve this message. You can edit and send your own wording."));
+    } catch { setNote(t("Prāṇa er utilgjengelig. Teksten din er beholdt.", "Prāṇa is unavailable. Your wording is preserved.")); }
     finally { setImproving(false); }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -137,7 +137,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
             }))}/>
           </div>
         </div>
-        <small className="vn-support-writing-help" id={writingHelpId} title={t("Forbedre med Prana sender bare meldingsutkastet til Groq for omskriving. Diktering bruker nettleserens taletjeneste.", "Improve with Prana sends only your draft message to Groq to rewrite it. Dictation uses your browser’s speech service.")}>{t("Prana omskriver kun utkastet via Groq · Diktering i nettleseren", "Prana rewrites only your draft via Groq · Browser dictation")}</small>
+        <small className="vn-support-writing-help" id={writingHelpId} title={t("Forbedre med Prāṇa sender bare meldingsutkastet til Groq for omskriving. Diktering bruker nettleserens taletjeneste.", "Improve with Prāṇa sends only your draft message to Groq to rewrite it. Dictation uses your browser’s speech service.")}>{t("Prāṇa omskriver kun utkastet via Groq · Diktering i nettleseren", "Prāṇa rewrites only your draft via Groq · Browser dictation")}</small>
       </div>
       {fromPrana && <small>{t("Du kan redigere utdraget. Det deles med support når du sender skjemaet.", "You can edit this excerpt. Support receives it when you submit the form.")}</small>}
       <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("VastuNord kan lagre meldingen og kontakte meg om denne henvendelsen.", "VastuNord may save this enquiry and contact me about it.")}</label>

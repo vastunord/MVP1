@@ -42,10 +42,10 @@ test("contact improvement sends only the description and retains the draft if a 
   await form.locator("input[name=name]").fill("Private contact");
   await form.locator("input[name=email]").fill("private@example.invalid");
   await form.getByRole("textbox",{name:"Message",exact:true}).fill("Warm layers for the room");
-  await form.getByRole("button",{name:"Improve with Prana"}).click();
+  await form.getByRole("button",{name:"Improve with Prāṇa"}).click();
   await expect(form.getByRole("status").filter({hasText:"session could not be verified"})).toBeVisible();
   await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("Warm layers for the room");
-  await form.getByRole("button",{name:"Improve with Prana"}).click();
+  await form.getByRole("button",{name:"Improve with Prāṇa"}).click();
   await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("I would like help creating a warm, layered living room. Could you advise me?");
   expect(bodies).toEqual(Array(2).fill({question:"Warm layers for the room",language:"en",purpose:"enquiry",permission:enquiryImproveVersion}));
 });
@@ -64,7 +64,7 @@ for (const en of [false, true]) {
     await expect(form.getByRole("textbox",{name:en?"Full Name":"Fullt navn",exact:true})).toBeVisible();
     await expect(form.locator("details, summary")).toHaveCount(0);
     const editor = form.locator(".vn-support-message-editor");
-    const improve = editor.getByRole("button",{name:en?"Improve with Prana":"Forbedre med Prana",exact:true});
+    const improve = editor.getByRole("button",{name:en?"Improve with Prāṇa":"Forbedre med Prāṇa",exact:true});
     const mic = editor.getByRole("button",{name:en?/Dictat/:/Dikter/});
     await expect(improve.locator("img")).toHaveAttribute("src","/brand/prana.svg");
     await expect(mic.locator("svg")).toBeVisible();
@@ -93,7 +93,7 @@ for (const en of [false, true]) {
   });
 }
 
-test("sharing a Prana question prefills only the local editable contact draft",async({page})=>{
+test("sharing a Prāṇa question prefills only the local editable contact draft",async({page})=>{
   await page.addInitScript(()=>sessionStorage.setItem("vn:prana-support-draft:v1",JSON.stringify({text:"How would I light a reading room?",createdAt:Date.now()})));
   const posts:unknown[]=[];
   await page.route("**/api/contact",route=>{posts.push(route.request().postDataJSON());return route.fulfill({status:201,json:{status:"received"}})});

@@ -8,7 +8,8 @@
 | `VN_STUDIO_EMAIL_ENABLED`, `VN_STUDIO_PRIVATE_INTAKE` | Enabled only for an explicitly activated candidate with verified sender, secret, private store and CAPTCHA readiness. |
 | `MNML_NONCOMMERCIAL_BUDGET_ID` | Existing validated, funded shared budget row; the activation checks live v4.5-fast support, two design references and existing balance against the approved quote. |
 | `VN_STUDIO_ACTIVATION_MODE`, `MNML_SUBMISSION_ENABLED`, `MNML_GUEST_SUBMISSION_ENABLED` | Closed by default; the protected workflow applies the intended read-only or active flags during build and at runtime. |
-| `VN_STUDIO_MNML_PROCESSING_SCOPE`, `VN_STUDIO_TEST_EMAIL` | Protected reference to reviewed processing scope and controlled verification/delivery mailbox. |
+| `VN_STUDIO_MNML_PROCESSING_SCOPE`, `VN_STUDIO_TEST_EMAIL`, `VN_STUDIO_SECOND_TEST_EMAIL` | Protected processing scope and two distinct controlled verification/delivery mailboxes. They share the same campaign budget. |
+| `VN_RENDER_HOMEPAGE_ONLY` | Local fixture switch for the homepage-only surface used by the protected Production deployment. Private results and operator endpoints retain their scoped access. |
 | `CRON_SECRET` | Protects eligible batch recovery, settlement and storage lifecycle invocations. |
 | `NeonCodexAdmin`, `DIRECT_DATABASE_URL` | Operator context only. Empty for the application build and serving Functions. |
 

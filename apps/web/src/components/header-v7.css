@@ -38,6 +38,9 @@
   flex: none;
   margin-inline-end: clamp(0.2rem, 0.5vw, 0.65rem);
 }
+.vg-render-only .vg-brand {
+  margin-inline-end: auto;
+}
 .vg-brand img {
   display: block;
   width: clamp(9.5rem, 11vw, 13.5rem);
@@ -67,8 +70,6 @@
 }
 .vg-bar nav a:hover,
 .vg-bar nav a[aria-current="page"],
-.vg-account a:hover,
-.vg-account a[aria-current="page"],
 .vg-prana:hover,
 .vg-prana[aria-current="page"] {
   text-decoration: underline;
@@ -224,7 +225,7 @@
   .vg-bar {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "brand brand prana account" "menu prefs create create";
+    grid-template-areas: "brand brand prana prana" "menu prefs create create";
     gap: 0.18rem 0.7rem;
     padding: 0.3rem max(0.8rem, 3.5vw) 0.45rem;
   }
@@ -236,8 +237,8 @@
   .vg-brand img {
     width: min(39vw, 11rem);
   }
-  .vg-account {
-    grid-area: account;
+  .vg-render-only .vg-bar {
+    display:flex;
   }
   .vg-prana {
     grid-area: prana;

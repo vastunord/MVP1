@@ -109,6 +109,7 @@ export function Header({
   workspace = false,
   home = false,
   signedIn = false,
+  renderOnly = false,
 }: {
   locale: Locale;
   theme: Theme;
@@ -116,6 +117,7 @@ export function Header({
   home?: boolean;
   authReady?: boolean;
   signedIn?: boolean;
+  renderOnly?: boolean;
 }) {
   const t = messages(locale);
   const en = locale === "en";
@@ -156,7 +158,6 @@ export function Header({
     { href: publicHref("/about", locale), label: en ? "About Us" : "Om oss" },
   ];
   const primaryLinks = marketingLinks;
-  const account = { href: publicHref("/login", locale), label: t.login };
   function link(item: HeaderLink) {
     const active =
       path === item.href ||
@@ -187,7 +188,7 @@ export function Header({
       </a>
       <header
         ref={header}
-        className={home ? "vg-header home-masthead" : "vg-header"}
+        className={(home ? "vg-header home-masthead" : "vg-header") + (renderOnly ? " vg-render-only" : "")}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget))
             setMenuOpen(false);
@@ -224,17 +225,17 @@ export function Header({
               />
             ))}
           </Link>
-          <nav
+          {!renderOnly && <nav
             aria-label={en ? "Primary navigation" : "Hovednavigasjon"}
             className="vg-primary"
           >
             {primaryLinks.map(link)}
-          </nav>
+          </nav>}
           <Preferences key={locale+theme} locale={locale} theme={theme} signedIn={signedIn} showTheme />
           <button
             type="button"
             className="vg-prana"
-            aria-label={en ? "Ask Prana" : "Spør Prana"}
+            aria-label={en ? "Ask Prāṇa" : "Spør Prāṇa"}
             aria-haspopup="dialog"
             onClick={() => {
               setMenuOpen(false);
@@ -242,10 +243,9 @@ export function Header({
             }}
           >
             <PranaMark/>
-            <span>{en ? "Ask Prana" : "Spør Prana"}</span>
+            <span>{en ? "Ask Prāṇa" : "Spør Prāṇa"}</span>
           </button>
-          {!signedIn && <div className="vg-account">{link(account)}</div>}
-          <button
+          {!renderOnly && <><button
             className="vg-menu-toggle"
             type="button"
             ref={menuButton}
@@ -278,7 +278,7 @@ export function Header({
             aria-label={t.menu}
           >
             {primaryLinks.map(link)}
-          </nav>
+          </nav></>}
         </div>
       </header>
     </>

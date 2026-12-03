@@ -28,6 +28,14 @@ function ModelIcon({ path }: { path: string }) {
   return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>;
 }
 
+function RenderIcon() {
+  return <svg className="home-render-icon" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8"/>
+    <path d="M6.5 14 12 10l5.5 4M8 13v4.5h8V13m-5.5 4.5v-3h3v3M19 2l.8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z"/>
+  </svg>;
+}
+
 function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false,
   beforeOpen, triggerClass = "", compact = false, restoreBatch = false }: {
   id: string; title: string; triggerContent: ReactNode; triggerLabel?: string; disabled?: boolean;
@@ -101,10 +109,10 @@ function Choices({ label, options, value, change, ratios = false }: {
 }
 
 export function HomeComposer({ locale, value, change, chooseImages, limit, thumbnails, renderFiles, guestSitekey, images,
-  attachmentKeys, reading, improveEnabled, setPriorCount }: {
+  attachmentKeys, reading, improveEnabled, setPriorCount, renderOnly = false }: {
   locale: Locale; value: string; change: (v: string) => void; chooseImages: () => void;
   images: string[]; attachmentKeys:string[];reading: boolean; improveEnabled: boolean; limit: number; thumbnails: ReactNode;
-  renderFiles?: File[]; guestSitekey?:string;setPriorCount:(count:number)=>void;
+  renderFiles?: File[]; guestSitekey?:string;setPriorCount:(count:number)=>void;renderOnly?:boolean;
 }) {
   const en = locale === "en";
   const [model, setModel] = useState<(typeof models)[number]>(guestSitekey ? models[1] : models[0]);
@@ -154,7 +162,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
   const imageLabel = en ? (outputs === "1" ? "image" : "images") : (outputs === "1" ? "bilde" : "bilder");
   const uploadLabel = en ? "Add images" : "Legg til bilder";
   const selected = "Prajñā " + model.tier + " · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel;
-  const improveLabel = en ? "Improve your prompt with Prana" : "Forbedre teksten med Prana";
+  const improveLabel = en ? "Improve your prompt with Prāṇa" : "Forbedre teksten med Prāṇa";
   const briefTitle = en ? "Your design brief" : "Din designidé";
   const status = en ? "This is a local design brief. Image rendering is currently unavailable." : "Dette er et lokalt designutkast. Bildegenerering er for tiden utilgjengelig.";
   function downloadBrief() {
@@ -200,6 +208,17 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           change={next=>{setAccepted(null);setOutputs(next);}}/>
       </ComposerDialog>
       <StudioDictation compact en={en} append={words=>edit([value,words].filter(Boolean).join(" ").slice(0,4000))}/>
+    </div>
+    {(guestSitekey || improveEnabled) && <div className="home-render-consent">
+      <label><input id="home-render-declaration" type="checkbox" checked={allowed} aria-describedby="home-render-permission-info"
+        onChange={event=>setAccepted(event.target.checked ? revision : null)}/><span>{renderConsentText[locale]}</span></label>
+      <small id="home-render-permission-info">{accepted && !allowed
+        ? (en?"Your inputs changed. Confirm the updated draft.":"Utkastet er endret. Bekreft den oppdaterte versjonen.")
+        : en ? "Confirm to use Prāṇa or render." : "Bekreft for å bruke Prāṇa eller generere."}{" "}
+        <a href={renderOnly ? "#privacy" : publicHref("/privacy",locale)}>{en?"Privacy":"Personvern"}</a>
+      </small>
+    </div>}
+    <div className="home-render-actions">
       <div className="composer-prana">
         <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
           aria-busy={busy} aria-disabled={!improveEnabled || busy || !allowed} onClick={() => {
@@ -210,19 +229,8 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           }}>
           <PranaMark size={36}/>
         </button>
-        <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prana is currently unavailable" : "Prana er for tiden utilgjengelig")}</span>
+        <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prāṇa is currently unavailable" : "Prāṇa er for tiden utilgjengelig")}</span>
       </div>
-    </div>
-    {(guestSitekey || improveEnabled) && <div className="home-render-consent">
-      <label><input id="home-render-declaration" type="checkbox" checked={allowed} aria-describedby="home-render-permission-info"
-        onChange={event=>setAccepted(event.target.checked ? revision : null)}/><span>{renderConsentText[locale]}</span></label>
-      <small id="home-render-permission-info">{accepted && !allowed
-        ? (en?"Your inputs changed. Confirm the updated draft.":"Utkastet er endret. Bekreft den oppdaterte versjonen.")
-        : en ? "Confirm to use Prana or render." : "Bekreft for å bruke Prana eller generere."}{" "}
-        <a href={publicHref("/privacy",locale)}>{en?"Privacy":"Personvern"}</a>
-      </small>
-    </div>}
-    <div className="home-render-actions">
       <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
         disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
           if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
@@ -233,7 +241,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           field?.setCustomValidity("");
           return false;
         }}
-        triggerContent={<>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"} <span aria-hidden="true">↗</span></>}>
+        triggerContent={<><RenderIcon/>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</>}>
         {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed}
           sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
           parent={draft?.id} priorIds={priorIds}/>
@@ -241,7 +249,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
             <p>{selected}</p>{images.length>0 && <ul>{images.map((name,i)=><li key={i}>{name}</li>)}</ul>}<p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
       </ComposerDialog>
     </div>
-    {canUndo && <div className="composer-feedback" role="status">{en ? "Prana refined your prompt." : "Prana har forbedret teksten."} <button type="button" onClick={undo}>{en ? "Undo" : "Angre"}</button></div>}
+    {canUndo && <div className="composer-feedback" role="status">{en ? "Prāṇa refined your prompt." : "Prāṇa har forbedret teksten."} <button type="button" onClick={undo}>{en ? "Undo" : "Angre"}</button></div>}
     {message && <p className="composer-feedback" role="status">{message}</p>}
   </>;
 }

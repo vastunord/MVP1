@@ -1,4 +1,4 @@
-import { isReceiptId, pranaSupportPrefix, csvCell } from "@/lib/support";
+import { displaySupportMessage, isReceiptId, pranaSupportPrefix, csvCell } from "@/lib/support";
 import { adminContext, reportCounts, reportGroups, type ReportGroup, writeSupportAudit } from "@/server/support-admin";
 import { requestBody } from "@/server/request-auth";
 import { intakeReply } from "@/server/intake";
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       if (records) {
         const rows=await tx.supportRequest.findMany({where:section==="prana"?{message:{startsWith:pranaSupportPrefix}}:{},
           select:{id:true,topic:true,email:true,locale:true,createdAt:true,message:true},orderBy:[{createdAt:"desc"},{id:"desc"}],take:250});
-        return ["reference,topic,email,language,created_utc,message",...rows.map(row=>[row.id,row.topic,row.email,row.locale,row.createdAt.toISOString(),row.message].map(csvCell).join(","))].join("\r\n");
+        return ["reference,topic,email,language,created_utc,message",...rows.map(row=>[row.id,row.topic,row.email,row.locale,row.createdAt.toISOString(),displaySupportMessage(row.message)].map(csvCell).join(","))].join("\r\n");
       }
       const summary=await reportCounts(tx,section as ReportGroup);
       return ["metric,count", ...Object.entries(summary).filter(([key])=>/^[a-z][\w.-]{0,100}$/i.test(key)).map(([key,value]) => key + "," + value)].join("\r\n");

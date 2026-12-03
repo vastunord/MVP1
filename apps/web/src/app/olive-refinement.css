@@ -168,9 +168,7 @@ html[data-theme-changing] :is(main, .vg-header, .vn-visitor-dialog, .contact-she
   .vg-header .vg-prana img {width:26px;height:26px;}
   .vg-header .vg-segment button {min-width:1.65rem;padding-inline:.12rem;font-size:.72rem;}
   .vg-header .vg-bar .vg-menu-toggle {min-width:30px;}
-  .vg-header .vg-account {font-size:.74rem;}
 }
 @media (max-width:340px) {
-  /* Leave room for the longer Norwegian sign-in label and the scroll gutter. */
   html body .vg-header .vg-brand img {width:4.5rem;}
 }

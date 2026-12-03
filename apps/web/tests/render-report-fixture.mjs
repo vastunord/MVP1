@@ -4,7 +4,7 @@ const ids=Array.from({length:25},(_,index)=>"report-job-"+String(index+1).padSta
 const children=ids.slice(0,5);
 const anchor=children[0], requestId="report-request", workspaceId="report-workspace", projectId="report-project";
 const email="render@example.invalid", asset="report-output";
-const original="=Original visitor brief", refined="Prana brief",effective="Exact provider brief";
+const original="=Original visitor brief", refined="Prāṇa brief",effective="Exact provider brief";
 const sourceRevisions=[
   {id:"report-parent-output",version:"parent-marked-version",digest:"a".repeat(64),basis:"DERIVED_RENDER",parentRenderId:"report-parent"},
   {id:"report-reference",version:"source-original-version",digest:"b".repeat(64),basis:"SELF_DECLARED"},

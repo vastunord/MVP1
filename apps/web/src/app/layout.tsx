@@ -5,6 +5,7 @@ import { AmbientBackground } from "@/components/ambient-background";
 import { VisitorExperience } from "@/components/visitor-overlays";
 import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { pranaSettings } from "@/server/prana";
+import { homepageOnly } from "@/lib/homepage-surface";
 import "./globals.css";
 import "./glass.css";
 import "./olive-refinement.css";
@@ -35,6 +36,7 @@ export default async function RootLayout({
           initialLocale={lang}
           newsletterEnabled={newsletterAvailable()}
           pranaEnabled={Boolean(pranaSettings(process.env))}
+          renderOnly={homepageOnly()}
           filmId={/^[A-Za-z0-9_-]{11}$/.test(process.env.PRANA_FILM_VIDEO_ID || "") ? process.env.PRANA_FILM_VIDEO_ID : undefined}
         >
           <AmbientBackground />

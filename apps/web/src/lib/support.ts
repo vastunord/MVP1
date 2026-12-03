@@ -2,6 +2,11 @@ export const supportTopics = ["support", "sales", "partnership", "feedback", "wa
 export type SupportTopic = typeof supportTopics[number];
 export const contactPolicy = "contact-reply-v1";
 export const pranaSupportPrefix = "[Prana · support]\n";
+export const pranaSupportDisplayPrefix = "[Prāṇa · support]\n";
+export function displaySupportMessage(message:string) {
+  return message.startsWith(pranaSupportPrefix)
+    ? pranaSupportDisplayPrefix+message.slice(pranaSupportPrefix.length) : message;
+}
 export const pranaSupportDraftKey = "vn:prana-support-draft:v1";
 export function supportBrowserFamily(userAgent: string) {
   const match=/(?:Edg|EdgA|EdgiOS)\/(\d{1,3})\b/.exec(userAgent);

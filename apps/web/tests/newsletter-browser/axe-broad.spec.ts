@@ -48,11 +48,11 @@ for (const theme of ["light", "dark"]) {
     await page.addScriptTag({ path: axeScript });
     for (const item of [
       { launcher: "Newsletter", panel: "VastuNord newsletter" },
-      { launcher: "Ask Prana", panel: "Ask Prana" },
+      { launcher: "Ask Prāṇa", panel: "Ask Prāṇa" },
       { launcher: "Cookie settings", panel: "Cookie settings" },
     ]) {
       const launcher = page.getByRole("button", { name: item.launcher, exact: true });
-    await (item.launcher === "Ask Prana" ? launcher.and(page.locator(".vn-prana-dock")) : launcher).click();
+    await (item.launcher === "Ask Prāṇa" ? launcher.and(page.locator(".vn-prana-dock")) : launcher).click();
       await expect(page.getByRole("dialog", { name: item.panel })).toBeVisible();
       const result = await page.evaluate(async () => {
         const axe = (window as unknown as { axe: { run: (context: Document, options: unknown) => Promise<{ violations: { id: string; nodes: { target: string[]; html: string; failureSummary?: string }[] }[]; incomplete: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;

@@ -8,7 +8,7 @@ test("the film panel keeps playback optional and stops it when the tab closes", 
     return route.fulfill({ contentType: "text/html", body: "<title>Test player</title>" });
   });
   await page.goto("/en?assistant=prana");
-  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
   await panel.locator('[data-choice="film"]').click();
   await expect(panel.getByRole("link", { name: /@VastuNord/ })).toHaveAttribute("href", "https://www.youtube.com/@VastuNord");
   const play = panel.getByRole("button", { name: "Play here" });
@@ -97,13 +97,13 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
   await page.clock.install();
   await page.goto("/en/about");
   await page.bringToFront();
-  const prana = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true }));
+  const prana = page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prāṇa", exact:true }));
   const invite = page.getByRole("dialog", { name: "VastuNord newsletter" });
   await page.clock.fastForward(32_000);
   await expect(invite).toHaveCount(0);
   await prana.click();
-  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
-  await expect(panel.getByRole("button", { name: /^Ask Prana/ })).toBeVisible();
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
+  await expect(panel.getByRole("button", { name: /^Ask Prāṇa/ })).toBeVisible();
   await expect(panel.getByRole("link", { name: /^Contact us/ })).toBeVisible();
   await panel.locator('[data-choice="tips"]').press("Enter");
   await expect(panel.getByText(/layered lighting/)).toBeVisible();
@@ -137,18 +137,18 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
   await expect(invite).toBeVisible();
 });
 
-test("header and legacy assistant links open the single floating Prana panel", async ({
+test("header and legacy assistant links open the single floating Prāṇa panel", async ({
   page,
 }) => {
   await page.goto("/en?assistant=prana&preserve=yes");
-  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
   await expect(panel).toBeVisible();
   await expect(page).toHaveURL(/\/en\?preserve=yes$/);
   await page.keyboard.press("Escape");
   await page.reload();
   await expect(panel).toHaveCount(0);
   const headerTrigger = page.getByRole("banner").getByRole("button", {
-    name: /^(Ask|Spør) Prana$/,
+    name: /^(Ask|Spør) Prāṇa$/,
     exact: true,
   });
   await headerTrigger.click();
@@ -184,7 +184,7 @@ test("existing dialogs, signup, privacy reading and Studio editing never get an 
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await expect(
       page.locator(".vn-prana-dock").and(page.getByRole("button", {
-        name: /^(Ask|Spør) Prana$/,
+        name: /^(Ask|Spør) Prāṇa$/,
       })),
     ).toBeVisible();
   }

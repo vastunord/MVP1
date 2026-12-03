@@ -63,9 +63,9 @@ export function PrivacyNotice({ locale, newsletterEnabled }: { locale: Locale; n
         </p>
       </section>
       <section>
-        <h2>Prana</h2>
-        <p>{t("Prana og forbedring av tekst deler time- og døgnkvoter. Vi bruker kortvarige, nøkkelbaserte koder for nettverksadresse og innlogget konto i et privat lager. Kvoteposten inneholder verken rå adresser eller samtaletekst, og neste aktive UTC-døgn erstatter det forrige.", "Prana and brief improvement share hourly and daily limits. We use short-lived keyed codes for the network address and signed-in account in private storage. The quota record contains neither raw addresses nor conversation text. The next active UTC day replaces the previous one.")}</p>
-        <p>{t("Når du ber Prana om hjelp, sendes teksten og relevante meldinger fra samtalen til GroqCloud. Unngå adresser og andre personopplysninger. Utvekslingen vises midlertidig i appen. VastuNord lagrer ingen samtalehistorikk i appdatabasen.", "When you ask Prana for help, your text and relevant conversation turns go to GroqCloud. Leave out addresses and other personal details. The exchange is displayed temporarily. VastuNord does not save a conversation history in its database.")}</p>
+        <h2>Prāṇa</h2>
+        <p>{t("Prāṇa og forbedring av tekst deler time- og døgnkvoter. Vi bruker kortvarige, nøkkelbaserte koder for nettverksadresse og innlogget konto i et privat lager. Kvoteposten inneholder verken rå adresser eller samtaletekst, og neste aktive UTC-døgn erstatter det forrige.", "Prāṇa and brief improvement share hourly and daily limits. We use short-lived keyed codes for the network address and signed-in account in private storage. The quota record contains neither raw addresses nor conversation text. The next active UTC day replaces the previous one.")}</p>
+        <p>{t("Når du ber Prāṇa om hjelp, sendes teksten og relevante meldinger fra samtalen til GroqCloud. Unngå adresser og andre personopplysninger. Utvekslingen vises midlertidig i appen. VastuNord lagrer ingen samtalehistorikk i appdatabasen.", "When you ask Prāṇa for help, your text and relevant conversation turns go to GroqCloud. Leave out addresses and other personal details. The exchange is displayed temporarily. VastuNord does not save a conversation history in its database.")}</p>
       </section>
       <section>
         <h2>{t("Bilder, film og favoritter", "Images, films and favourites")}</h2>

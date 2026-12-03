@@ -36,13 +36,13 @@ test("global controls preserve the current route, query, language and theme", as
   await expect(
     header.locator("#theme button").first(),
   ).toBeVisible();
-  await header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }).click();
+  await header.getByRole("button", { name: /^(Ask|Spør) Prāṇa$/ }).click();
   await expect(
-    page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ }),
+    page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
-    header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),
+    header.getByRole("button", { name: /^(Ask|Spør) Prāṇa$/ }),
   ).toBeFocused();
   await expect(header.getByRole("link",{name:"Open Studio"})).toHaveCount(0);
   await header.getByRole("link",{name:"VastuNord home"}).click();
@@ -70,7 +70,7 @@ for (const width of [390, 768, 1280, 1440]) {
         header.getByRole("link", { name: "VastuNord hjem" }),
       ).toBeInViewport();
       await expect(
-        header.getByRole("button", { name: /^(Ask|Spør) Prana$/ }),
+        header.getByRole("button", { name: /^(Ask|Spør) Prāṇa$/ }),
       ).toBeInViewport();
       await page.evaluate(() => window.scrollTo(0, 600));
       await expect
@@ -98,14 +98,14 @@ for (const width of [390, 768, 1280, 1440]) {
           menu.getByRole("link", { name: "Om oss" }),
         ).toHaveAttribute("aria-current", "page");
         await page.keyboard.press("Escape");
-        await header.getByRole("link", { name: "Logg inn" }).tap();
         await expect(menu).toBeHidden();
       } else {
         await expect(
           header.getByRole("link", { name: "Om oss" }),
         ).toHaveAttribute("aria-current", "page");
-        await header.getByRole("link", { name: "Logg inn" }).click();
       }
+      await expect(header.getByRole("link",{name:"Logg inn"})).toHaveCount(0);
+      await page.goto("/login");
       await expect(
         page.getByRole("button", { name: "Logg inn" }),
       ).toBeDisabled();

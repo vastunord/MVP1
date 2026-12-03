@@ -113,7 +113,7 @@ test("conditional editor controls, keyboard and dialog", async ({ page }) => {
     page.getByRole("button", { name: "Show it in winter", exact: true }),
   ).toBeDisabled();
   await page
-    .getByRole("banner").getByRole("button", { name: /^(Ask|Spør) Prana$/, exact: true })
+    .getByRole("banner").getByRole("button", { name: /^(Ask|Spør) Prāṇa$/, exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");

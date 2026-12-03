@@ -16,7 +16,7 @@ export function SupportSummary({en}:{en:boolean}) {
       setSummary(body.summary);setState("idle");
     } catch{setState("error");} finally{inFlight.current=false;}
   }
-  return <div className="vn-admin-summary"><p>{en?"Prana receives aggregate counts only.":"Prana mottar bare samlede tall."}</p>
-    <button type="button" className="mk-action" disabled={state==="working"} onClick={summarize}>{state==="working"?(en?"Summarizing…":"Oppsummerer …"):(en?"Summarize with Prana":"Oppsummer med Prana")}</button>
+  return <div className="vn-admin-summary"><p>{en?"Prāṇa receives aggregate counts only.":"Prāṇa mottar bare samlede tall."}</p>
+    <button type="button" className="mk-action" disabled={state==="working"} onClick={summarize}>{state==="working"?(en?"Summarizing…":"Oppsummerer …"):(en?"Summarize with Prāṇa":"Oppsummer med Prāṇa")}</button>
     <p role="status">{summary || (state==="limited"?(en?"Summary limit reached. Try later.":"Grensen er nådd. Prøv senere."):state==="error"?(en?"Summary unavailable. Your reports are still accessible.":"Oppsummeringen er utilgjengelig. Rapportene kan fortsatt åpnes."):"")}</p></div>;
 }

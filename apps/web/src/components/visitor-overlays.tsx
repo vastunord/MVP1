@@ -31,6 +31,11 @@ import { useNewsletterDelay } from "./newsletter-delay";
 import { NewsletterInvitation } from "./newsletter-invitation";
 import { PranaPanel } from "./prana-panel";
 import { PranaMark } from "./prana-mark";
+import { homePanel, type HomePanel } from "@/lib/homepage-surface";
+import { PrivacyNotice, privacyTitle } from "./privacy-notice";
+import { TermsNotice } from "./terms-notice";
+import { SupportForm } from "./support-form";
+import { supportTopics } from "@/lib/support";
 import "./visitor-overlays.css";
 
 const VisitorContext = createContext<{
@@ -38,7 +43,7 @@ const VisitorContext = createContext<{
   choices: CookieChoices | null;
   customize: () => void;
 } | null>(null);
-type Layer = "preferences" | "newsletter" | "prana";
+type Layer = "preferences" | "newsletter" | "prana" | HomePanel;
 const serverPreference = (): undefined => undefined;
 
 function observeLanguage(notify: () => void) {
@@ -356,12 +361,14 @@ export function VisitorExperience({
   newsletterEnabled,
   pranaEnabled,
   filmId,
+  renderOnly = false,
 }: {
   children: ReactNode;
   initialLocale: Locale;
   newsletterEnabled: boolean;
   pranaEnabled: boolean;
   filmId?: string;
+  renderOnly?:boolean;
 }) {
   const pathname = usePathname();
   const language = useSyncExternalStore(
@@ -390,6 +397,7 @@ export function VisitorExperience({
   );
   const choices = parseCookieChoices(rawConsent ?? null);
   const home = pathname === "/" || pathname === "/en";
+  const [contactTopic,setContactTopic]=useState<(typeof supportTopics)[number]>("support");
   useEffect(() => {
     void syncChoiceReceipts();
     window.addEventListener("online", syncChoiceReceipts);
@@ -451,6 +459,29 @@ export function VisitorExperience({
     setOpen({ layer: kind, pathname });
   };
   const openPrana = useEffectEvent(() => launch("prana"));
+  const openHomePanel=useEffectEvent(()=>{
+    if (!home || !renderOnly) return;
+    const url=new URL(window.location.href);
+    const panel=homePanel(url.hash.slice(1));
+    if (!panel) return;
+    if (panel==="contact") {
+      const topic=supportTopics.find(item=>item===url.searchParams.get("topic"));
+      setContactTopic(topic ?? "support");
+    }
+    url.hash="";
+    window.history.replaceState(window.history.state,"",url);
+    launch(panel);
+  });
+  useEffect(()=>{
+    if (!home || !renderOnly) return;
+    const frame=requestAnimationFrame(()=>openHomePanel());
+    const onHash=()=>openHomePanel();
+    window.addEventListener("hashchange",onHash);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange",onHash);
+    };
+  },[home,pathname,renderOnly]);
   useEffect(() => {
     const fromHeader = () => openPrana();
     window.addEventListener("vn:open-prana", fromHeader);
@@ -523,7 +554,7 @@ export function VisitorExperience({
           type="button"
           id="vn-prana-launcher"
           className="vn-dock-button vn-prana-dock"
-          aria-label={en ? "Ask Prana" : "Spør Prana"}
+          aria-label={en ? "Ask Prāṇa" : "Spør Prāṇa"}
           aria-haspopup="dialog"
           aria-expanded={layer === "prana"}
           onClick={() => layer === "prana" ? document.querySelector<HTMLButtonElement>(".vn-prana-dialog .vn-panel-close")?.click() : launch("prana")}
@@ -537,8 +568,11 @@ export function VisitorExperience({
           locale={locale}
           layer={layer}
           title={
+            layer === "privacy" ? privacyTitle(locale) :
+            layer === "terms" ? (en ? "Terms of use" : "Bruksvilkår") :
+            layer === "contact" ? (en ? "Contact us" : "Kontakt oss") :
             layer === "prana"
-              ? (en ? "Ask Prana" : "Spør Prana")
+              ? (en ? "Ask Prāṇa" : "Spør Prāṇa")
               : layer === "newsletter"
                 ? en
                   ? "VastuNord newsletter"
@@ -551,7 +585,16 @@ export function VisitorExperience({
           dismiss={close}
         >
           {layer === "prana" ? (
-            <PranaPanel dismiss={close} locale={locale} enabled={pranaEnabled} filmId={filmId} />
+            <PranaPanel dismiss={close} locale={locale} enabled={pranaEnabled} filmId={filmId} renderOnly={renderOnly} />
+          ) : layer === "privacy" ? (
+            <PrivacyNotice locale={locale} newsletterEnabled={newsletterEnabled} />
+          ) : layer === "terms" ? (
+            <TermsNotice locale={locale} />
+          ) : layer === "contact" ? (
+            <div className="vn-visitor-content">
+              <p>{en ? "We turn ideas into digital designs and would love to help you build yours." : "Vi gjør ideer til digitale design og hjelper deg gjerne med å bygge ditt."}</p>
+              <SupportForm locale={locale} topic={contactTopic} newsletter={false}/>
+            </div>
           ) : layer === "newsletter" ? display === "confirmed" ? (
             <div className="vn-visitor-content">
               <p>{en ? "Your newsletter subscription was confirmed on this browser." : "Påmeldingen til nyhetsbrevet ble bekreftet i denne nettleseren."}</p>

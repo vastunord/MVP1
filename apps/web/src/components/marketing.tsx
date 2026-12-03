@@ -13,6 +13,7 @@ import { Gallery } from "./workspace-gallery";
 import { PublishedRenders } from "./published-renders";
 import { journalOrigin } from "@/server/journal";
 import { MarketingFaq } from "./marketing-faq";
+import { homePanelHref } from "@/lib/homepage-surface";
 import "./marketing-v5.css";
 
 export const publicPages = [
@@ -71,7 +72,7 @@ export function Marketing({
   );
 }
 
-export function Footer({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
+export function Footer({ locale, compact = false, renderOnly = false }: { locale: Locale; compact?: boolean; renderOnly?: boolean }) {
   const t = messages(locale);
   const links = [
     [locale === "en" ? "Gallery" : "Galleri", publicHref("/gallery", locale)],
@@ -84,7 +85,7 @@ export function Footer({ locale, compact = false }: { locale: Locale; compact?: 
   return (
     <footer className={compact ? "mk-footer home-footer" : "mk-footer"}>
       <div className="mk-wrap">
-        {!compact && <div className="mk-footer-main">
+        {!compact && !renderOnly && <div className="mk-footer-main">
           <div>
             <Image
               unoptimized
@@ -101,12 +102,12 @@ export function Footer({ locale, compact = false }: { locale: Locale; compact?: 
           </nav>
         </div>}
         <div className="vn-footer-privacy">
-          {compact && <Link href={publicHref("/faq", locale)}>FAQs</Link>}
-          <Link href={publicHref("/terms", locale)}>{locale === "en" ? "Terms of use" : "Bruksvilkår"}</Link>
-          <Link href={publicHref("/privacy", locale)}>{locale === "en" ? "Privacy and cookies" : "Personvern og informasjonskapsler"}</Link>
+          {compact && !renderOnly && <Link href={publicHref("/faq", locale)}>FAQs</Link>}
+          <a href={renderOnly ? homePanelHref("terms",locale) : publicHref("/terms",locale)}>{locale === "en" ? "Terms of use" : "Bruksvilkår"}</a>
+          <a href={renderOnly ? homePanelHref("privacy",locale) : publicHref("/privacy",locale)}>{locale === "en" ? "Privacy and cookies" : "Personvern og informasjonskapsler"}</a>
           <CookieSettingsButton locale={locale} />
         </div>
-        {!compact && <small>{locale === "en"
+        {!compact && !renderOnly && <small>{locale === "en"
           ? "Images and AI suggestions illustrate design ideas. Verify dimensions, costs and safety with a qualified professional."
           : "Bilder og AI-forslag illustrerer designideer. Avklar mål, kostnader og sikkerhet med fagfolk."}</small>}
       </div>

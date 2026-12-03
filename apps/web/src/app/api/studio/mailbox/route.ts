@@ -5,6 +5,7 @@ import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { CaptchaUsed, captchaCookie, consumeEmailChallenge, emailChallenge, studioVerificationStatus, turnstileSettings, verifyEmailChallenge } from "@/server/studio-challenge";
 import { guestDailyAllowance, studioMailbox, guestIdentity, validDeliveryEmail } from "@/server/guest-studio";
 import { requestBody, requestContext } from "@/server/request-auth";
+import { isControlledTester } from "@/server/studio-activation";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
 import { challengeCookie, confirmStudioCode, issueStudioCode, MailboxLimited, mailboxCookie,
   mailboxSessionSeconds } from "@/server/studio-mailbox";
@@ -56,10 +57,10 @@ export async function POST(request: NextRequest) {
   try {
     if ((input.action === "challenge" || input.action === "send") && typeof input.email === "string" && validDeliveryEmail(input.email.trim())) {
       const address = input.email.trim();
-      if (process.env.VN_STUDIO_ACTIVATION_MODE==="controlled" &&
-          address.toLowerCase()!==process.env.VN_STUDIO_TEST_EMAIL?.trim().toLowerCase())
-        return reply("unavailable",503);
       const emailHash = guestIdentity("email",address,secret);
+      if (process.env.VN_STUDIO_ACTIVATION_MODE==="controlled" &&
+          !isControlledTester(emailHash,secret))
+        return reply("unavailable",503);
       if (input.action === "challenge") {
         const {nonce,binding} = emailChallenge(emailHash,secret);
         const response = NextResponse.json({binding},{headers:{"Cache-Control":"private, no-store"}});

@@ -16,6 +16,7 @@ import { privacyTitle } from "@/components/privacy-notice";
 import { authReadiness, verifiedSessionUserId } from "@/server/auth-readiness";
 import { messages, publicHref, type Locale, type MessageKey } from "@/lib/i18n";
 import { studioAuthQuery } from "@/lib/studio-return";
+import { homepageOnly } from "@/lib/homepage-surface";
 type Props = { params: Promise<{ path?: string[] }>; searchParams: Promise<{page?:string | string[]; topic?:string | string[]; intent?:string | string[]; returnTo?:string | string[]}> };
 function resolve(path: string[] = []) {
   const locale: Locale = path[0] === "en" ? "en" : "nb-NO";
@@ -23,6 +24,7 @@ function resolve(path: string[] = []) {
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, segments } = resolve((await params).path);
+  const renderOnly=homepageOnly();
   const page = segments[0];
   const t = messages(locale);
   const article =
@@ -43,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     privacy: ["Se hvordan VastuNord behandler private bilder, kontodata og personvernvalg.", "Learn how VastuNord handles private images, account data and privacy choices."],
     terms: ["Les vilkårene for bruk av VastuNord og KI-genererte bilder.", "Read the terms for using VastuNord and AI-generated images."],
   };
-  const index = publicIndexingEnabled(process.env) &&
+  const index = (!renderOnly || !page) && publicIndexingEnabled(process.env) &&
     (segments.length <= 1 ? indexableSections.some(section => section === (page || "")) : Boolean(article || journalArticle || (journal && segments.length===2)));
   return {
     title: !page ? { absolute: "VastuNord" } :
@@ -61,6 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function Page({ params, searchParams }: Props) {
   const { locale, segments } = resolve((await params).path);
+  const renderOnly=homepageOnly();
   if (segments.join("/") === "solutions/living-room-design")
     redirect(publicHref("/features", locale));
   if (segments.join("/") === "pricing")
@@ -116,6 +119,7 @@ export default async function Page({ params, searchParams }: Props) {
         authReady={authState.ready}
         signedIn={signedIn}
         home={segments.length === 0}
+        renderOnly={renderOnly}
       />
       <CookieNotice locale={locale} />
       {journal ? <main id="main" className="mk-site"><Journal locale={locale} slug={segments[2]} page={pageNumber}/></main> : authPage ? (
@@ -124,6 +128,7 @@ export default async function Page({ params, searchParams }: Props) {
           mode={authPage}
           enabled={authState.ready}
           providers={authState.providers}
+          operatorOnly={renderOnly}
         />
       ) : (
         <Marketing
@@ -134,7 +139,7 @@ export default async function Page({ params, searchParams }: Props) {
           signedIn={signedIn}
         />
       )}
-      <Footer locale={locale} compact={segments.length === 0} />
+      {!authPage || !renderOnly ? <Footer locale={locale} compact={segments.length === 0} renderOnly={renderOnly} /> : null}
     </>
   );
 }

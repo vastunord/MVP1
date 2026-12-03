@@ -20,7 +20,7 @@ test("the room study changes room, light, season and material", async ({
   );
 });
 
-test("knowledge and Prana offer local reading and accessible empty states", async ({
+test("knowledge and Prāṇa offer local reading and accessible empty states", async ({
   page,
 }) => {
   await page.goto("/app/knowledge");
@@ -36,9 +36,9 @@ test("knowledge and Prana offer local reading and accessible empty states", asyn
   await expect(main.locator("details")).toHaveCount(1);
   await main.locator("summary").click();
   await expect(main.getByText(/Legg prøver av tre/)).toBeVisible();
-  await expect(main.getByRole("link", { name: /Prana/ })).toHaveCount(0);
-  await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prana", exact:true })).click();
-  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prana$/ });
+  await expect(main.getByRole("link", { name: /Prāṇa/ })).toHaveCount(0);
+  await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prāṇa", exact:true })).click();
+  const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
   await expect(panel).toBeVisible();
   expect(await panel.evaluate((node) => node.matches(":modal"))).toBe(false);
   await panel.locator('[data-choice="tips"]').click();
@@ -54,7 +54,7 @@ test("knowledge and Prana offer local reading and accessible empty states", asyn
   await main.getByLabel("Søk i guidene").focus();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await expect(page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prana", exact:true }))).toBeFocused();
+  await expect(page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Spør Prāṇa", exact:true }))).toBeFocused();
 });
 
 test("renovation budget works and retired customer pages return to Studio", async ({ page }) => {

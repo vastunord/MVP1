@@ -14,9 +14,11 @@ class ConsultationFailure extends Error {}
 export function PranaConsultation({
   locale,
   enabled,
+  renderOnly = false,
 }: {
   locale: Locale;
   enabled: boolean;
+  renderOnly?:boolean;
 }) {
   const en = locale === "en";
   const id = useId();
@@ -97,8 +99,8 @@ export function PranaConsultation({
       if (response.status === 401 || response.status === 403)
         throw new ConsultationFailure(
           en
-            ? "Open Prana on the VastuNord website and try again."
-            : "Åpne Prana på nettstedet til VastuNord og prøv igjen.",
+            ? "Open Prāṇa on the VastuNord website and try again."
+            : "Åpne Prāṇa på nettstedet til VastuNord og prøv igjen.",
         );
       if (response.status === 429) {
         const limit = await response.json().catch(() => null);
@@ -108,8 +110,8 @@ export function PranaConsultation({
             : "Den gjeldende samtalekvoten er utilgjengelig. Du kan fortsatt lese Quick Tips.");
         throw new ConsultationFailure(
           en
-            ? "Prana is at capacity. Try again shortly or explore Quick Tips."
-            : "Prana har stor pågang. Prøv igjen snart, eller utforsk Quick Tips.",
+            ? "Prāṇa is at capacity. Try again shortly or explore Quick Tips."
+            : "Prāṇa har stor pågang. Prøv igjen snart, eller utforsk Quick Tips.",
         );
       }
       if (!response.ok) throw new Error();
@@ -144,8 +146,8 @@ export function PranaConsultation({
               error instanceof ConsultationFailure
                 ? error.message
                 : en
-                  ? "Prana couldn’t answer this time. Please try again later."
-                  : "Prana kunne ikke svare denne gangen. Prøv igjen senere.",
+                  ? "Prāṇa couldn’t answer this time. Please try again later."
+                  : "Prāṇa kunne ikke svare denne gangen. Prøv igjen senere.",
           }),
         );
       }
@@ -175,8 +177,8 @@ export function PranaConsultation({
     <div className="prana-conversation">
       <p className="prana-intro">
         {en
-          ? "Describe your space in words. Prana sees only the text you send here."
-          : "Beskriv rommet med egne ord. Prana ser bare teksten du sender her."}
+          ? "Describe your space in words. Prāṇa sees only the text you send here."
+          : "Beskriv rommet med egne ord. Prāṇa ser bare teksten du sender her."}
       </p>
       {enabled ? (
         <>
@@ -215,7 +217,7 @@ export function PranaConsultation({
             role="log"
             aria-live="polite"
             aria-relevant="additions text"
-            aria-label={en ? "Conversation with Prana" : "Samtale med Prana"}
+            aria-label={en ? "Conversation with Prāṇa" : "Samtale med Prāṇa"}
             className="prana-conversation-log"
             tabIndex={exchanges.length ? 0 : undefined}
             onScroll={(event) => {
@@ -236,9 +238,9 @@ export function PranaConsultation({
                   <p>{exchange.question}</p>
                 </div>
                 <div className="prana-message prana-message-assistant">
-                  <span className="prana-message-author">Prana</span>
+                  <span className="prana-message-author">Prāṇa</span>
                   {exchange.state === "answered" ? (
-                    <><p>{exchange.answer}</p>{exchange.reading && <a href={exchange.reading.href}>{en ? "Related reading" : "Les videre"} · {exchange.reading.title}</a>}</>
+                    <><p>{exchange.answer}</p>{!renderOnly && exchange.reading && <a href={exchange.reading.href}>{en ? "Related reading" : "Les videre"} · {exchange.reading.title}</a>}</>
                   ) : exchange.state === "pending" ? (
                     <p className="prana-thinking">
                       {en ? "Thinking…" : "Tenker …"}
@@ -299,8 +301,8 @@ export function PranaConsultation({
               placeholder={
                 hasContext
                   ? en
-                    ? "Tell Prana a little more, or ask a follow-up…"
-                    : "Fortell Prana litt mer, eller still et oppfølgingsspørsmål …"
+                    ? "Tell Prāṇa a little more, or ask a follow-up…"
+                    : "Fortell Prāṇa litt mer, eller still et oppfølgingsspørsmål …"
                   : en
                     ? "How can I bring daylight into a narrow hall?"
                     : "Hvordan kan jeg få mer dagslys inn i en smal gang?"
@@ -322,8 +324,8 @@ export function PranaConsultation({
                         ? "Send follow-up"
                         : "Send oppfølgingsspørsmål"
                       : en
-                        ? "Ask Prana"
-                        : "Spør Prana"}
+                        ? "Ask Prāṇa"
+                        : "Spør Prāṇa"}
                 </span>
                 <span aria-hidden="true">↗</span>
               </button>

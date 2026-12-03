@@ -40,7 +40,7 @@ test("an unavailable cross-project image cannot become the selected source", asy
   await expect(page.getByTestId("preview")).toBeEmpty();
 });
 
-test("pending private upload continues through Prana and cookie interactions without an automatic offer", async ({ page }) => {
+test("pending private upload continues through Prāṇa and cookie interactions without an automatic offer", async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {
     localStorage.setItem("vn-cookie-choices", JSON.stringify({ version: 1, decidedAt: new Date().toISOString(), statistics: false, marketing: false }));
@@ -66,8 +66,8 @@ test("pending private upload continues through Prana and cookie interactions wit
   await page.getByRole("button", { name: "Upload image" }).click();
   await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();
   expect(uploadRequests).toBe(1);
-  await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prana", exact:true })).click();
-  await expect(page.getByRole("dialog", { name: "Ask Prana" })).toBeVisible();
+  await page.locator(".vn-prana-dock").and(page.getByRole("button", { name: "Ask Prāṇa", exact:true })).click();
+  await expect(page.getByRole("dialog", { name: "Ask Prāṇa" })).toBeVisible();
   await page.clock.fastForward(60_000);
   await expect(page.getByRole("dialog", { name: "Vastu Nord newsletter" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();

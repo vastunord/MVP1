@@ -10,7 +10,7 @@ import { intakeQuota, IntakeLimited } from "@/server/intake";
 import { resultExpiry } from "@/server/private-result-expiry";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
 import { requestBody } from "@/server/request-auth";
-import { guestActivation } from "@/server/studio-activation";
+import { guestActivation, isControlledTester } from "@/server/studio-activation";
 import { advanceGuestBatch, admitGuestBatch, batchStatus, childContactId, guestBatchRequest, findOwnedGuestBatch, ownedGuestBatch, checkBatchReplay } from "@/server/studio-batches";
 import { CaptchaUsed, consumeEmailChallenge, emailChallenge, generationAction, generationCaptchaCookie, turnstileSettings, verifyEmailChallenge } from "@/server/studio-challenge";
 import { mailboxCookie } from "@/server/studio-mailbox";
@@ -90,7 +90,7 @@ async function handle(request:NextRequest,write:boolean) {
       }
       if (write && provider) {
         const allowed=Boolean(activation && (activation.mode==="public" ||
-          principal===guestIdentity("email",process.env.VN_STUDIO_TEST_EMAIL ?? "",secret)));
+          isControlledTester(principal,secret)));
         const jobs=await advanceGuestBatch(db,{key:provider.key,fundingSource:"noncommercial",
           campaignId:activation?.budget ?? batch.budget,quoteMicrousd:batch.manifest.quote},actor,batch,allowed);
         const delivery=await sendReadyGuestBatch(db,batch,scope.workspaceId,jobs,secret).catch(()=>"failed");
@@ -99,7 +99,7 @@ async function handle(request:NextRequest,write:boolean) {
       return reply({jobs:await batchStatus(db,batch)});
     }
     if (!activation || !provider || (activation.mode==="controlled" &&
-        principal!==guestIdentity("email",process.env.VN_STUDIO_TEST_EMAIL ?? "",secret)))
+        !isControlledTester(principal,secret)))
       return reply({error:"Funded guest rendering unavailable"},503);
     if (request.headers.get("content-type")?.split(";")[0]!=="application/json") return reply({error:"Invalid request"},415);
     const {token,binding,email,language,consentReceipt,...fields}=await requestBody(request);
@@ -136,10 +136,10 @@ async function handle(request:NextRequest,write:boolean) {
     if ((await guestDailyAllowance(db,principal)).remaining<input.count)
       return reply({error:"Daily Studio limit reached"},429);
     const settings=pranaSettings(process.env);
-    if (!settings) return reply({error:"Prana is currently unavailable"},503);
+    if (!settings) return reply({error:"Prāṇa is currently unavailable"},503);
     if (obviousMisuse(input.prompt)) return reply({error:"Describe a design change"},422);
     if (!await reserveConsultation(visitorQuotaStore(),ip,secret,Date.now(),principal))
-      return reply({error:"Prana allowance reached"},429);
+      return reply({error:"Prāṇa allowance reached"},429);
     const refined=await askPrana({question:input.prompt,language:locale,key:settings.key,mode:"improve"});
     if (refined.kind!=="home" || !refined.answer.trim() || refined.answer.length>4000)
       return reply({error:"Describe a design change"},422);
@@ -154,7 +154,7 @@ async function handle(request:NextRequest,write:boolean) {
     return reply({id:input.id},202);
   } catch (error) {
     if (error instanceof RenderError) return reply({error:error.message},error.status);
-    if (error instanceof GroqLimitReached) return reply({error:"Prana is at capacity"},429);
+    if (error instanceof GroqLimitReached) return reply({error:"Prāṇa is at capacity"},429);
     if (error instanceof CaptchaUsed || error instanceof IntakeLimited) return reply({error:"Verification used or rate limited"},429);
     return reply({error:"Private Studio unavailable"},503);
   } finally {

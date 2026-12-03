@@ -43,7 +43,7 @@ export function StudioPrompt({
       <div className="prompt-tools">
         {showImprove && <label>
           <input type="checkbox" checked={allowed} onChange={event=>setAllowedBrief(event.target.checked ? value : null)}/>
-          {en ? "Allow Prana to send this brief for text refinement." : "Tillat at Prana sender denne beskrivelsen til tekstforbedring."}
+          {en ? "Allow Prāṇa to send this brief for text refinement." : "Tillat at Prāṇa sender denne beskrivelsen til tekstforbedring."}
         </label>}
         {showImprove && <button
           type="button"
@@ -55,8 +55,8 @@ export function StudioPrompt({
               ? "Improving…"
               : "Forbedrer …"
             : en
-              ? "Improve with Prana"
-              : "Forbedre med Prana"}
+              ? "Improve with Prāṇa"
+              : "Forbedre med Prāṇa"}
         </button>}
         <small>{value.length} / {limit}</small>
       </div>

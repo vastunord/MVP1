@@ -1,5 +1,5 @@
 import {Prisma} from "@/generated/prisma/client";
-import {pranaSupportPrefix} from "@/lib/support";
+import {pranaSupportDisplayPrefix,pranaSupportPrefix} from "@/lib/support";
 import type {ReportFilter,ReportResult,ReportRow} from "@/lib/report-explorer";
 import {readRenderReport} from "./render-report";
 
@@ -7,7 +7,9 @@ import {readRenderReport} from "./render-report";
 export async function readReport(tx:Prisma.TransactionClient,f:ReportFilter,exporting=false):Promise<ReportResult>{
   if(f.tab==="activity")return readRenderReport(tx,f,exporting);
   const enquiries=Prisma.sql`SELECT id::text,name,email,CASE WHEN "resolvedAt" IS NULL THEN 'open' ELSE 'resolved' END AS status,
-    locale,topic||' · '||message AS detail,"createdAt" AS at FROM "SupportRequest"`;
+    locale,topic||' · '||CASE WHEN starts_with(message,${pranaSupportPrefix})
+      THEN ${pranaSupportDisplayPrefix}||substr(message,${pranaSupportPrefix.length+1}::int)
+      ELSE message END AS detail,"createdAt" AS at FROM "SupportRequest"`;
   const views={
     enquiries,prana:Prisma.sql`${enquiries} WHERE starts_with(message,${pranaSupportPrefix})`,
     newsletter:Prisma.sql`SELECT id::text,email AS name,email,CASE WHEN "unsubscribedAt" IS NOT NULL THEN 'withdrawn'

@@ -3,6 +3,7 @@ import { FreeStudio } from "./free-studio";
 import { studioVerificationStatus } from "@/server/studio-challenge";
 import { guestActivation } from "@/server/studio-activation";
 import { pranaSettings } from "@/server/prana";
+import { homepageOnly } from "@/lib/homepage-surface";
 import { HeroLight } from "./hero-light";
 import type { Locale } from "@/lib/i18n";
 import "./home-photo-hero.css";
@@ -24,7 +25,7 @@ export function HomePhotoHero({locale, signedIn}: {locale:Locale; signedIn?:bool
           <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}<br/>{en ? "before it exists." : "før det finnes."}</h1>
           <p>{en ? "Describe the space you imagine, with or without a reference image." : "Beskriv rommet du ser for deg, med eller uten referansebilde."}</p>
         </div>
-        <FreeStudio home locale={locale} member={signedIn} guestRendering={Boolean(guestActivation())} improveEnabled={Boolean(pranaSettings(process.env))}
+        <FreeStudio home renderOnly={homepageOnly()} locale={locale} member={signedIn} guestRendering={Boolean(guestActivation())} improveEnabled={Boolean(pranaSettings(process.env))}
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}
           sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined}/>
       </div>

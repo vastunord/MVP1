@@ -7,7 +7,7 @@ import {
 } from "@/lib/report-explorer";
 
 const words:Record<string,[string,string]>={newsletter:["Nyhetsbrev","Newsletter"],enquiries:["Henvendelser","Enquiries"],
-  prana:["Delte Prana-samtaler","Shared Prana conversations"],activity:["Studioaktivitet","Studio activity"],
+  prana:["Delte Prāṇa-samtaler","Shared Prāṇa conversations"],activity:["Studioaktivitet","Studio activity"],
   confirmed:["Bekreftet","Confirmed"],pending:["Venter","Pending"],withdrawn:["Avmeldt","Unsubscribed"],open:["Åpen","Open"],resolved:["Løst","Resolved"],
   QUEUED:["I kø","Queued"],RUNNING:["Pågår","Running"],SUCCEEDED:["Fullført","Completed"],FAILED:["Mislykket","Failed"],CANCELLED:["Avbrutt","Cancelled"],
   UNCERTAIN:["Uavklart","Uncertain"],sending:["Sender","Sending"],retry:["Nytt forsøk","Retry scheduled"],accepted:["Akseptert","Accepted"],

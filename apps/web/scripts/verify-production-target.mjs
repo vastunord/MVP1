@@ -5,6 +5,7 @@ import { studioVerificationStatus } from "../src/server/studio-challenge.ts";
 import { releaseServiceChecks } from "../src/server/release-service-checks.ts";
 import { readStudioExposure } from "../src/server/studio-daily-cost.ts";
 import { guestDailyAllowance, guestIdentity } from "../src/server/guest-studio.ts";
+import { controlledTestEmails } from "../src/server/studio-activation.ts";
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import { controlledRenderingAllowanceReady } from "../src/lib/studio-test-access.ts";
 import { noncommercialSupplyReady } from "../src/server/retail-render-budget.ts";
@@ -255,16 +256,17 @@ if (process.env.VERCEL_ENV === "production") {
               count(*) FILTER(WHERE a.state='UNCERTAIN')::int AS uncertain
               FROM "RetailSupplierBudget" b LEFT JOIN "RetailSupplierAttempt" a ON a."budgetId"=b.id
               WHERE b.id=$1 GROUP BY b.id`, [process.env.MNML_NONCOMMERCIAL_BUDGET_ID]);
-            const principal=guestIdentity("email",process.env.VN_STUDIO_TEST_EMAIL,process.env.BETTER_AUTH_SECRET);
-            const allowance=await guestDailyAllowance(adapter, principal);
-            const capacitySafe=Boolean(budget?.active && budget.maxAttempts===5 && String(budget.maxMicrousd)==="495000" &&
+            const principals=controlledTestEmails().map(address=>guestIdentity("email",address,process.env.BETTER_AUTH_SECRET));
+            const allowance=principals.length ? await guestDailyAllowance(adapter, principals[0]) : null;
+            const capacitySafe=Boolean(principals.length && (!controlled || principals.length===2) &&
+              budget?.active && budget.maxAttempts===5 && String(budget.maxMicrousd)==="495000" &&
               budget.maxUnitMicrousd===99000 && !overrun && BigInt(exposure) <= 10000000n);
             if (controlled) verified=capacitySafe;
-            console.log("VN Production controlled readiness",JSON.stringify({verified:capacitySafe,budget,allowance}));
+            console.log("VN Production controlled readiness",JSON.stringify({verified:capacitySafe,authorizedTesters:principals.length,budget,allowance}));
             if (controlledEvidence) {
               const id=process.env.MNML_NONCOMMERCIAL_BUDGET_ID;
               const {rows:[mailbox]}=await db.query(`SELECT count(*)::int AS "verifiedSessions"
-                FROM "Verification" WHERE id LIKE 'vn:studio-mail:session:%' AND value=$1 AND "expiresAt">now()`,[principal]);
+                FROM "Verification" WHERE id LIKE 'vn:studio-mail:session:%' AND value=ANY($1::text[]) AND "expiresAt">now()`,[principals]);
               const {rows:[totals]}=await db.query(`WITH scoped AS (
                 SELECT j."submissionSettings"->>'batch' AS batch,j."providerJobId",j.state,a.state AS accounting,
                   g."deliveredAt",j."chargedUsd",a."settledMicrousd",
@@ -283,7 +285,7 @@ if (process.env.VERCEL_ENV === "production") {
                   AND admission.metadata#>>'{manifest,supplierScope}'='mnml-api-terms-20261023-private-synthetic-evaluation'
                 LEFT JOIN "Asset" asset ON asset.id=j."outputAssetId" AND asset."workspaceId"=j."workspaceId"
                   AND asset."projectId"=j."projectId" AND asset.state='VALIDATED'
-                WHERE a."budgetId"=$1 AND g."emailHash"=$2
+                WHERE a."budgetId"=$1 AND g."emailHash"=ANY($2::text[])
               ), group_sizes AS (SELECT count(*) AS outputs FROM scoped GROUP BY batch)
               SELECT count(*)::int AS outputs,count("providerJobId")::int AS "providerJobs",
                 count(*) FILTER(WHERE state='SUCCEEDED')::int AS ready,
@@ -294,7 +296,7 @@ if (process.env.VERCEL_ENV === "production") {
                 (SELECT count(*)::int FROM group_sizes WHERE outputs=1) AS singles,
                 (SELECT count(*)::int FROM group_sizes WHERE outputs>1) AS "multiOutputBatches",
                 coalesce(sum("chargedUsd"*1000000),0)::bigint AS "grossMicrousd",
-                coalesce(sum("settledMicrousd"),0)::bigint AS "settledMicrousd" FROM scoped`,[id,principal]);
+                coalesce(sum("settledMicrousd"),0)::bigint AS "settledMicrousd" FROM scoped`,[id,principals]);
               console.log("VN Production controlled outcomes",JSON.stringify({mailbox,totals}));
             }
           }

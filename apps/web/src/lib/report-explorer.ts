@@ -86,7 +86,7 @@ export const renderReportGroups:RenderGroup[]=[
   ]],
   ["Inputs and prompts","Inndata og instruksjoner",[
     ["sourceCount","Source count","Antall kildefiler"],["originalPrompt","Original brief","Opprinnelig beskrivelse","long"],
-    ["refinedPrompt","Prana-refined brief","Beskrivelse bearbeidet av Prana","long"],
+    ["refinedPrompt","Prāṇa-refined brief","Beskrivelse bearbeidet av Prāṇa","long"],
     ["effectivePrompt","Effective provider prompt","Instruksjon til leverandøren","long"],["promptVersion","Prompt version","Versjon av instruksjonen"],
     ["tool","Tool","Verktøy"],["model","Studio model","Studio-modell"],["providerModel","Provider model","Leverandørmodell"],
     ["provider","Provider","Leverandør"],["operation","Operation","Operasjon"],["ratio","Aspect ratio","Bildeformat"],

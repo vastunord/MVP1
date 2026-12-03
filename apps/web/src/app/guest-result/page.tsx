@@ -2,6 +2,7 @@ import Link from "next/link";
 import { GuestDownload } from "@/components/guest-download";
 import { Footer } from "@/components/marketing";
 import { Header, type Theme } from "@/components/header";
+import { homepageOnly } from "@/lib/homepage-surface";
 import { headers, cookies } from "next/headers";
 
 export const metadata = {
@@ -17,14 +18,14 @@ export default async function GuestResult() {
   const en = locale === "en";
   return (
     <>
-      <Header locale={locale} theme={theme} />
+      <Header locale={locale} theme={theme} renderOnly={homepageOnly()} />
       <main className="vn-result-page" id="main">
         <p className="vn-result-lead">VastuNord Studio</p>
         <h1>{en ? "Your private renders" : "Dine private bilder"}</h1>
         <GuestDownload en={en} />
         <Link className="vn-result-back" href={en ? "/en" : "/"} prefetch={false}>{en ? "Back to VastuNord" : "Tilbake til VastuNord"}</Link>
       </main>
-      <Footer locale={locale} />
+      <Footer locale={locale} renderOnly={homepageOnly()} />
     </>
   );
 }

@@ -7,7 +7,7 @@ const tag = `<yt:channelId>${channelId}</yt:channelId>`;
 const entry = (channel: string, id: string) =>
   `<entry><yt:channelId>${channel}</yt:channelId><yt:videoId>${id}</yt:videoId></entry>`;
 
-test("Prana shows only a real entry from the configured public channel", async (t) => {
+test("Prāṇa shows only a real entry from the configured public channel", async (t) => {
   const cases = [
     { xml: `<feed>${tag}</feed>`, status: 200, videoId: null },
     { xml: `<feed>${tag}${entry(channelId, "testFilm001")}</feed>`, status: 200, videoId: "testFilm001" },

@@ -91,7 +91,7 @@ test("room choice images, output media, keyboard input and collapsed groups work
     page.getByRole("group", { name: "Første referanse" }).getByRole("radio"),
   ).toBeDisabled();
   await expect(
-    page.getByRole("button", { name: "Forbedre med Prana" }),
+    page.getByRole("button", { name: "Forbedre med Prāṇa" }),
   ).toBeDisabled();
   expect(
     await page.evaluate(
@@ -170,7 +170,7 @@ test("season cards update the palette and multiple cleanup choices remain indepe
   await clutter.getByRole("checkbox", { name: "Kabler" }).check();
   await clutter.getByRole("checkbox", { name: "Søppeldunker" }).uncheck();
   await expect(clutter.getByRole("checkbox", { name: "Kabler" })).toBeChecked();
-  await expect(page.getByRole("button", { name: "Forbedre med Prana" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Forbedre med Prāṇa" })).toHaveCount(0);
 });
 
 test("mask-based deletion is gated and manual enhancement exports a pixel-adjusted copy", async ({ page }) => {

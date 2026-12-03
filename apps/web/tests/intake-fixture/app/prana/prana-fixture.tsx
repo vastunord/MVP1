@@ -8,7 +8,7 @@ export function PranaFixture({ locale }: { locale: Locale }) {
   const [open, setOpen] = useState(true);
   return (
     <main style={{ minHeight: "150vh", padding: "24px" }}>
-      <h1 style={{ fontSize: "24px" }}>Local Prana fixture</h1>
+      <h1 style={{ fontSize: "24px" }}>Local Prāṇa fixture</h1>
       <p>
         Synthetic replies only. No provider request, account action or charge.
       </p>
@@ -19,19 +19,19 @@ export function PranaFixture({ locale }: { locale: Locale }) {
         className="vn-dock-button vn-prana-dock"
         onClick={() => setOpen(true)}
       >
-        Open Prana
+        Open Prāṇa
       </button>
       {open && (
         <aside
           role="dialog"
-          aria-label="VastuNord Prana"
+          aria-label="VastuNord Prāṇa"
           className="vn-visitor-dialog vn-prana-dialog"
         >
           <header className="vn-panel-heading">
-            <h2>VastuNord Prana</h2>
+            <h2>VastuNord Prāṇa</h2>
             <button
               className="vn-panel-close"
-              aria-label="Close Prana"
+              aria-label="Close Prāṇa"
               onClick={() => setOpen(false)}
             >
               ×

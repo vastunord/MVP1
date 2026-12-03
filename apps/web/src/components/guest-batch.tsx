@@ -99,7 +99,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       const saved=await fetch(endpoint("status",id),{cache:"no-store"}).catch(()=>null);
       if (saved?.ok) {rememberBatch(id);setBatch(id);}
       else setNotice(error instanceof Error && error.message==="429"
-        ? t("Prana or Studio has reached its current limit. Try again later.","Prana eller Studio har nådd sin grense. Prøv igjen senere.")
+        ? t("Prāṇa or Studio has reached its current limit. Try again later.","Prāṇa eller Studio har nådd sin grense. Prøv igjen senere.")
         : t("Generation could not start. Check your description and try verification again.","Genereringen startet ikke. Sjekk beskrivelsen og prøv bekreftelsen på nytt."));
     } finally {setBinding("");inFlight.current=false;setBusy(false);}
   },[binding,consentReceipt,permitted,t]);

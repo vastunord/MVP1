@@ -1,15 +1,26 @@
 import { authBaseUrl } from "./auth-readiness.ts";
-import { validDeliveryEmail } from "./guest-studio.ts";
+import { guestIdentity, validDeliveryEmail } from "./guest-studio.ts";
 import { productionStore } from "./production-target.ts";
 import { guestBudgetId } from "./retail-render-budget.ts";
 import { studioVerificationStatus } from "./studio-challenge.ts";
+
+export function controlledTestEmails(env: Record<string, string | undefined> = process.env) {
+  const primary=env.VN_STUDIO_TEST_EMAIL?.trim().toLowerCase() ?? "";
+  const second=env.VN_STUDIO_SECOND_TEST_EMAIL?.trim().toLowerCase() ?? "";
+  if (!validDeliveryEmail(primary) || (second && (!validDeliveryEmail(second) || second===primary))) return [];
+  return second ? [primary,second] : [primary];
+}
+
+export function isControlledTester(principal:string, secret:string, env:Record<string,string|undefined> = process.env) {
+  return controlledTestEmails(env).some(email=>guestIdentity("email",email,secret)===principal);
+}
 
 export function guestActivation(env: Record<string, string | undefined> = process.env) {
   const budget = guestBudgetId(env);
   const mode = env.VN_STUDIO_ACTIVATION_MODE;
   const scope = env.VN_STUDIO_MNML_PROCESSING_SCOPE?.trim() ?? "";
   const allowedScope = mode==="controlled"
-    ? scope==="mnml-api-terms-20261023-private-synthetic-evaluation" && validDeliveryEmail(env.VN_STUDIO_TEST_EMAIL?.trim() ?? "")
+    ? scope==="mnml-api-terms-20261023-private-synthetic-evaluation" && controlledTestEmails(env).length>0
     : mode==="public" && /^reviewed-[a-z0-9][a-z0-9-]{1,80}$/.test(scope);
   if (!budget || !Object.values(studioVerificationStatus(env)).every(Boolean) ||
       authBaseUrl(env) !== "https://vastunord-web.vercel.app" || env.BLOB_STORE_ID !== productionStore ||

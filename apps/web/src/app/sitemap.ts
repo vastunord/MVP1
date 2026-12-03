@@ -7,10 +7,15 @@ import { marketingResources } from "@/lib/marketing-resources";
 import { studySlugs } from "@/lib/visual-studies";
 import { sitemapOrigin } from "@/server/discovery";
 import { journalOrigin } from "@/server/journal";
+import { homepageOnly } from "@/lib/homepage-surface";
 export const dynamic = "force-dynamic";
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = sitemapOrigin(process.env);
   if (!origin) return [];
+  if (homepageOnly()) {
+    const languages=publicPageUrls("/",origin);
+    return Object.values(languages).map(url=>({url,alternates:{languages}}));
+  }
   const slugs = new Set([
     ...marketingResources("en").articles.map((article) => article.id),
     ...studySlugs,

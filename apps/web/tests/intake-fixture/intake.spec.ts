@@ -650,7 +650,7 @@ test("actual Editor retains tool, locale, brief, style and source through create
   await showWorkspace(page);
   await expect(page.getByRole("radio", { name: "New room" })).toBeChecked();
 });
-test("Prana protects text composition, submits with Enter and sends answered context once", async ({ page }) => {
+test("Prāṇa protects text composition, submits with Enter and sends answered context once", async ({ page }) => {
   const requests: Array<{question:string; history:unknown[]}> = [];
   page.on("request", request => {
     if (new URL(request.url()).pathname === "/api/prana" && request.method() === "POST") requests.push(request.postDataJSON());
