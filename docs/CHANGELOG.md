@@ -6,6 +6,10 @@
 - 2026-12-02: Rebuilt both homepages around a full-screen photograph and compact creation bar. Removed the homepage marketing sections and motion controls. Added custom Prajñā mode icons and stronger pointer-driven dither and refraction.
 - 2026-12-02: Redesigned the bilingual homepage with a responsive Astra composer, editable image preferences, inline Prana improvement and downloadable local design briefs.
 
+## 3 December 2026 · UI refinement source candidate
+
+Fixed light and system/light composer focus contrast, consolidated Prana marks, clarified the theme icon, bounded the idle animation work, and simplified Contact with inline Prana and microphone actions. Contact editing preserves the visitor's questions, supports complete enquiries and Undo, and rejects truncated provider replies. Narrow contact layouts retain visible submission and clear controls. Production deployment is pending the existing protected release channel. [Acceptance](evidence/20261203-ui-refinement/ACCEPTANCE.md).
+
 - 2026-12-02: Applied the brand guide typeface and palette to the homepage composer, replaced the floating Prana label with its logo and four destinations, and removed Open Studio calls to action.
 
 - 2026-12-02: Applied Considered Light framing to the existing homepage photograph with a pausable light sweep, cursor refraction and localized ASCII dithering.

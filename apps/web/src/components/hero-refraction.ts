@@ -18,6 +18,7 @@ uniform vec2 origin;
 uniform vec2 cursor;
 uniform float energy;
 uniform float phase;
+uniform float atmosphere;
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -27,7 +28,7 @@ void main() {
   vec2 offset = px - cursor;
   float radius = clamp(min(size.x, size.y) * .39, 125., 285.);
   float distanceFromCursor = length(offset) / radius;
-  if (distanceFromCursor > 1. || energy < .01) {
+  if (atmosphere < .01 && (distanceFromCursor > 1. || energy < .01)) {
     gl_FragColor = vec4(0.);
     return;
   }
@@ -40,6 +41,10 @@ void main() {
   float ripple = sin(distanceFromCursor * 18. - phase * 1.35 + drift);
   vec2 bend = (direction * (6. * ripple - 10. * (1. - distanceFromCursor))
               + swirl * drift * 5.) * envelope;
+  // A quiet, whole-surface drift remains when the pointer rests. It uses the same
+  // texture and single pass; there are no particle textures or feedback buffers.
+  vec2 tide = vec2(sin(uv.y * 6. + phase * .13), cos(uv.x * 5. - phase * .11));
+  bend += tide * atmosphere * .65;
   vec2 sampleUV = origin + (uv + bend / size) * crop;
   vec3 color = texture2D(photo, sampleUV).rgb;
 
@@ -56,19 +61,28 @@ void main() {
   if (kind > 2.5) ink = min(ink, length(vec2(mark.x, max(abs(mark.y) - 2.35, 0.))));
   float glyph = (1. - smoothstep(.45, 1.35, ink)) * smoothstep(.04, .54, hash(cell));
   vec3 pigment = mix(vec3(.21,.27,.23), vec3(1.,.93,.78), 1. - smoothstep(.37,.86,tone));
-  color = mix(color, pigment, glyph * .82);
+  float veil = atmosphere * (.045 + .025 * (.5 + .5 * sin(uv.x * 4. + uv.y * 3. + phase * .12)));
+  color = mix(color, pigment, glyph * mix(.34, .7, min(1., envelope * 2.)));
 
   // Broad specular bands refract existing room light through the moving lens.
   float caustic = exp(-13. * abs(distanceFromCursor - .39 - .063 * drift));
   float rim = exp(-17. * abs(distanceFromCursor - .69 + .034 * drift));
-  color += vec3(.16,.16,.115) * caustic + vec3(.17,.115,.066) * rim;
-  gl_FragColor = vec4(color, min(1., envelope * 1.22));
+  color += (vec3(.11,.11,.08) * caustic + vec3(.1,.07,.04) * rim) * min(1., energy * 3.);
+  gl_FragColor = vec4(color, min(.78, veil + envelope));
 }`;
+
+// CSS-pixel caps intentionally ignore devicePixelRatio. At most one 1120×700
+// drawing surface and one 1280×800 source texture exist for this decorative pass.
+const MAX_DRAW_WIDTH = 1120;
+const MAX_DRAW_HEIGHT = 700;
+const MAX_TEXTURE_WIDTH = 1280;
+const MAX_TEXTURE_HEIGHT = 800;
 
 export function createRefraction(canvas: HTMLCanvasElement, image: HTMLImageElement, ambient = false) {
   const gl = canvas.getContext("webgl", {
     alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false,
     powerPreference: "low-power", failIfMajorPerformanceCaveat: true,
+    preserveDrawingBuffer: false,
   });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -86,6 +100,10 @@ export function createRefraction(canvas: HTMLCanvasElement, image: HTMLImageElem
       if (!shader) throw Error();
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        gl.deleteShader(shader);
+        throw Error();
+      }
       gl.attachShader(program, shader);
       gl.deleteShader(shader);
     }
@@ -102,16 +120,34 @@ export function createRefraction(canvas: HTMLCanvasElement, image: HTMLImageElem
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    const scale = Math.min(1, MAX_TEXTURE_WIDTH / image.naturalWidth, MAX_TEXTURE_HEIGHT / image.naturalHeight);
+    if (scale < 1) {
+      const sample = document.createElement("canvas");
+      sample.width = Math.max(1, Math.floor(image.naturalWidth * scale));
+      sample.height = Math.max(1, Math.floor(image.naturalHeight * scale));
+      const context = sample.getContext("2d", { alpha: false });
+      if (!context) throw Error();
+      context.drawImage(image, 0, 0, sample.width, sample.height);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+      // Release the temporary CPU surface immediately after upload.
+      sample.width = sample.height = 1;
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    }
     if (gl.getError() !== gl.NO_ERROR) throw Error();
     const uniform = (name: string) => gl.getUniformLocation(program, name);
     const cursor = uniform("cursor"), energy = uniform("energy"), phase = uniform("phase");
     const size = uniform("size"), crop = uniform("crop"), origin = uniform("origin");
+    gl.uniform1f(uniform("atmosphere"), ambient ? 0 : 1);
     return {
       resize(width: number, height: number) {
-        const resolution = Math.min(1, 1120 / width, 700 / height);
-        canvas.width = Math.max(1, Math.round(width * resolution));
-        canvas.height = Math.max(1, Math.round(height * resolution));
+        if (width <= 0 || height <= 0) return;
+        const resolution = Math.min(1, MAX_DRAW_WIDTH / width, MAX_DRAW_HEIGHT / height);
+        const nextWidth = Math.max(1, Math.floor(width * resolution));
+        const nextHeight = Math.max(1, Math.floor(height * resolution));
+        // Resizing an unchanged canvas reallocates its drawing buffer.
+        if (canvas.width !== nextWidth) canvas.width = nextWidth;
+        if (canvas.height !== nextHeight) canvas.height = nextHeight;
         gl.viewport(0, 0, canvas.width, canvas.height);
         const cover = Math.max(width / image.naturalWidth, height / image.naturalHeight);
         const u = width / (image.naturalWidth * cover), v = height / (image.naturalHeight * cover);

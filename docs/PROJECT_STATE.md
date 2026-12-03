@@ -1,5 +1,15 @@
 # Vastu Nord — current project handoff (living document)
 
+## 3 December 2026 · Composer contrast, Prana identity and contact editing candidate
+
+Implemented the requested focused refinements on top of `9221443917ca77d721a3da263a3251332a59cc12`: dark focus border and readable light-theme composer text (including system/light), one canonical Prana mark with stable proportions, distinct sun/moon theme icons, calm bounded background rendering, and inline contact Prana/microphone controls. Contact now uses Full Name / Fullt navn. Its editor preserves the visitor as author and VastuNord as recipient, keeps multiple questions and relevant detail, and offers Undo after an accepted rewrite.
+
+Final local Production build, explicit typecheck, full ESLint and all 181 unit tests passed. Browser inspection verified composer focus colours, canonical loaded marks, keyboard tooltips, both contact themes and the English/Norwegian contact layout at 320×568. Both submit buttons fit without horizontal overflow; the small-screen newsletter badge no longer covers submission. The browser exercised the moving CSS background fallback; real hardware GPU performance and a live Groq rewrite remain unverified. The expanded Playwright regression was not executed because the browser binary download was denied by the environment network policy.
+
+**This is a source candidate, not a new Production deployment.** Last confirmed public baseline remains application `942c587`, deployment `dpl_FRDZnu5bFVfnq5ktB6KHtTzArA4U`. The connected Vercel account returned 404 for the pinned project and an empty matching project list. GitHub source publication is available, but this session has neither authenticated Git tag push nor a connector operation for creating the protected release tags. Do not modify release triggers or protections to bypass that missing access. Use the existing controlled stage/promote workflow when a permitted release channel is available. [Acceptance, evidence limits and exact continuation](evidence/20261203-ui-refinement/ACCEPTANCE.md).
+
+No database migration, paid render, result email, contact enquiry, budget mutation or public-render activation was performed for these refinements.
+
 ## 2 December 2026 · Website and controlled Studio refinement
 
 The homepage uses direct file selection, a microphone icon, a compact Render disclosure and verification, a visible cookie control, distinct themes and subdued autonomous light movement. Knowledge merges the legacy guides into the public route. Contact, About, footer and the shared Prana mark use the updated brand presentation.

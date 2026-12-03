@@ -30,6 +30,7 @@ import {
 import { useNewsletterDelay } from "./newsletter-delay";
 import { NewsletterInvitation } from "./newsletter-invitation";
 import { PranaPanel } from "./prana-panel";
+import { PranaMark } from "./prana-mark";
 import "./visitor-overlays.css";
 
 const VisitorContext = createContext<{
@@ -536,7 +537,7 @@ export function VisitorExperience({
           aria-expanded={layer === "prana"}
           onClick={() => layer === "prana" ? document.querySelector<HTMLButtonElement>(".vn-prana-dialog .vn-panel-close")?.click() : launch("prana")}
         >
-          <Image alt="" src="/brand/prana.svg" unoptimized width={33} height={33} />
+          <PranaMark size={36}/>
         </button>
       </div>
       {layer && (

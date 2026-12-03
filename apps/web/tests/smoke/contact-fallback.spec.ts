@@ -34,7 +34,7 @@ test("contact improvement sends only the description and retains the draft if a 
   await page.route("**/api/studio/improve", async route => {
     bodies.push(route.request().postDataJSON());
     await route.fulfill({status:bodies.length === 1 ? 401 : 200,
-      json:bodies.length === 1 ? {error:"Verified sign-in required"} : {kind:"home",answer:"A warm, layered living room."}});
+      json:bodies.length === 1 ? {error:"Verified sign-in required"} : {kind:"home",answer:"I would like help creating a warm, layered living room. Could you advise me?"}});
   });
   await page.goto("/en/contact");
   const form = page.locator("#contact-form");
@@ -45,9 +45,52 @@ test("contact improvement sends only the description and retains the draft if a 
   await expect(form.getByRole("status")).toContainText("session could not be verified");
   await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("Warm layers for the room");
   await form.getByRole("button",{name:"Improve with Prana"}).click();
-  await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("A warm, layered living room.");
+  await expect(form.getByRole("textbox",{name:"Message",exact:true})).toHaveValue("I would like help creating a warm, layered living room. Could you advise me?");
   expect(bodies).toEqual(Array(2).fill({question:"Warm layers for the room",language:"en",purpose:"enquiry"}));
 });
+
+for (const en of [false, true]) {
+  test(`contact tools are inline, named and preserve the visitor's enquiry · ${en ? "en" : "nb"}`, async ({page}) => {
+    const original = en ? "my render wont download can you help me" : "jeg får ikke lastet ned bildet mitt kan dere hjelpe";
+    const improved = en ? "I cannot download my render. Could you help me?" : "Jeg får ikke lastet ned bildet mitt. Kan dere hjelpe meg?";
+    const bodies: Record<string, unknown>[] = [];
+    await page.route("**/api/studio/improve", async route => {
+      bodies.push(route.request().postDataJSON());
+      await route.fulfill({status:200,json:{kind:"home",answer:improved}});
+    });
+    await page.goto((en ? "/en" : "") + "/contact");
+    const form = page.locator("#contact-form form");
+    await expect(form.getByRole("textbox",{name:en?"Full Name":"Fullt navn",exact:true})).toBeVisible();
+    await expect(form.locator("details, summary")).toHaveCount(0);
+    const editor = form.locator(".vn-support-message-editor");
+    const improve = editor.getByRole("button",{name:en?"Improve with Prana":"Forbedre med Prana",exact:true});
+    const mic = editor.getByRole("button",{name:en?/Dictat/:/Dikter/});
+    await expect(improve.locator("img")).toHaveAttribute("src","/brand/prana.svg");
+    await expect(mic.locator("svg")).toBeVisible();
+    await improve.focus();
+    await expect(improve.locator(".vn-support-tool-tip")).toBeVisible();
+    await expect(form.locator(".vn-support-writing-help")).toContainText("Groq");
+    await expect(form).not.toContainText("Azure");
+    await editor.locator("textarea").fill(original);
+    await improve.click();
+    await expect(editor.locator("textarea")).toHaveValue(improved);
+    expect(bodies).toEqual([{question:original,language:en?"en":"nb-NO",purpose:"enquiry"}]);
+    const area = (await editor.locator("textarea").boundingBox())!;
+    const microphone = (await mic.boundingBox())!;
+    expect(microphone.x).toBeGreaterThan(area.x+area.width/2);
+    expect(microphone.y).toBeGreaterThan(area.y+area.height/2-8);
+    expect(microphone.x+microphone.width).toBeLessThanOrEqual(area.x+area.width);
+    expect(microphone.y+microphone.height).toBeLessThanOrEqual(area.y+area.height);
+    const undo = editor.getByRole("button",{name:en?"Undo improvement":"Angre forbedring",exact:true});
+    await undo.click();
+    await expect(editor.locator("textarea")).toHaveValue(original);
+    await expect(undo).toHaveCount(0);
+    await improve.click();
+    await expect(editor.locator("textarea")).toHaveValue(improved);
+    await editor.locator("textarea").fill(original+".");
+    await expect(undo).toHaveCount(0);
+  });
+}
 
 test("sharing a Prana question prefills only the local editable contact draft",async({page})=>{
   await page.addInitScript(()=>sessionStorage.setItem("vn:prana-support-draft:v1",JSON.stringify({text:"How would I light a reading room?",createdAt:Date.now()})));

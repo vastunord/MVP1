@@ -164,9 +164,13 @@ html[data-theme-changing] :is(main, .vg-header, .vn-visitor-dialog, .contact-she
   html body .vg-header .vg-brand img {width:clamp(5rem,26vw,6.15rem);}
   .vg-header .vg-brand {margin-inline-end:auto;}
   .vg-header .vg-prana span {display:none;}
-  .vg-header .vg-prana {padding:.12rem .2rem;}
+  .vg-header .vg-prana {--prana-mark-size:26px;padding:.12rem .2rem;}
   .vg-header .vg-prana img {width:26px;height:26px;}
   .vg-header .vg-segment button {min-width:1.65rem;padding-inline:.12rem;font-size:.72rem;}
   .vg-header .vg-bar .vg-menu-toggle {min-width:30px;}
   .vg-header .vg-account {font-size:.74rem;}
+}
+@media (max-width:340px) {
+  /* Leave room for the longer Norwegian sign-in label and the scroll gutter. */
+  html body .vg-header .vg-brand img {width:4.5rem;}
 }

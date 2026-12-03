@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { PranaMark } from "./prana-mark";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
 import { GuestBatch } from "./guest-batch";
@@ -174,7 +174,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
             if (value.trim().length < 3) editor.current?.focus();
             else void improve();
           }}>
-          <Image alt="" width={38} height={38} src="/brand/prana.svg" unoptimized/>
+          <PranaMark size={36}/>
         </button>
         <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prana is currently unavailable" : "Prana er for tiden utilgjengelig")}</span>
       </div>

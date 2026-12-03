@@ -114,6 +114,13 @@
   text-decoration: underline;
   text-underline-offset: 5px;
 }
+.vg-bar #theme .theme-sun {display:none;}
+[data-theme="dark"] .vg-bar #theme .theme-moon {display:none;}
+[data-theme="dark"] .vg-bar #theme .theme-sun {display:block;}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .vg-bar #theme .theme-moon {display:none;}
+  [data-theme="system"] .vg-bar #theme .theme-sun {display:block;}
+}
 .vg-bar :focus-visible {
   position: relative;
   outline-offset: 2px;

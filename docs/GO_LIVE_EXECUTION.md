@@ -1,5 +1,11 @@
 # Production release execution
 
+## 3 December 2026 · UI refinement candidate — deployment pending
+
+The source candidate fixes composer focus contrast, continuous bounded ambient motion, shared Prana identity and Contact writing controls/voice. Final build, typecheck, ESLint and 181 unit tests passed, with focused desktop and bilingual 320 × 568 browser inspection. The protected release has not been triggered: the current Vercel connection cannot see the pinned project, and this session has no authenticated tag-push channel. Last confirmed public baseline remains `942c587` / `dpl_FRDZnu5bFVfnq5ktB6KHtTzArA4U`.
+
+[Complete acceptance and remaining release checks](evidence/20261203-ui-refinement/ACCEPTANCE.md). No render, email, payment, migration or budget change was performed. Preserve the controlled release mode and verify the actual public deployment immediately before any promotion.
+
 ## 2 December 2026 · Website refinements and shorter controlled rendering flow
 
 Canonical Production serves `942c587d44bb01812b48c33dee922659e88f7562` at `dpl_FRDZnu5bFVfnq5ktB6KHtTzArA4U`. The previous compatible controlled deployment is `dpl_F3VfGvNDjukLYVy9yVZg731Q3KMM`. Public render admission remains closed. [Protected build and readiness](https://github.com/vastunord/MVP1/actions/runs/46983951050) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/46984191230)

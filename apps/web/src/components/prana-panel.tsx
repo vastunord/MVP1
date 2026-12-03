@@ -7,6 +7,7 @@ import { publicHref, type Locale } from "@/lib/i18n";
 import { guides } from "./workspace-experience-data";
 import { PranaConsultation } from "./prana-consultation";
 import { PranaFilm } from "./prana-film";
+import { PranaMark } from "./prana-mark";
 import { TopicChoices } from "./topic-choices";
 import "./prana-panel.css";
 
@@ -34,7 +35,7 @@ export function PranaPanel({ locale, enabled, filmId, dismiss }: { locale: Local
     {!view && <div ref={list} className="prana-menu">
       <h2>{lang ? "How can we help?" : "Hva kan vi hjelpe deg med?"}</h2>
       {options.map(item => {
-        const content = <><span className="prana-menu-icon">{item.id === "ask" ? <Image src="/brand/prana.svg" alt="" width={34} height={34} unoptimized/> : <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={item.icon}/></svg>}</span>
+        const content = <><span className="prana-menu-icon">{item.id === "ask" ? <PranaMark/> : <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"><path d={item.icon}/></svg>}</span>
           <span><strong>{item.label[lang]}</strong><small>{item.description[lang]}</small></span><span aria-hidden="true">›</span></>;
         const choice = item.id;
         return choice === "contact" ? <Link key={item.id} href={publicHref("/contact",locale)} onClick={dismiss}>{content}</Link>
