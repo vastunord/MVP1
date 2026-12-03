@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 3 December 2026 · Controlled render-experience release
+
+Canonical Production is `10f721bf6855db4835916ce1f8d8c8ce2eb0ec2b` at `dpl_BLdSiEUB8eUgwZcKetCyEseCnBuo`. The immediate compatible application rollback is `dpl_FRDZnu5bFVfnq5ktB6KHtTzArA4U`. The release includes the December 3 N01–N11 implementation and preserves `bc5f6cb`. Public rendering awaits account-specific MNML rights and approved processing scope. [Release evidence](GO_LIVE_EXECUTION.md) · [Acceptance](evidence/20261203-render-experience/ACCEPTANCE.md)
+
+The canonical browser verified the cookie and newsletter controls, pre-render consent and its invalidation, verification entry, private HTML headers and bilingual Contact. A real Contact Prana response preserved both visitor questions and Undo restored the original draft. No enquiry was sent. Local tests verified native marked downloads, isolated master retrieval/expiry, rework, mail content and retry, and one protected report row per output. The mailbox holder has the single-output live test handoff.
+
 ## 3 December 2026 · Composer contrast, Prana identity and contact editing candidate
 
 Implemented the requested focused refinements on top of `9221443917ca77d721a3da263a3251332a59cc12`: dark focus border and readable light-theme composer text (including system/light), one canonical Prana mark with stable proportions, distinct sun/moon theme icons, calm bounded background rendering, and inline contact Prana/microphone controls. Contact now uses Full Name / Fullt navn. Its editor preserves the visitor as author and VastuNord as recipient, keeps multiple questions and relevant detail, and offers Undo after an accepted rewrite.

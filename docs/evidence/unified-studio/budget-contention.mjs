@@ -13,6 +13,9 @@ import { checkStudioExposure, readStudioExposure } from "../../../apps/web/src/s
 import { admitGuestBatch, expireUnclaimedGuestJob, guestBatchRequest } from "../../../apps/web/src/server/studio-batches.ts";
 import { guestDailyAllowance, guestIdentity, guestToken, tokenHash } from "../../../apps/web/src/server/guest-studio.ts";
 import { intakeSelection, prepareSourceBatch, receiveSource } from "../../../apps/web/src/server/studio-source-intake.ts";
+import { renderConsentVersion } from "../../../apps/web/src/lib/render-processing-consent.ts";
+import { renderSourceRevisions } from "../../../apps/web/src/server/studio-render-source.ts";
+import { newRenderConsent, verifyRenderConsent } from "../../../apps/web/src/server/studio-render-consent.ts";
 
 const require = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
 const sharp=require("sharp");
@@ -48,8 +51,14 @@ try {
   const actor={workspaceId:scope.workspaceId,userId:"",guest:{sessionHash:scope.keyHash,mailboxToken:mailbox,
     ipHash:guestIdentity("ip","192.0.2.18",secret)}};
   const config={key:"fixture",campaignId:budget,fundingSource:"noncommercial",quoteMicrousd:99000};
-  const admit=(count,consume)=>admitGuestBatch(db,config,actor,scope.projectId,principal,guestBatchRequest({
-    id:randomUUID(),ids:draft.ids,prompt:"Timber geometry",ratio:"Auto",count,model:"fast",permission:"guest-owned-mnml-v1"}),consume);
+  const source=await renderSourceRevisions(db,scope,draft.ids,principal);
+  const admit=(count,consume)=>{
+    const input=guestBatchRequest({id:randomUUID(),ids:draft.ids,prompt:"Timber geometry",ratio:"Auto",
+      count,model:"fast",permission:"guest-owned-mnml-v1",declaration:renderConsentVersion});
+    const snapshot={principal,session:scope.keyHash,request:input,source,lineage:null,locale:"en",scope:"isolated-contention"};
+    const consent=verifyRenderConsent(snapshot,newRenderConsent(snapshot,secret),secret);
+    return admitGuestBatch(db,config,actor,scope.projectId,principal,input,consume,consent);
+  };
   await admit(4,async()=>{});
   const visitors=new Set();
   const finalUnit=await Promise.allSettled([1,1].map(count=>admit(count,async tx=>{
