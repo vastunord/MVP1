@@ -1,5 +1,11 @@
 # Production release execution
 
+## 3 December 2026 · Homepage footer, Contact and newsletter
+
+Source `36b95f179c5d2727afcbda012d2262c9155b5dcf` was staged and promoted in controlled mode to `dpl_2xXLbpPKTpRL5mC2fs8KV9eKLhce`. The protected workflow and independent HTTPS response verified the canonical deployment. Previous deployment `dpl_HFaho756QPjX3ZBNTPJJ22MbQoAu`. [Stage](https://github.com/vastunord/MVP1/actions/runs/47114542367) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47114816483)
+
+Build, typecheck, lint, 188 unit tests, ten newsletter browser regressions and the isolated restricted-role PostgreSQL newsletter fixture passed. Local and canonical Chromium exercised the English and Norwegian homepage at four widths, the Contact page and company email, and the popup's consent, idle, pause and dismissal behavior. The live timer opened the invitation after 27.5 seconds. The enabled Production endpoint returned HTTP 400 for a request without consent. No live signup, email, database grant change or migration was performed.
+
 ## 3 December 2026 · Public navigation and homepage consent
 
 Source `602f0a92cf52d2dc595763dc837351652bfae5f8` was staged in controlled mode and promoted to `dpl_HFaho756QPjX3ZBNTPJJ22MbQoAu`. The protected workflow and an independent HTTPS request confirmed the canonical deployment. Previous deployment `dpl_3Zz3ysPyQet4ER8S4jZagL2Mn2d2`. [Stage](https://github.com/vastunord/MVP1/actions/runs/47111020695) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47111278571)

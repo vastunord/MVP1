@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 3 December 2026 · Homepage footer, Contact and newsletter
+
+Canonical Production serves `36b95f179c5d2727afcbda012d2262c9155b5dcf` on `dpl_2xXLbpPKTpRL5mC2fs8KV9eKLhce`. The homepage composer and footer links sit lower, and the footer has no white divider. The top menu opens the localized Contact page. Public company and contact details include `contact@vastu.no`.
+
+Double opt-in newsletter signup is enabled. The protected build verified its sender and scoped database permissions. The live homepage invitation appeared after 27.5 seconds in a focused browser with a saved cookie choice. No live signup or email was sent during verification. [Release evidence](GO_LIVE_EXECUTION.md)
+
 ## 3 December 2026 · Public navigation and homepage consent
 
 Canonical Production serves `602f0a92cf52d2dc595763dc837351652bfae5f8` on `dpl_HFaho756QPjX3ZBNTPJJ22MbQoAu`. Gallery, Knowledge and About Us are available from the top menu. The compact “I agree” checkbox next to Render links to the existing Terms of Use dialog, now with the full rendering consent. The footer links sit directly over the hero photograph. Chromium verified both languages, including consent reset after editing the brief. [Release evidence](GO_LIVE_EXECUTION.md)

@@ -20,7 +20,7 @@ The footer control and equivalent first-layer accept/reject choices follow the N
 
 ## Email and suppression
 
-The Hobby demonstration shows the invitation design with signup visibly unavailable. Its server refuses newsletter writes. A configured Development environment requires the reviewed newsletter tables, explicit enablement, a separate signing secret, a trusted app origin and the existing approved Resend sender. [Environment inventory](ENVIRONMENT_VARIABLE_INVENTORY.md)
+Production newsletter signup is enabled as of 3 December 2026. The protected build verified the sender configuration and restricted subscriber and throttle permissions. The live homepage invitation appeared after 27.5 seconds with a saved cookie choice. Live inbox delivery was not part of this verification. A configured Development environment requires the reviewed newsletter tables, explicit enablement, a separate signing secret, a trusted app origin and a configured Resend sender. [Release evidence](GO_LIVE_EXECUTION.md)
 
 1. The signup endpoint validates the origin, address, supported locale, explicit opt-in and rate limits. A unique normalized address and a database reservation prevent duplicate enrollment. The record carries its source, consent version, timestamps and language.
 2. Resend is asked to deliver the localized verification message after a reservation. The generic response does not reveal membership. A provider failure permits retry and reports unavailability. A request or delivery acknowledgement leaves membership unconfirmed.
