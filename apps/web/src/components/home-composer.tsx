@@ -9,6 +9,7 @@ import { guestRenderRatios, maxRenderBatch } from "@/lib/render-entitlement";
 import { usePromptImprovement } from "./use-prompt-improvement";
 import { publicHref } from "@/lib/i18n";
 import { RenderRework, type ReworkDraft } from "./render-rework";
+import { projectRequirementsLimit, revisionBriefLimit } from "@/lib/studio-project-brief";
 
 const examples = {
   en: ["What would you like to transform today?", "Create a Scandinavian living room", "Reimagine this kitchen renovation", "Stage this property for sale", "Visualize my dream cabin", "Transform this floor plan into a modern home", "Explore a luxury Nordic interior"],
@@ -129,18 +130,25 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
   const [hint, setHint] = useState(0);
   const [accepted,setAccepted]=useState<string|null>(null);
   const [draft,setDraft]=useState<ReworkDraft|null>(null);
+  const [requirements,setRequirements]=useState("");
+  const [requirementsOpen,setRequirementsOpen]=useState(false);
+  const [useHistory,setUseHistory]=useState(false);
   const [priorIds,setPriorIds]=useState<string[]>([]);
-  const revision=JSON.stringify([locale,value,attachmentKeys,priorIds,draft?.id,ratio,outputs,model.tier]);
+  const historyRevision=useHistory ? draft?.project?.revision : undefined;
+  const briefLimit=requirements.trim() || historyRevision ? revisionBriefLimit : 4000;
+  const tooLong=value.trim().length>briefLimit;
+  const revision=JSON.stringify([locale,value,attachmentKeys,priorIds,draft?.id,ratio,outputs,model.tier,requirements,historyRevision]);
   const allowed=accepted===revision;
   const editor = useRef<HTMLTextAreaElement>(null);
   const prompts = examples[locale];
   function changeBrief(text:string) {setAccepted(null);change(text);}
-  const { improve, edit, undo, canUndo, busy, message } = usePromptImprovement(value, changeBrief, locale, improveEnabled, 4000, true);
+  const { improve, edit, undo, canUndo, busy, message } = usePromptImprovement(value, changeBrief, locale, improveEnabled, briefLimit, true);
   const selectPrior=useCallback((ids:string[])=>{
     setAccepted(null);setPriorIds(ids);setPriorCount(ids.length);
   },[setPriorCount]);
   const restore=useCallback((next:ReworkDraft)=>{
-    setDraft(next);setRatio(next.ratio);change(next.brief);
+    setDraft(next);setRatio(next.ratio);change(next.brief);setRequirements(next.project?.requirements ?? "");setUseHistory(false);
+    if (next.project) setRequirementsOpen(true);
     selectPrior([next.asset,...next.references]);
   },[change,selectPrior]);
   useEffect(() => {
@@ -172,7 +180,8 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
   const briefTitle = en ? "Your design brief" : "Din designidé";
   const status = en ? "This is a local design brief. Image rendering is currently unavailable." : "Dette er et lokalt designutkast. Bildegenerering er for tiden utilgjengelig.";
   function downloadBrief() {
-    const body = [briefTitle, value.trim(), selected, ...images, status].filter(Boolean).join("\n\n");
+    const body = [briefTitle, value.trim(), requirements.trim() && `${en?"Project requirements":"Prosjektkrav"}\n${requirements.trim()}`,
+      ...(historyRevision ? draft?.project?.entries.map(entry=>entry.brief) ?? [] : []),selected, ...images, status].filter(Boolean).join("\n\n");
     const url = URL.createObjectURL(new Blob([body], { type: "text/plain;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
@@ -182,15 +191,29 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
   }
   return <>
     <RenderRework en={en} sitekey={mailboxSitekey} files={images.length} draft={draft} selection={priorIds}
-      restore={restore} select={selectPrior} clear={()=>{setDraft(null);selectPrior([]);}}/>
+      restore={restore} select={selectPrior} clear={()=>{setDraft(null);selectPrior([]);setRequirements("");setUseHistory(false);}}/>
     <div className="home-brief-tools">
       {thumbnails}
       <div className="composer-field">
         <textarea id="home-brief" ref={editor} aria-label={prompts[0]} placeholder={prompts[0]} rows={1}
-          maxLength={4000} value={value} onChange={e => edit(e.target.value)}
+          maxLength={briefLimit} value={value} onChange={e => edit(e.target.value)}
           onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}/>
         {!focus && !value && <span key={hint} className="composer-hint" aria-hidden="true">{prompts[hint]}</span>}
       </div>
+      <details className="home-project-brief" open={requirementsOpen} onToggle={event=>setRequirementsOpen(event.currentTarget.open)}>
+        <summary>{en?"Project requirements":"Prosjektkrav"}{requirements.trim() && <span aria-hidden="true"> · ✓</span>}</summary>
+        <label htmlFor="home-project-requirements">{en?"What should stay the same across renders?":"Hva skal være likt fra bilde til bilde?"}</label>
+        <textarea id="home-project-requirements" rows={2} value={requirements} maxLength={projectRequirementsLimit}
+          placeholder={en?"For example, keep the fireplace and use oak flooring":"For eksempel: Behold peisen og bruk eikegulv"}
+          onChange={event=>{setAccepted(null);setRequirements(event.target.value);}}/>
+        <p>{en?"These instructions go to the rendering service with this request. Leave out personal details.":"Disse instruksjonene sendes til bildegenereringstjenesten sammen med forespørselen. Unngå personopplysninger."}</p>
+        {draft?.project && <div className="home-project-history">
+          <label><input type="checkbox" checked={useHistory} onChange={event=>{setAccepted(null);setUseHistory(event.target.checked);}}/>
+            {en?"Include excerpts from earlier changes":"Ta med utdrag fra tidligere endringer"}</label>
+          <ol tabIndex={0} aria-label={en?"Earlier changes":"Tidligere endringer"}>{draft.project.entries.map(entry=><li key={entry.id}>{entry.brief}</li>)}</ol>
+        </div>}
+      </details>
+      {tooLong && <p className="home-project-length" role="status">{en?`Shorten this request to ${briefLimit} characters to include project context.`:`Kort ned forespørselen til ${briefLimit} tegn for å ta med prosjektkonteksten.`}</p>}
       <button type="button" className="composer-pill composer-upload" aria-label={uploadLabel} title={uploadLabel}
         disabled={reading || images.length+priorIds.length>=limit} onClick={chooseImages}><span aria-hidden="true">+</span></button>
       <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
@@ -233,12 +256,12 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
             aria-describedby="home-render-permission"
             onChange={event=>setAccepted(event.target.checked ? revision : null)}/>
           <a href={renderOnly ? "#terms" : publicHref("/terms",locale)+"#render-processing"}
-            aria-label={en ? "I agree · Terms of Use" : "Jeg godtar · Bruksvilkår"}>{en ? "I agree" : "Jeg godtar"}</a>
+          aria-label={en ? "I agree · Terms of Use" : "Jeg godtar · Bruksvilkår"}>{en ? "I agree" : "Jeg godtar"}</a>
           <span id="home-render-permission" hidden>{en ? "Read the rendering consent in Terms of Use before agreeing. Changes to the draft require a new agreement." : "Les samtykket til bildegenerering i bruksvilkårene før du godtar. Endringer i utkastet krever nytt samtykke."}</span>
         </div>}
         <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
           describedBy={availability ? "home-render-availability" : undefined}
-          disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
+          disabled={reading || busy || tooLong || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
             if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
             const field = editor.current;
             field?.focus();
@@ -250,8 +273,9 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           triggerContent={<><RenderIcon/>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</>}>
           {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed} controlled={controlled}
             sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
-            parent={draft?.id} priorIds={priorIds}/>
+            parent={draft?.id} priorIds={priorIds} requirements={requirements.trim()} historyRevision={historyRevision}/>
             : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}
+              {requirements.trim() && <p className="review-prompt"><strong>{en?"Project requirements":"Prosjektkrav"}</strong>{"\n"}{requirements.trim()}</p>}
               <p>{selected}</p>{images.length>0 && <ul>{images.map((name,i)=><li key={i}>{name}</li>)}</ul>}<p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
         </ComposerDialog>
       </div>

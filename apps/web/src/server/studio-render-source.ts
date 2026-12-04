@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { RenderError } from "./mnml.ts";
-import { renderBriefPrefix } from "./studio-render-consent.ts";
+import { renderBriefPrefix, snapshotHash } from "./studio-render-consent.ts";
+import { projectHistoryExcerpt } from "../lib/studio-project-brief.ts";
 
 type Reader = Pick<PrismaClient,"$queryRaw">;
 export type SourceRevision = {
@@ -47,12 +48,14 @@ export async function renderSourceRevisions(db:Reader, scope:{workspaceId:string
   return revisions;
 }
 
-export async function ownedRework(db:Reader, id:string, principal:string) {
+async function ownedReworkBrief(db:Reader, id:string, principal:string) {
   const [parent]=await db.$queryRaw<{id:string;asset:string;workspaceId:string;projectId:string;
-    prompt:string;ratio:string;original:string|null;references:unknown}[]>`
+    prompt:string;requirements:string|null;previous:string|null;ratio:string;original:string|null;references:unknown}[]>`
     SELECT j.id,a.id AS asset,j."workspaceId",j."projectId",
       CASE WHEN event.metadata#>>'{manifest,briefRecord}'='v1' THEN private.value::jsonb->>'prompt'
         ELSE event.metadata#>>'{manifest,prompt}' END AS prompt,
+      private.value::jsonb->>'requirements' AS requirements,
+      event.metadata#>>'{manifest,lineage,parentRenderId}' AS previous,
       event.metadata->'manifest'->>'ratio' AS ratio,j."sourceAssetId" AS original,
       j."submissionSettings"->'referenceIds' AS "references"
     FROM "RenderJob" j
@@ -70,6 +73,25 @@ export async function ownedRework(db:Reader, id:string, principal:string) {
       AND private."expiresAt">NOW() AND event.metadata#>>'{manifest,briefRecord}'='v1'
     WHERE j.id=${id} AND j.state='SUCCEEDED'`;
   if (!parent || !parent.prompt || !parent.ratio) throw new RenderError(404,"This render is no longer available to rework");
+  return parent;
+}
+
+export async function ownedProjectHistory(db:Reader, id:string, principal:string) {
+  const parent=await ownedReworkBrief(db,id,principal);
+  const entries=[{id:parent.id,brief:projectHistoryExcerpt(parent.prompt)}];
+  if (parent.previous && parent.previous!==parent.id) {
+    const earlier=await ownedReworkBrief(db,parent.previous,principal).catch(error=>{
+      if (error instanceof RenderError && error.status===404) return null;
+      throw error;
+    });
+    if (earlier?.workspaceId===parent.workspaceId && earlier.projectId===parent.projectId)
+      entries.unshift({id:earlier.id,brief:projectHistoryExcerpt(earlier.prompt)});
+  }
+  return {requirements:parent.requirements ?? "", entries, revision:snapshotHash(entries)};
+}
+
+export async function ownedRework(db:Reader, id:string, principal:string) {
+  const parent=await ownedReworkBrief(db,id,principal);
   const [revision]=await renderSourceRevisions(db,parent,[parent.asset],principal);
   const possible=[parent.original,...(Array.isArray(parent.references) ? parent.references : [])]
     .filter((asset):asset is string=>typeof asset==="string");

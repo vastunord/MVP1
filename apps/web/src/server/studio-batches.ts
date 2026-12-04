@@ -7,8 +7,9 @@ import { dispatchJob, renderAssets, reserveJob, syncJob, type Actor, type Config
 import { lockStudioExposure } from "./studio-daily-cost.ts";
 import { verifyTestRenderQuote } from "./mnml-test-quote.ts";
 import { guestScopeCheck, studioMailbox } from "./guest-studio.ts";
-import { renderSourceRevisions, reworkLineage, type SourceRevision } from "./studio-render-source.ts";
+import { ownedProjectHistory, renderSourceRevisions, reworkLineage, type SourceRevision } from "./studio-render-source.ts";
 import { refinementVersion, renderBriefPrefix, snapshotHash as hash, type RenderConsent } from "./studio-render-consent.ts";
+import { projectRequirementsLimit, providerProjectBrief, revisionBriefLimit } from "../lib/studio-project-brief.ts";
 
 const batchAction = "studio.render.batch.admitted";
 export const guestRenderUnitPrice = 99000;
@@ -36,7 +37,7 @@ type Manifest = {
 export type Batch = { manifest: Manifest; children: string[]; digest: string; budget: string; projectId: string };
 
 export function guestBatchRequest(value: Record<string,unknown>) {
-  const { id, prompt, ratio, count, ids, declaration, parent } = value;
+  const { id, prompt, ratio, count, ids, declaration, parent, requirements, historyRevision } = value;
   if (typeof id !== "string" || !jobIdPattern.test(id) ||
       typeof prompt !== "string" || prompt.trim().length < 3 || prompt.length > 4000 ||
       typeof ratio !== "string" || !guestRenderRatios.some(item => item === ratio) ||
@@ -45,9 +46,24 @@ export function guestBatchRequest(value: Record<string,unknown>) {
       ids.some(item => typeof item !== "string" || !jobIdPattern.test(item)) || new Set(ids).size !== ids.length ||
       value.model !== "fast" || value.permission !== guestRenderPolicy || declaration !== renderConsentVersion ||
       (parent!==undefined && (typeof parent!=="string" || !jobIdPattern.test(parent))) ||
-      Object.keys(value).some(key => !["id","prompt","ratio","count","ids","model","permission","declaration","parent"].includes(key)))
+      (requirements!==undefined && (typeof requirements!=="string" || requirements.length>projectRequirementsLimit)) ||
+      (historyRevision!==undefined && (!parent || typeof historyRevision!=="string" || !/^[a-f0-9]{64}$/.test(historyRevision))) ||
+      Object.keys(value).some(key => !["id","prompt","ratio","count","ids","model","permission","declaration","parent","requirements","historyRevision"].includes(key)))
     throw new RenderError(400,"Invalid render manifest or processing permission");
-  return {id,prompt:prompt.trim(),ratio,count,ids:ids as string[],declaration,...(parent ? {parent} : {})};
+  const notes=typeof requirements==="string" ? requirements.trim() : "";
+  if ((notes || historyRevision) && prompt.trim().length>revisionBriefLimit)
+    throw new RenderError(400,"Shorten the current request to include project context");
+  return {id,prompt:prompt.trim(),ratio,count,ids:ids as string[],declaration,...(parent ? {parent} : {}),
+    ...(notes ? {requirements:notes} : {}),...(historyRevision ? {historyRevision} : {})};
+}
+
+export async function verifiedProjectHistory(db:Pick<PrismaClient,"$queryRaw">,
+  input:Pick<ReturnType<typeof guestBatchRequest>,"parent"|"historyRevision">, principal:string) {
+  if (!input.parent || !input.historyRevision) return [];
+  const history=await ownedProjectHistory(db,input.parent,principal);
+  if (history.revision!==input.historyRevision)
+    throw new RenderError(409,"Earlier changes are no longer available. Reopen the saved draft or render without them.");
+  return history.entries.map(entry=>entry.brief);
 }
 
 function childId(id: string, ordinal: number) {
@@ -57,7 +73,7 @@ function childId(id: string, ordinal: number) {
 
 export const childContactId = (requestId:string) => childId(requestId,0);
 
-type PrivateBrief={prompt:string;refinedPrompt?:string;effectivePrompt?:string};
+type PrivateBrief={prompt:string;refinedPrompt?:string;effectivePrompt?:string;requirements?:string;providerBrief?:string};
 type BatchReader=Pick<PrismaClient,"verification">;
 
 async function readBatchBrief(db:BatchReader,manifest:Manifest):Promise<PrivateBrief|undefined> {
@@ -67,7 +83,8 @@ async function readBatchBrief(db:BatchReader,manifest:Manifest):Promise<PrivateB
     select:{value:true}});
   if (!record) return undefined;
   const saved=JSON.parse(record.value) as PrivateBrief;
-  return hash(saved.prompt)===manifest.consent?.briefRevision && hash(saved.effectivePrompt ?? null)===manifest.effectivePromptHash
+  return hash(saved.prompt)===manifest.consent?.briefRevision && hash(saved.effectivePrompt ?? null)===manifest.effectivePromptHash &&
+    (saved.requirements ? hash(saved.requirements) : undefined)===manifest.consent?.requirementsRevision
     ? saved : undefined;
 }
 
@@ -77,7 +94,7 @@ function childBrief(batch: Batch, id: string, text:PrivateBrief) {
   const brief = parseRender({id,projectId:batch.projectId,sourceAssetId:ids[0] ?? null,referenceIds:ids.slice(1),
     toolId:"room-reimagination",workflow:ids.length ? "design" : "concept",
     engine:manifest.model,values:manifest.ratio === "Auto" ? {} : {ratio:manifest.ratio},
-    prompt:text.refinedPrompt ?? text.prompt,consent:true},true);
+    prompt:text.providerBrief ?? text.refinedPrompt ?? text.prompt,consent:true},true);
   assertFundedStill(brief);
   if (text.effectivePrompt!==undefined && brief.fields.prompt!==text.effectivePrompt)
     throw new RenderError(409,"The admitted provider brief changed");
@@ -117,7 +134,9 @@ export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Acto
     const source=await renderSourceRevisions(tx,{workspaceId:actor.workspaceId,projectId},input.ids,principal);
     const lineage=await reworkLineage(tx,{workspaceId:actor.workspaceId,projectId},principal,source,input.parent);
     if (consent.version!==renderConsentVersion || consent.sourceRevision!==hash(source) ||
-      consent.briefRevision!==hash(input.prompt) || consent.lineageRevision!==hash(lineage))
+      consent.briefRevision!==hash(input.prompt) || consent.lineageRevision!==hash(lineage) ||
+      consent.requirementsRevision!==(input.requirements ? hash(input.requirements) : undefined) ||
+      consent.historyRevision!==input.historyRevision)
       throw new RenderError(403,"Consent no longer matches this render");
     const manifest:Manifest={requestId:input.id,principal,session:guest.sessionHash,source,ratio:input.ratio,
       model:"fast",count:input.count,policy:guestRenderPolicy,quote:guestRenderUnitPrice,supplierScope:consent.scope,consent,
@@ -133,10 +152,13 @@ export async function admitGuestBatch(db:PrismaClient, config:Config, actor:Acto
         throw new RenderError(409,"Batch key is already bound to another request");
       return input.id;
     }
+    const history=await verifiedProjectHistory(tx,input,principal);
     await consume(tx);
     const batch:Batch={manifest,digest:"",budget:config.campaignId,projectId,
       children:Array.from({length:input.count},(_,ordinal)=>childId(input.id,ordinal))};
-    const text:PrivateBrief={prompt:input.prompt,...(refinedPrompt ? {refinedPrompt} : {})};
+    const text:PrivateBrief={prompt:input.prompt,...(refinedPrompt ? {refinedPrompt} : {}),
+      ...(input.requirements ? {requirements:input.requirements} : {}),
+      ...(input.requirements || history.length ? {providerBrief:providerProjectBrief(input.prompt,input.requirements ?? "",history,refinedPrompt)} : {})};
     const effective=childBrief(batch,batch.children[0],text).fields.prompt;
     if (typeof effective!=="string" || !effective.trim()) throw new RenderError(422,"The render brief is unavailable");
     text.effectivePrompt=effective;
@@ -169,7 +191,9 @@ export function checkBatchReplay(batch:Batch,input:ReturnType<typeof guestBatchR
   const {prompt,ratio,count,source,consent}=batch.manifest;
   const identical=consent ? hash(input.prompt)===consent.briefRevision : input.prompt===prompt;
   if (!identical || input.ratio!==ratio || input.count!==count || input.parent!==batch.manifest.lineage?.parentRenderId ||
-      hash(input.ids)!==hash(source.map(asset=>asset.id)))
+      hash(input.ids)!==hash(source.map(asset=>asset.id)) ||
+      consent?.requirementsRevision!==(input.requirements ? hash(input.requirements) : undefined) ||
+      consent?.historyRevision!==input.historyRevision)
     throw new RenderError(409,"Batch key is already bound to another request");
 }
 
@@ -227,6 +251,8 @@ export async function advanceGuestBatch(db:PrismaClient,config:Config,actor:Acto
         const lineage=await reworkLineage(tx,{workspaceId:actor.workspaceId,projectId:batch.projectId},
           batch.manifest.principal,actual,batch.manifest.lineage?.parentRenderId);
         if (hash(lineage)!==hash(batch.manifest.lineage ?? null)) throw new RenderError(403,"Parent render is unavailable");
+        await verifiedProjectHistory(tx,{parent:batch.manifest.lineage?.parentRenderId,
+          historyRevision:batch.manifest.consent?.historyRevision},batch.manifest.principal);
         await assertGuestDispatch(tx);
       });
     } catch (error) {

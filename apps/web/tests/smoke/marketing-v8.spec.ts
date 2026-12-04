@@ -27,16 +27,16 @@ for (const [prefix, locale, width] of [["/en", "en", 1440], ["", "nb-NO", 390]] 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator("#variations, .mp-variant")).toHaveCount(0);
     await page.goto(prefix + "/about");
-    await expect(page.locator(".about-story > section")).toHaveCount(11);
+    await expect(page.locator(".about-story > section")).toHaveCount(1);
     const studies = page.locator(".about-story img");
-    await expect(studies).toHaveCount(5);
+    await expect(studies).toHaveCount(1);
     for (const image of await studies.all()) {
       await expect(image).toHaveAttribute("alt", /.+/);
       const source = await image.getAttribute("src");
       expect(assets.has(source!)).toBe(false);
       assets.add(source!);
     }
-    expect(assets.size).toBe(15);
+    expect(assets.size).toBe(11);
     await page.goto(prefix + "/faq");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", {level:1})).toHaveText("FAQs");

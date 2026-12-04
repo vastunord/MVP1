@@ -40,8 +40,9 @@ async function upload(files:File[], parent?:string, priorIds:string[] = []) {
   return [...priorIds,...ids as string[]];
 }
 
-export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent,priorIds,controlled=false}:{
+export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent,priorIds,controlled=false,requirements,historyRevision}:{
   en:boolean;files:File[];prompt:string;ratio:string;count:number;sitekey:string;permitted:boolean;parent?:string;priorIds:string[];controlled?:boolean;
+  requirements?:string;historyRevision?:string;
 }) {
   const [email,setEmail]=useState("");
   const [binding,setBinding]=useState("");
@@ -54,7 +55,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
   const [delivery,setDelivery]=useState("");
   const [retry,setRetry]=useState(0);
   const prepared=useRef<{id:string;ids:string[];prompt:string;ratio:string;count:number;model:string;permission:string;
-    email:string;language:string;declaration:string;parent?:string}|undefined>(undefined);
+    email:string;language:string;declaration:string;parent?:string;requirements?:string;historyRevision?:string}|undefined>(undefined);
   const inFlight=useRef(false);
   const t=useCallback((eng:string,nb:string)=>en ? eng : nb,[en]);
 
@@ -90,12 +91,15 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       }
       prepared.current ??= {id:crypto.randomUUID(),ids:await upload(files,parent,priorIds),prompt,ratio,count,
         model:"fast",permission:"guest-owned-mnml-v1",declaration:renderConsentVersion,
-        email:address,language:en?"en":"nb-NO",...(parent ? {parent} : {})};
+        email:address,language:en?"en":"nb-NO",...(parent ? {parent} : {}),
+        ...(requirements ? {requirements} : {}),...(historyRevision ? {historyRevision} : {})};
       const data=await post(endpoint("challenge"),prepared.current);
       setConsentReceipt(data.consentReceipt);
       setBinding(data.binding);
-    } catch {
-      setNotice(t("Could not prepare your render. Your draft is still here.","Kunne ikke klargjøre genereringen. Utkastet ditt er bevart."));
+    } catch (error) {
+      setNotice(historyRevision && error instanceof Error && error.message==="409"
+        ? t("Earlier changes have changed or expired. Reopen the saved draft or turn off earlier changes.","Tidligere endringer er endret eller utløpt. Åpne det lagrede utkastet på nytt eller fjern valget for tidligere endringer.")
+        : t("Could not prepare your render. Your draft is still here.","Kunne ikke klargjøre genereringen. Utkastet ditt er bevart."));
     } finally {inFlight.current=false;setBusy(false);}
   }
 

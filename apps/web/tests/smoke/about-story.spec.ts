@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { foundersLetter } from "../../src/components/about-story-letter";
 
 for (const width of [390, 768, 1440]) {
-  test(`About tells the complete founders’ story and preserves both paths at ${width}px`, async ({ page, context, baseURL }) => {
+  test(`About presents the company and preserves both paths at ${width}px`, async ({ page, context, baseURL }) => {
     test.setTimeout(120000);
     await page.addInitScript(() => {
       localStorage.setItem("vn-cookie-choices", JSON.stringify({version:1, decidedAt:new Date().toISOString(), statistics:false, marketing:false}));
@@ -17,30 +16,26 @@ for (const width of [390, 768, 1440]) {
         await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
         await page.goto(prefix + "/about");
         const pageStory = page.locator(".about-story");
-        await expect(pageStory.locator(":scope > section")).toHaveCount(11);
+        await expect(pageStory.locator(":scope > section")).toHaveCount(1);
         await expect(pageStory.getByRole("heading", { level: 1 })).toHaveCount(1);
-        await expect(pageStory.getByRole("heading", { level: 2 })).toHaveCount(10);
-        const letter = pageStory.locator(".about-letter");
-        for (const paragraph of foundersLetter[language]) await expect(letter).toContainText(paragraph);
-        await expect(letter).toContainText(en ? "The Co-founders, Vastu Nord" : "Medgrunnleggerne av Vastu Nord");
-        await expect(pageStory.locator(".about-compare > li")).toHaveCount(6);
-        await expect(pageStory.locator(".about-values dt")).toHaveCount(7);
-        await expect(pageStory.locator(".about-steps li")).toHaveCount(4);
-        await expect(pageStory.locator(".about-steps li").last()).toContainText(en ? "longer-term ambition" : "langsiktig ambisjon");
+        await expect(pageStory).toContainText(/Shenoy Gruppen/i);
+        await expect(pageStory.getByRole("link", {name:"contact@vastu.no"})).toHaveAttribute("href","mailto:contact@vastu.no");
+        await expect(pageStory.locator(`.about-actions a[href='${prefix}/contact']`)).toBeVisible();
         const images = pageStory.locator("img");
-        await expect(images).toHaveCount(5);
+        await expect(images).toHaveCount(1);
         for (const img of await images.all()) {
           await img.scrollIntoViewIfNeeded();
           await img.evaluate(image => (image as HTMLImageElement).decode());
           await expect(img).toHaveAttribute("alt", /.+/);
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        expect(await pageStory.evaluate(article => article.getBoundingClientRect().height)).toBeLessThanOrEqual(900);
         await expect(pageStory.locator(".about-hero-copy")).toHaveCSS("animation-name", "none");
         const studio = pageStory.getByRole("link", { name: en ? "Open Studio" : "Åpne Studio" });
         await expect(studio).toHaveCount(0);
         const gallery = pageStory.locator(`.about-actions a[href='${prefix}/gallery']`);
-        await expect(gallery).toHaveCount(2);
-        const destination = gallery.last();
+        await expect(gallery).toHaveCount(1);
+        const destination = gallery;
         const target = new RegExp(prefix + "/gallery/?$");
         await destination.focus();
         await expect(destination).toBeFocused();

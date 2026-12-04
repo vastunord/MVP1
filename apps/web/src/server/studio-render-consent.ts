@@ -14,7 +14,8 @@ export const renderBriefPrefix = "vn:studio-render:brief:";
 type ConsentSnapshot = {
   principal: string;
   session: string;
-  request: {id:string; prompt:string; ratio:string; count:number; ids:string[]; declaration:string;parent?:string};
+  request: {id:string; prompt:string; ratio:string; count:number; ids:string[]; declaration:string;parent?:string;
+    requirements?:string;historyRevision?:string};
   source: unknown[];
   lineage: unknown;
   locale: RenderConsentLocale;
@@ -49,6 +50,8 @@ export function verifyRenderConsent(snapshot: ConsentSnapshot, token: unknown, s
     briefRevision: snapshotHash(snapshot.request.prompt),
     sourceRevision: snapshotHash(snapshot.source),
     lineageRevision: snapshotHash(snapshot.lineage),
+    ...(snapshot.request.requirements ? {requirementsRevision:snapshotHash(snapshot.request.requirements)} : {}),
+    ...(snapshot.request.historyRevision ? {historyRevision:snapshot.request.historyRevision} : {}),
     scope: snapshot.scope,
   };
 }

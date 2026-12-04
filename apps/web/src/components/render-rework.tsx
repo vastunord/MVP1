@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { StudioMailbox } from "./studio-mailbox";
 import { maxRenderInputs } from "@/lib/render-entitlement";
 
-export type ReworkDraft={id:string;asset:string;brief:string;ratio:string;original:string|null;references:string[];unavailable:number};
+export type ReworkDraft={id:string;asset:string;brief:string;ratio:string;original:string|null;references:string[];unavailable:number;
+  project?:{requirements:string;entries:{id:string;brief:string}[];revision:string}};
 export const reworkImage=(id:string,asset:string)=>"/api/studio/rework?"+new URLSearchParams({id,image:asset});
 
 export function RenderRework({en,sitekey,files,draft,selection,restore,select,clear}:{
@@ -50,7 +51,7 @@ export function RenderRework({en,sitekey,files,draft,selection,restore,select,cl
       {en?"This private render cannot be reopened here. You can describe a new design or add an image you have permission to use.":"Denne private genereringen kan ikke åpnes her. Du kan beskrive et nytt design eller legge til et bilde du har tillatelse til å bruke."}
     </p>}
     {state==="ready" && draft && <>
-      <p>{en?"Your brief is restored. Edit it before generating a new image.":"Beskrivelsen er hentet. Du kan endre den før du genererer et nytt bilde."}</p>
+      <p>{en?"Your brief is restored. Review Project requirements before requesting another image.":"Beskrivelsen er hentet. Se gjennom prosjektkravene før du ber om et nytt bilde."}</p>
       {draft.unavailable>0 && <p>{en?"Some earlier inputs are no longer available.":"Noen tidligere referanser er ikke lenger tilgjengelige."}</p>}
       <div className="render-rework-sources">
         {[draft.asset,draft.original,...draft.references].filter((asset):asset is string=>Boolean(asset)).map(asset=>{

@@ -11,6 +11,7 @@ export function TermsNotice({ locale }: { locale: Locale }) {
     <section id="render-processing">
       <h2>{t("Samtykke til bildegenerering", "Consent to render")}</h2>
       <p>{renderConsentText[locale]}</p>
+      <p>{t("Prosjektkrav og valgte utdrag fra tidligere endringer i samme prosjekt følger forespørselen til MNML. Du kan endre kravene og velge om utdragene skal tas med før du godkjenner. Ikke legg inn navn, adresser eller andre personopplysninger.", "Project requirements and selected excerpts from earlier changes in the same project go to MNML with the request. You can edit the requirements and choose whether to include excerpts before agreeing. Leave out names, addresses and other personal details.")}</p>
     </section>
     <section>
       <h2>{t("Bruk av Studio", "Using Studio")}</h2>

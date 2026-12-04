@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderConsentText, renderConsentVersion } from "../src/lib/render-processing-consent.ts";
 import { newRenderConsent, verifyRenderConsent, snapshotHash } from "../src/server/studio-render-consent.ts";
+import { projectHistoryExcerpt, providerProjectBrief, projectRequirementsLimit, revisionBriefLimit } from "../src/lib/studio-project-brief.ts";
 
 const secret="studio-consent-fixture-key-not-production";
 const now=Date.UTC(2026,11,3,11);
@@ -44,4 +45,26 @@ test("missing, stale, altered, or cross-visitor permission cannot be replayed",(
   ]) assert.throws(()=>verifyRenderConsent(next,token,secret,now),/changed/);
   const stored=[{digest:"first-hash",version:"first",basis:"SELF_DECLARED",id:"asset"}];
   assert.equal(verifyRenderConsent({...snapshot,source:stored},token,secret,now).sourceRevision,snapshotHash(stored));
+});
+
+test("project requirements and the selected history are bound to rendering consent",()=>{
+  const request={...snapshot.request,requirements:"Keep the fireplace",historyRevision:"a".repeat(64)};
+  const state={...snapshot,request};
+  const token=newRenderConsent(state,secret,now);
+  const consent=verifyRenderConsent(state,token,secret,now);
+  assert.equal(consent.requirementsRevision,snapshotHash(request.requirements));
+  assert.equal(consent.historyRevision,request.historyRevision);
+  for(const update of [{requirements:"Remove the fireplace"},{historyRevision:undefined}])
+    assert.throws(()=>verifyRenderConsent({...state,request:{...request,...update}},token,secret,now),/changed/);
+});
+
+test("the provider brief retains complete current instructions and requirements within the existing limit",()=>{
+  const requirements="o".repeat(projectRequirementsLimit), current="n".repeat(revisionBriefLimit);
+  const history=[projectHistoryExcerpt("🪑".repeat(450)),projectHistoryExcerpt("old".repeat(200))];
+  const prompt=providerProjectBrief(current,requirements,history,"x".repeat(3000));
+  assert(prompt.length<=4000);
+  assert(prompt.includes(requirements));
+  assert(prompt.endsWith(current));
+  assert(history.every(item=>prompt.includes(item) && item.isWellFormed()));
+  assert.equal(providerProjectBrief("Legacy brief","",[],"Refined"),"Refined");
 });

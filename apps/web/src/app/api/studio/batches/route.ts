@@ -11,7 +11,7 @@ import { resultExpiry } from "@/server/private-result-expiry";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
 import { requestBody } from "@/server/request-auth";
 import { guestActivation, isControlledTester } from "@/server/studio-activation";
-import { advanceGuestBatch, admitGuestBatch, batchStatus, childContactId, guestBatchRequest, findOwnedGuestBatch, ownedGuestBatch, checkBatchReplay } from "@/server/studio-batches";
+import { advanceGuestBatch, admitGuestBatch, batchStatus, childContactId, guestBatchRequest, findOwnedGuestBatch, ownedGuestBatch, checkBatchReplay, verifiedProjectHistory } from "@/server/studio-batches";
 import { CaptchaUsed, consumeEmailChallenge, emailChallenge, generationAction, generationCaptchaCookie, turnstileSettings, verifyEmailChallenge } from "@/server/studio-challenge";
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { renderContact, renderContactPrefix, sendReadyGuestBatch } from "@/server/studio-auto-delivery";
@@ -118,6 +118,7 @@ async function handle(request:NextRequest,write:boolean) {
       return reply({error:"Daily Studio limit reached"},429);
     const source=await renderSourceRevisions(db,scope,input.ids,principal);
     const lineage=await reworkLineage(db,scope,principal,source,input.parent);
+    await verifiedProjectHistory(db,input,principal);
     const snapshot={principal,session:sessionHash,request:input,source,lineage,locale,scope:activation.scope} as const;
     if (action==="challenge") {
       const accepted=newRenderConsent(snapshot,secret);
@@ -137,7 +138,8 @@ async function handle(request:NextRequest,write:boolean) {
     actor.guest.ipHash=guestIdentity("ip",ip,secret);
     const settings=pranaSettings(process.env);
     if (!settings) return reply({error:"Prāṇa is currently unavailable"},503);
-    if (obviousMisuse(input.prompt)) return reply({error:"Describe a design change"},422);
+    if (obviousMisuse(input.prompt) || (input.requirements && obviousMisuse(input.requirements)))
+      return reply({error:"Describe a design change"},422);
     if (!await reserveConsultation(visitorQuotaStore(),ip,secret,Date.now(),principal))
       return reply({error:"Prāṇa allowance reached"},429);
     const refined=await askPrana({question:input.prompt,language:locale,key:settings.key,mode:"improve"});

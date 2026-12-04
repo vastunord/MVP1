@@ -41,6 +41,9 @@
 .vg-render-only .vg-brand {
   margin-inline-end: auto;
 }
+.vg-header.vg-render-only {
+  container-type: inline-size;
+}
 .vg-brand img {
   display: block;
   width: clamp(9.5rem, 11vw, 13.5rem);
@@ -291,6 +294,13 @@
 }
 
 .vg-theme-select { max-width: 6.3rem; min-height: 2.5rem; padding: .3rem .15rem; background: var(--surface); color: var(--text); font: inherit; border: 0; border-radius: .45rem; }
+
+@container (max-width: 27rem) {
+  .vg-render-only .vg-bar { flex-wrap: wrap; gap: .2rem; padding-inline: .5rem; }
+  .vg-render-only .vg-brand img { width: 6rem; }
+  .vg-render-only .vg-prana span { display: none; }
+  .vg-render-only .vg-segment button { min-width: 1.75rem; padding-inline: .15rem; }
+}
 
 /* At high zoom a two-row mobile bar must leave room to read the page. */
 @media (max-height: 520px) {

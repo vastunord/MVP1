@@ -6,7 +6,7 @@ import { studioMailbox } from "@/server/guest-studio";
 import { jobIdPattern, RenderError } from "@/server/mnml";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
 import { mailboxCookie } from "@/server/studio-mailbox";
-import { ownedRework } from "@/server/studio-render-source";
+import { ownedProjectHistory, ownedRework } from "@/server/studio-render-source";
 import { studioPreview } from "@/server/studio-view-bytes";
 import { currentMarkedExport } from "@/server/render-version-storage";
 
@@ -27,7 +27,8 @@ export async function GET(request:NextRequest) {
     const parent=await ownedRework(db,id,principal);
     const image=request.nextUrl.searchParams.get("image");
     if (image===null) return reply({id:parent.id,asset:parent.asset,brief:parent.prompt,ratio:parent.ratio,
-      original:parent.original,references:parent.references,unavailable:parent.unavailable});
+      original:parent.original,references:parent.references,unavailable:parent.unavailable,
+      project:await ownedProjectHistory(db,id,principal)});
     if (![parent.asset,parent.original,...parent.references].includes(image)) return reply({error:"Private image unavailable"},404);
     const original=await db.asset.findFirst({where:{id:image,workspaceId:parent.workspaceId,projectId:parent.projectId,
       state:"VALIDATED",mimeType:"image/webp",privateObjectKey:"private/"+parent.workspaceId+"/"+image+".webp"}});

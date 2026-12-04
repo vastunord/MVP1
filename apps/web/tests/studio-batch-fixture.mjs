@@ -11,7 +11,7 @@ import { expirePrivateResult } from "../src/server/private-result-expiry.ts";
 import { intakeSelection, prepareSourceBatch, receiveSource } from "../src/server/studio-source-intake.ts";
 import { renderConsentVersion } from "../src/lib/render-processing-consent.ts";
 import { newRenderConsent, renderBriefPrefix, verifyRenderConsent } from "../src/server/studio-render-consent.ts";
-import { ownedRework, renderSourceRevisions, reworkLineage } from "../src/server/studio-render-source.ts";
+import { ownedProjectHistory, ownedRework, renderSourceRevisions, reworkLineage } from "../src/server/studio-render-source.ts";
 
 export async function checkStudioBatches(db) {
   const secret="batch-test-identity-secret-not-production";
@@ -108,7 +108,7 @@ export async function checkStudioBatches(db) {
   assert.equal(await db.verification.count({where:{id:conceptRecord.id}}),0);
   const delivery=await principal(7);
   const output=await sharp({create:{width:960,height:720,channels:3,background:"#696c51"}}).webp().toBuffer();
-  const manifest=request(delivery,2);
+  const manifest={...request(delivery,2),requirements:"Preserve the original fireplace and specify local oak."};
   await submit(delivery,manifest);
   const batch=await ownedGuestBatch(db,delivery.actor,delivery.projectId,delivery.email,manifest.id);
   const ids=[];
@@ -244,9 +244,15 @@ export async function checkStudioBatches(db) {
   assert.equal(rework.asset,results[1].asset);
   assert.deepEqual(rework.references,delivery.ids.slice(1));
   await assert.rejects(ownedRework(db,results[1].id,b.email),/no longer available/);
+  await assert.rejects(ownedProjectHistory(db,results[1].id,b.email),/no longer available/);
   assert.equal(await db.renderJob.count(),beforeRework,"opening rework is a read");
+  const history=await ownedProjectHistory(db,rework.id,delivery.email);
+  assert.deepEqual(history.entries,[{id:rework.id,brief:manifest.prompt}]);
+  assert.equal(history.requirements,manifest.requirements);
   const lineageScope={...delivery,ids:[rework.asset,...rework.references]};
-  const revised={...request(lineageScope,1),parent:rework.id};
+  const revised={...request(lineageScope,1),parent:rework.id,historyRevision:history.revision,
+    requirements:history.requirements,prompt:"Replace the ceiling light with a linen pendant."};
+  await assert.rejects(submit(lineageScope,{...revised,historyRevision:"0".repeat(64)}),/earlier changes are no longer available/i);
   await submit(lineageScope,revised);
   const revisionBatch=await ownedGuestBatch(db,delivery.actor,delivery.projectId,delivery.email,revised.id);
   assert.equal(revisionBatch.manifest.lineage.parentRenderId,rework.id);
@@ -254,6 +260,35 @@ export async function checkStudioBatches(db) {
   assert.equal(revisionBatch.manifest.source[0].version,rework.revision.version);
   assert.equal(await db.renderJob.count(),beforeRework+1);
   assert.equal(ids.length,2,"gallery reads require no new provider attempt");
+  assert(!JSON.stringify(revisionBatch.manifest).includes(history.requirements));
+  let revisionSubmissions=0;
+  const revisionIO={...io,async submit(_key,brief){
+    revisionSubmissions++;
+    assert.match(brief.fields.prompt,/Replace the ceiling light with a linen pendant/);
+    assert(brief.fields.prompt.includes(history.requirements));
+    assert(brief.fields.prompt.includes(manifest.prompt));
+    assert(!brief.fields.prompt.includes(delivery.address));
+    return {id:"89001",charged_usd:0.099};
+  }};
+  const advanceRevision=()=>advanceGuestBatch(db,config,delivery.actor,revisionBatch,true,revisionIO,async()=>99000);
+  await advanceRevision();
+  const [finishedRevision]=await advanceRevision();
+  assert.equal(revisionSubmissions,1);
+  assert.equal(finishedRevision.state,"SUCCEEDED");
+  const nextHistory=await ownedProjectHistory(db,finishedRevision.id,delivery.email);
+  assert.deepEqual(nextHistory.entries,[...history.entries,{id:finishedRevision.id,brief:revised.prompt}]);
+  assert.equal(nextHistory.requirements,manifest.requirements);
+  const parentBriefId=renderBriefPrefix+manifest.id;
+  const originalExpiry=(await db.verification.findUniqueOrThrow({where:{id:parentBriefId}})).expiresAt;
+  const followUpScope={...delivery,ids:[finishedRevision.asset,...rework.references]};
+  const followUp={...request(followUpScope,1),parent:finishedRevision.id,historyRevision:nextHistory.revision};
+  await submit(followUpScope,followUp);
+  const followUpBatch=await ownedGuestBatch(db,delivery.actor,delivery.projectId,delivery.email,followUp.id);
+  await db.verification.update({where:{id:parentBriefId},data:{expiresAt:new Date(0)}});
+  assert.deepEqual((await ownedProjectHistory(db,finishedRevision.id,delivery.email)).entries,nextHistory.entries.slice(1));
+  await assert.rejects(advanceGuestBatch(db,config,delivery.actor,followUpBatch,true,revisionIO,async()=>99000),/earlier changes are no longer available/i);
+  assert.equal(revisionSubmissions,1,"Expired history must not go to the provider");
+  await db.verification.update({where:{id:parentBriefId},data:{expiresAt:originalExpiry}});
   await db.auditEvent.update({where:{id:"studio-private-ready:"+results[0].asset},data:{occurredAt:new Date(Date.now()-31*86400000)}});
   assert.equal((await readSessionResult(db,grant.token)).items.length,1);
   await db.$transaction(tx=>rotateCollection(tx,scope,results[1].id,delivery.email));
