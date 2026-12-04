@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 4 December 2026 · UX audit, olive theme and customer reporting
+
+Canonical Production serves `3ae61c885b8fe4a2bb37052c49dbff6b3de4336f` at `dpl_DNVJgJnJkXYfYLp5G9s79DKd6g6E`. The website retains the olive theme. The release clarifies new rendering availability, limits early source transfer, fixes Knowledge reflow, improves the customer mail templates, and adds a protected statistics and notification dashboard to Customer reporting. The existing address remains canonical. [Audit and acceptance](quality/20261204/ACCEPTANCE.md)
+
+The read-only ledger showed all five controlled render attempts committed at USD 0.495 total with no outstanding holds. New rendering is closed. Existing private galleries, downloads and authorized tester draft recovery remain in scope. The audit initiated no new paid work or mail delivery. Actual mailbox/gallery observation and the later `vastu.no` cutover are tracked separately. [External actions](quality/20261204/EXTERNAL_ACTIONS.md)
+
 ## 3 December 2026 · Homepage footer, Contact and newsletter
 
 Canonical Production serves `36b95f179c5d2727afcbda012d2262c9155b5dcf` on `dpl_2xXLbpPKTpRL5mC2fs8KV9eKLhce`. The homepage composer and footer links sit lower, and the footer has no white divider. The top menu opens the localized Contact page. Public company and contact details include `contact@vastu.no`.

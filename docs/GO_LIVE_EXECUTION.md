@@ -1,5 +1,13 @@
 # Production release execution
 
+## 4 December 2026 · UX quality release and protected dashboard
+
+Application `3ae61c885b8fe4a2bb37052c49dbff6b3de4336f` was promoted to `dpl_DNVJgJnJkXYfYLp5G9s79DKd6g6E`. The workflow and an independent HTTPS request confirmed the canonical alias. Immediate compatible rollback: `dpl_7fgN41PBATPzAyeZbXTWtEgjYMqU`. The previous source already includes the public UX and versioned mail updates. [Protected stage](https://github.com/vastunord/MVP1/actions/runs/47426015072) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47426250475)
+
+The current campaign has no remaining attempts. Five earlier outputs were ready, USD 0.495 settled, no pending/uncertain holds, and three prior emails provider-accepted. The existing verified sender and Turnstile prerequisites remain configured for invited tester draft recovery. New admissions are closed. The audit did not send an email, submit a render, change DNS, change limits or migrate the database. [Read-only evidence](https://github.com/vastunord/MVP1/actions/runs/47424481256)
+
+Build, typecheck, lint and 188 unit tests passed. The existing isolated browser, PostgreSQL and independent contention fixtures covered scope, mail retry, download, early allowance and caps. The built reporting fixture passed role separation, aggregate activity, notification refresh and acknowledgement, and native report and CSV behavior at 320 and 1440 px. Live anonymous requests redirected to operator sign-in and the dashboard API returned 401 with no-store. Signed-in Production UI and actual inbox delivery remain unobserved. [Acceptance](quality/20261204/ACCEPTANCE.md)
+
 ## 3 December 2026 · Homepage footer, Contact and newsletter
 
 Source `36b95f179c5d2727afcbda012d2262c9155b5dcf` was staged and promoted in controlled mode to `dpl_2xXLbpPKTpRL5mC2fs8KV9eKLhce`. The protected workflow and independent HTTPS response verified the canonical deployment. Previous deployment `dpl_HFaho756QPjX3ZBNTPJJ22MbQoAu`. [Stage](https://github.com/vastunord/MVP1/actions/runs/47114542367) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47114816483)

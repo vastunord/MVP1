@@ -1,0 +1,257 @@
+{
+  "findings": [
+    {
+      "id": "VNQ-01",
+      "category": "Admission clarity",
+      "priority": "P1",
+      "effort": "Small",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "Homepage, English/Norwegian, 320–1440 px, light/dark, reduced motion. Enter a brief, open Render, trace the not-invited flow.",
+      "problem": "Render looked open until verification. Some users may abandon after preparing a brief.",
+      "cause": "Guest activation was passed as a boolean without exposing the controlled mode for copy.",
+      "specification": "Display “Rendering is in limited testing. An invited email address is required.” beside the composer and explain controlled verification rejection.",
+      "sourcePaths": [
+        "apps/web/src/components/home-photo-hero.tsx",
+        "apps/web/src/components/home-composer.tsx",
+        "apps/web/src/components/studio-mailbox.tsx"
+      ],
+      "dependencies": [],
+      "regressionRisk": "Keep test access and disclosure available at narrow widths.",
+      "acceptance": "Availability is visible and associated with Render. The public route still cannot admit an uninvited address.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "closed-mode notice and allowlist rejection verified; controlled label covered by browser fixture"
+      }
+    },
+    {
+      "id": "VNQ-02",
+      "category": "Data minimisation and allowance",
+      "priority": "P1",
+      "effort": "Medium",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "Guest rendering after verified email. Trace GuestBatch.prepare and the protected route, and simulate allowance of zero, one and two with two requested outputs.",
+      "problem": "Selected references were transferred before the server reported a daily quota failure.",
+      "cause": "The compact flow skipped its allowance display and uploaded before checking count.",
+      "specification": "Read the verified remaining allowance before source creation and transfer. Check available count early on the server and keep atomic admission.",
+      "sourcePaths": [
+        "apps/web/src/components/guest-batch.tsx",
+        "apps/web/src/app/api/studio/batches/route.ts"
+      ],
+      "dependencies": [],
+      "regressionRisk": "Concurrent tabs may consume allowance between the read and atomic admission. Keep that last gate.",
+      "acceptance": "Zero source requests and zero new batch challenges below the selected count; accepted fixture transfers follow allowance only. Draft retained; quota and provider contract unchanged.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "blocked for new paid attempts and authenticated inbox delivery; fixture verified"
+      }
+    },
+    {
+      "id": "VNQ-03",
+      "category": "Result email",
+      "priority": "P1",
+      "effort": "Medium",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "English single item at 320 px and Norwegian two items at 720 px, rendered fixture HTML with CID previews also disabled.",
+      "problem": "Primary action was below image; multi-render subject was singular. Some inbox renderers rely on table layout.",
+      "cause": "One shared layout put the asset before the action and did not pluralise.",
+      "specification": "Viewer action first, localized singular/plural, table wrapper and mailto. Keep existing version for all reserved retries.",
+      "sourcePaths": [
+        "apps/web/src/server/studio-result-email.ts",
+        "apps/web/src/server/studio-auto-delivery.ts"
+      ],
+      "dependencies": [
+        "Authorized real inbox for delivery evidence"
+      ],
+      "regressionRisk": "Retry bytes must remain deterministic. Separate opt-out, management and viewer scopes must stay unchanged.",
+      "acceptance": "Result email displays at both widths. Primary action precedes the image, keeps private scoped URLs and fallback text, and original retry version remains available.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "blocked for new paid attempts and authenticated inbox delivery; fixture verified"
+      }
+    },
+    {
+      "id": "VNQ-04",
+      "category": "Responsive Knowledge",
+      "priority": "P1",
+      "effort": "Small",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "Production Knowledge in English light at 768 × 1024 and Norwegian light at 640 × 960 with 200% CSS zoom.",
+      "problem": "Measured 2 px and 32 px of document overflow respectively.",
+      "cause": "The inline thumbnail and grid copy tracks enforced their intrinsic minima.",
+      "specification": "Set minimum track sizes to zero, wrap text and use a single results column on tablets. Keep the existing sidebar above its breakpoint.",
+      "sourcePaths": [
+        "apps/web/src/components/marketing-pages.css"
+      ],
+      "dependencies": [],
+      "regressionRisk": "Verify card thumbnails and topic filters remain readable.",
+      "acceptance": "No horizontal document overflow at both recorded widths. Result filters and links are still usable.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "verified on canonical public UI"
+      }
+    },
+    {
+      "id": "VNQ-05",
+      "category": "Gallery copy and expectations",
+      "priority": "P2",
+      "effort": "Small",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "Bilingual public Gallery preview and page source. Open a study on desktop/mobile.",
+      "problem": "Description offered a Studio handoff that the dialog does not provide.",
+      "cause": "Shared legacy copy advertised a removed route action.",
+      "specification": "Describe viewing the image in detail in body and metadata.",
+      "sourcePaths": [
+        "apps/web/src/components/workspace-gallery.tsx",
+        "apps/web/src/app/[[...path]]/page.tsx"
+      ],
+      "dependencies": [],
+      "regressionRisk": "Gallery images remain editorial.",
+      "acceptance": "Descriptions agree with the actual public image dialog in both languages.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "verified on canonical public UI"
+      }
+    },
+    {
+      "id": "VNQ-06",
+      "category": "Metadata and consent accessibility",
+      "priority": "P2",
+      "effort": "Small",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "Home browser title, heading text and consent checkbox in English/Norwegian.",
+      "problem": "Home title said only VastuNord. Extracted heading joined two words, and assistive text did not explain where to read disclosure or when acceptance resets.",
+      "cause": "Generic locale title, raw line break and standalone accessible label.",
+      "specification": "Make titles and descriptions specific, add semantic whitespace, and associate consent with the Terms and reset guidance.",
+      "sourcePaths": [
+        "apps/web/src/app/[[...path]]/page.tsx",
+        "apps/web/src/components/home-photo-hero.tsx",
+        "apps/web/src/components/home-composer.tsx"
+      ],
+      "dependencies": [],
+      "regressionRisk": "Keep approved consent wording, canonical and indexability gates.",
+      "acceptance": "Localized titles and valid heading text; visible checkbox remains next to Render and opening Terms preserves draft.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "verified on canonical public UI"
+      }
+    },
+    {
+      "id": "VNQ-07",
+      "category": "Verification email readability",
+      "priority": "P2",
+      "effort": "Small",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "Read both plain-text Studio code messages and generate a fixture code preview.",
+      "problem": "Code appeared inside a paragraph and was harder to pick out in a narrow inbox.",
+      "cause": "Locale copy was inline inside the route.",
+      "specification": "Use a dedicated labelled code line and separate 10-minute, same-browser instruction in both languages.",
+      "sourcePaths": [
+        "apps/web/src/app/api/studio/mailbox/route.ts",
+        "apps/web/src/server/auth-email-copy.ts"
+      ],
+      "dependencies": [
+        "Authorized real inbox for delivery evidence"
+      ],
+      "regressionRisk": "Do not log codes. Timing, transport and verifier unchanged.",
+      "acceptance": "Fixture mail has brand, labelled code on its own line, 10-minute guidance and ignore-if-unrequested note.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "blocked for new paid attempts and authenticated inbox delivery; fixture verified"
+      }
+    },
+    {
+      "id": "VNQ-08",
+      "category": "Olive palette consistency",
+      "priority": "P2",
+      "effort": "Small",
+      "baseline": {
+        "source": "f4b6346",
+        "production": "36b95f1"
+      },
+      "evidence": "Inspect component styles and theme tokens across public routes, Knowledge filters, About focus, newsletter ticket and Prāṇa tabs.",
+      "problem": "Routine selections, decorations and focus occasionally used the old terracotta accent.",
+      "cause": "Some older component rules bypassed the olive palette tokens.",
+      "specification": "Use sage active markers, olive-sage ticket artwork, and theme-aware focus (ivory on the dark About hero).",
+      "sourcePaths": [
+        "apps/web/src/app/glass.css",
+        "apps/web/src/components/about-story.css",
+        "apps/web/src/components/newsletter-ticket.css"
+      ],
+      "dependencies": [],
+      "regressionRisk": "Preserve distinct error states and keyboard contrast.",
+      "acceptance": "Matching selected/focus accents in light and dark, existing olive and ivory surfaces and visible keyboard focus.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified",
+        "deployment": "deployed in closed-new-render mode",
+        "liveTest": "verified on canonical public UI"
+      }
+    },
+    {
+      "id": "VNQ-09",
+      "category": "Protected reporting and olive theme",
+      "priority": "P1",
+      "effort": "Medium",
+      "baseline": {
+        "source": "4734483",
+        "production": "4734483"
+      },
+      "evidence": "Baseline authenticated fixture and source: the landing page defaulted to Newsletter when enabled, led with an optional text summary, and used its own teal/terracotta scheme. Counts were split between expandable operations and filtered tables. No protected new-item indicator existed.",
+      "problem": "Operators had to open disclosures and manually browse records to establish recent activity. The portal felt visually disconnected.",
+      "cause": "The portal had no first-party aggregate dashboard; report filters and aggregate summary were independent.",
+      "specification": "Use existing olive theme tokens. Put followed-up enquiries, queued/running renders, completed/stopped cohorts, a seven-Oslo-day series and in-app new counts first. Default to Enquiries. Maintain Render ID, filters, row expansion, CSV and operator access.",
+      "sourcePaths": [
+        "apps/web/src/app/admin/contacts/page.tsx",
+        "apps/web/src/server/report-dashboard.ts",
+        "apps/web/src/app/api/admin/support/dashboard/route.ts",
+        "apps/web/src/components/report-dashboard.tsx",
+        "apps/web/src/components/reports.css"
+      ],
+      "dependencies": [],
+      "regressionRisk": "Statistical periods and trust boundary. The new endpoint must return aggregate-only no-store responses and refuse anonymous/non-operators.",
+      "acceptance": "Correct 7-day Oslo grouping in the fixture, refresh while visible, mark notifications seen, keyboard-readable daily table, no document overflow on phone, and correct operator authorization.",
+      "status": {
+        "implementation": "implemented",
+        "localTest": "verified through built HTTP and Chromium fixtures",
+        "deployment": "deployed",
+        "liveTest": "anonymous portal and aggregate API access denied; signed-in Production observation open"
+      }
+    }
+  ],
+  "externalActions": "EXTERNAL_ACTIONS.md"
+}

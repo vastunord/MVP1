@@ -12,4 +12,6 @@ Start from the latest `feat/v7-brand-photo-entry` and current project memory. Pr
 
 Write the actual findings, prioritized backlog and acceptance results back to GitHub as specified in the handoff. Do not require the owner to copy files locally or issue a separate prompt for each stage. If access or a human-only action blocks a step, finish independent work and report the exact dependency once.
 
-This commit contains instructions only. It does not certify that an audit, implementation, provider call, email or Production deployment has occurred.
+## Execution record
+
+The 4 December execution is recorded in the [UX audit](../docs/quality/20261204/UX_AUDIT.md), [implementation backlog](../docs/quality/20261204/IMPLEMENTATION_BACKLOG.json), [roadmap](../docs/quality/20261204/ROADMAP.md), [acceptance](../docs/quality/20261204/ACCEPTANCE.md) and [external actions](../docs/quality/20261204/EXTERNAL_ACTIONS.md). Use the current project handoff for the latest release and the evidence that still needs an authorized human session.
