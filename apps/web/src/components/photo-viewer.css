@@ -35,7 +35,7 @@
   justify-content: space-between;
 }
 
-.vn-viewer-heading h2 {
+.vn-scene-dialog .vn-viewer-heading h2 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -151,4 +151,10 @@
   border-radius: .4rem;
   background: var(--ink);
   font-size: 1.1rem;
+}
+
+@media (max-width: 600px) {
+  .vn-scene-dialog {
+    height: min(calc(100dvh - 1rem), calc((100vw - 1.8rem) / var(--photo-ratio) + 6.8rem));
+  }
 }

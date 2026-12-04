@@ -54,7 +54,8 @@ export function PhotoViewer({ dialog, en, src, title, alt = title, caption }: {
     );
   }, [level]);
 
-  return <dialog className="vn-scene-dialog" ref={dialog} aria-labelledby={heading} onClose={() => setLevel(0)}>
+  return <dialog className="vn-scene-dialog" ref={dialog} aria-labelledby={heading} onClose={() => setLevel(0)}
+    style={{ "--photo-ratio": ratio, "--photo-zoom": zoom } as CSSProperties}>
     <header className="vn-viewer-heading">
       <div>
         <h2 id={heading}>{title}</h2>
@@ -69,7 +70,6 @@ export function PhotoViewer({ dialog, en, src, title, alt = title, caption }: {
         tabIndex={level > 0 ? 0 : undefined}
         role="region" aria-label={en ? "Image preview" : "Bildeforhåndsvisning"}>
         <Image ref={image} src={src} alt={alt} unoptimized width={1100} height={733}
-          style={{ "--photo-ratio": ratio, "--photo-zoom": zoom } as CSSProperties}
           onLoad={event => {
             const photo = event.currentTarget;
             if (photo.naturalHeight) setRatio(photo.naturalWidth / photo.naturalHeight);
