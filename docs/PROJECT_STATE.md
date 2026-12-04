@@ -1,5 +1,9 @@
 # Vastu Nord — current project handoff (living document)
 
+## 4 December 2026 · Public render admission
+
+Canonical Production serves `46fdad01195154801b7ab6d24a92b8144f7b6712` at `dpl_AdssUch68PAFqhu1J7QcEKdVS2eN`. Free rendering is available to public users after Cloudflare Turnstile and one-time email verification. MNML supplies the existing paid API funding. No separate website budget was opened. VastuNord continues to record reservations under the existing USD 10 Oslo-day cap, including pending and uncertain amounts. The five-per-mailbox daily cap and 30-day private result access still apply. Production verified public challenge initiation and guarded denial paths. Inbox and a new paid provider outcome were not exercised in this release. [Production evidence](GO_LIVE_EXECUTION.md)
+
 ## 4 December 2026 · Gallery zoom and compact Knowledge
 
 Canonical Production serves `d2a90c0571cee89f9eb94fe9bcab0a992f84c476` at `dpl_Be8HgUMNfKmrk3yiZizsSsqLPfzM`. Gallery previews open fitted to the viewport, with zoom in, zoom out, and Fit image. On phones the controls sit next to the fitted photograph. Knowledge uses compact result cards and article layouts. Guide and study images show the whole frame and open in the same viewer. The content remains available in both languages. [Release evidence](GO_LIVE_EXECUTION.md)

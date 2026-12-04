@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-04: Opened free Studio rendering to the public with Turnstile and verified email. Public reservations use the existing paid MNML key limit and company cost controls without a separate website campaign.
 - 2026-12-04: Fitted Gallery previews to the screen with zoom controls and introduced compact Knowledge layouts with uncropped, expandable photographs.
 - 2026-12-04: Added private, consent-bound project requirements and selected earlier render excerpts to Studio revisions, fixed private-viewer reflow at 200% zoom, and verified the responsive public site across Chromium, Firefox and WebKit.
 - 2026-12-04: Updated customer reporting with an olive overview, seven-day activity, and in-app alerts for new enquiries, renders and confirmed subscriptions.

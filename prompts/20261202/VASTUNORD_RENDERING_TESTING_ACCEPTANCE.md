@@ -1,5 +1,9 @@
 # VastuNord — rendering activation acceptance and external-input checklist
 
+## 4 December public rollout update
+
+The owner's current approval opens rendering to every user after Turnstile and email OTP. Paid-wallet status, the enforced provider limit, private scope and protected reservation accounting were verified. Public requests use the existing MNML funding and have no local funding campaign. The historical controlled campaign stays at five committed attempts and USD 0.495. The public composer and ordinary-email challenge passed live. The actual OTP email and a new public render were not exercised during release verification. [Current public release evidence](../../docs/GO_LIVE_EXECUTION.md)
+
 **2 December 2026 · companion to VASTUNORD_RENDERING_TESTING_ACTIVATION.md**
 
 This checklist separates implementation, isolated verification and canonical Production evidence. At the start of this execution, application 8e97b5b was deployed and live rendering remained closed. Update each row with the exact candidate, test/evidence link, result and timestamp. Use IMPLEMENTED / LOCALLY VERIFIED / LIVE CONFIGURED / LIVE OUTCOME OBSERVED / BLOCKED BY EXACT EXTERNAL INPUT. Do not tick a live observation on the strength of a fixture.
