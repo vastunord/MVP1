@@ -184,6 +184,8 @@ export async function checkRenderReportBrowser(origin,operatorCookie,executableP
         if(width===1440) await page.clock.install();
         const response=await page.goto(origin+"/admin/contacts?lang=en&tab=activity");
         assert.equal(response.status(),200);
+        assert.equal(await page.locator(".vn-visitor-dock").count(),0);
+        await page.getByRole("link",{name:"Explore reports"}).waitFor();
         const dashboard=page.getByRole("region",{name:"Overview"});
         await dashboard.getByRole("heading",{name:"Activity over 7 days"}).waitFor();
         await dashboard.getByText("View daily counts",{exact:true}).click();

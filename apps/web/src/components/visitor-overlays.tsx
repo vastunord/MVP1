@@ -401,6 +401,7 @@ export function VisitorExperience({
   );
   const choices = parseCookieChoices(rawConsent ?? null);
   const home = pathname === "/" || pathname === "/en";
+  const privateAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const [contactTopic,setContactTopic]=useState<(typeof supportTopics)[number]>("support");
   useEffect(() => {
     void syncChoiceReceipts();
@@ -412,7 +413,7 @@ export function VisitorExperience({
     null,
   );
   if (open && open.pathname !== pathname) setOpen(null);
-  const layer = open?.pathname === pathname ? open.layer : null;
+  const layer = !privateAdmin && open?.pathname === pathname ? open.layer : null;
   const newsletterDock = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -524,7 +525,7 @@ export function VisitorExperience({
     });
   }
   useNewsletterDelay(
-    rawOffer !== undefined &&
+    !privateAdmin && rawOffer !== undefined &&
       Boolean(choices) &&
       !display &&
       !layer &&
@@ -541,7 +542,7 @@ export function VisitorExperience({
       }}
     >
       {children}
-      <div className="vn-visitor-dock">
+      {!privateAdmin && <div className="vn-visitor-dock">
         <button type="button" className="vn-dock-button vn-cookie-dock"
           aria-label={en ? "Cookie settings" : "Innstillinger for informasjonskapsler"} aria-haspopup="dialog"
           aria-expanded={layer === "preferences"} onClick={() => launch("preferences")}>
@@ -565,7 +566,7 @@ export function VisitorExperience({
         >
           <PranaMark size={36}/>
         </button>
-      </div>
+      </div>}
       {layer && (
         <VisitorDialog
           key={layer}

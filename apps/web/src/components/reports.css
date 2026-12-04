@@ -99,3 +99,4 @@
 .vn-report-files button {
   min-height: 44px;
 }
+.vn-report-top nav{display:flex;flex-wrap:wrap;gap:.6rem}

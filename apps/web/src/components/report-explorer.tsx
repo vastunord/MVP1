@@ -174,7 +174,7 @@ export function ReportExplorer({en,initialFilter,initialResult}:{en:boolean;init
     prana:t("Samtaleaktivitet de siste 30 dagene og utdrag delt med support.","Conversation activity from the last 30 days and excerpts shared with support."),
     allowance:t("Godkjenn fem ekstra genereringer eller avslutt forespørselen.","Approve five more renders or close the request."),
     activity:t("Ett treff per bilde. Datoer vises i tidssonen Europe/Oslo.","One record per generated image. Dates use the Europe/Oslo timezone.")};
-  return <section className="vn-report-browser" aria-busy={busy}>
+  return <section id="explore-reports" className="vn-report-browser" aria-busy={busy}>
     <div className="vn-report-title"><h2>{t("Utforsk rapporter","Explore reports")}</h2>
       <button type="button" disabled={busy} onClick={()=>void fetchReport(filter)}>↻ {t("Oppdater","Refresh")}</button></div>
     <nav className="vn-report-tabs" aria-label={t("Rapportvalg","Report selection")}>{reportTabs.map(tab=>

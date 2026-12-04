@@ -59,7 +59,7 @@ export function ReportDashboard({en,initial}:{en:boolean;initial:ReportDashboard
           [t("Aktive genereringer","Active renders"),data.activeRenders,t("I kø eller pågår","Queued or running")],
           [t("Fullførte bilder","Completed images"),data.completedRenders,t("Opprettet siste 7 kalenderdager","Created in the last 7 calendar days")],
           [t("Stansede genereringer","Stopped renders"),data.stoppedRenders,t("Mislyktes eller avbrutt · 7 dager","Failed or cancelled · 7 days")],
-          [t("Prāṇa-samtaler","Prāṇa conversations"),data.pranaConversations,t("Registrert siste 30 dager","Recorded in the last 30 days")],
+          ["Prāṇa",data.pranaConversations,t("Samtaler siste 30 dager","Chats in the last 30 days")],
         ].map(([label,value,detail])=><div key={label}><dt>{label}</dt><dd>{number.format(Number(value))}</dd><small>{detail}</small></div>)}
       </dl>
       <div className="vn-dashboard-grid">

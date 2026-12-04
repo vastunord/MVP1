@@ -64,7 +64,10 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
     return <main id="main" className="vn-reports"><div className="vn-reports-wrap"><Link href={en?"/en":"/"}>← {en?"Back to website":"Tilbake til nettstedet"}</Link>
       <header className="vn-report-top"><div><p>VastuNord / {en?"Private administration":"Privat administrasjon"}</p><h1>{en?"Customer reporting":"Kunderapporter"}</h1>
         <span>{en?"People, enquiries and Studio activity in one workspace.":"Personer, henvendelser og Studioaktivitet samlet på ett sted."}</span></div>
-        <Link href={"?"+new URLSearchParams({lang:en?"nb":"en",tab})} hrefLang={en?"nb":"en"}>{en?"Norsk":"English"}</Link></header>
+        <nav aria-label={en?"Report shortcuts":"Rapportsnarveier"}>
+          <a href="#explore-reports">{en?"Explore reports":"Utforsk rapporter"}</a>
+          <Link href={"?"+new URLSearchParams({lang:en?"nb":"en",tab})} hrefLang={en?"nb":"en"}>{en?"Norsk":"English"}</Link>
+        </nav></header>
       <ReportDashboard key={locale+tab} initial={dashboard} en={en}/>
       <ReportExplorer key={locale+filter.tab+filter.state} en={en} initialFilter={filter} initialResult={report}/>
       <details className="vn-report-ops"><summary>{en ? "Free Studio controls and daily budget" : "Kontroller og dagsbudsjett for gratis Studio"}</summary>
