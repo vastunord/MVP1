@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 4 December 2026 · Customer reporting and render allowance
+
+Canonical Production serves `d9ec159631ca82bc2d407f5fd5346f20308b57d7` at `dpl_G4zzX9qVRvvJ8mk6wL6jppHgiP95`. A verified customer starts with five renders and can request more once the allowance is exhausted. The request enters the admin queue and notifies `contact@vastu.no`. An operator approval adds five once. The public rendering flow continues to require Turnstile and a verified mailbox. The existing company exposure limit remains in force.
+
+Customer reporting opens on Renders and includes search by customer reference and masked network, a Prāṇa conversation activity count, a More renders queue and authorized file actions under each Render ID. Unwatermarked copies require owner permission. Previous unshared chats have no historical report record. New successful conversations appear as activity without storing chat text, with separately shared excerpts still available. Public legal and rendering copy stays vendor-neutral in both languages. This release verified public controls on Production and the protected report workflow in isolated tests. [Release evidence](GO_LIVE_EXECUTION.md)
+
 ## 4 December 2026 · Public render admission
 
 Canonical Production serves `46fdad01195154801b7ab6d24a92b8144f7b6712` at `dpl_AdssUch68PAFqhu1J7QcEKdVS2eN`. Free rendering is available to public users after Cloudflare Turnstile and one-time email verification. MNML supplies the existing paid API funding. No separate website budget was opened. VastuNord continues to record reservations under the existing USD 10 Oslo-day cap, including pending and uncertain amounts. The five-per-mailbox daily cap and 30-day private result access still apply. Production verified public challenge initiation and guarded denial paths. Inbox and a new paid provider outcome were not exercised in this release. [Production evidence](GO_LIVE_EXECUTION.md)

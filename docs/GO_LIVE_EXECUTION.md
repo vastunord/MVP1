@@ -1,5 +1,13 @@
 # Production release execution
 
+## 4 December 2026 · Customer reporting and render allowance
+
+The protected public stage and separate promotion verified `d9ec159631ca82bc2d407f5fd5346f20308b57d7` at `dpl_G4zzX9qVRvvJ8mk6wL6jppHgiP95`. The previous compatible public deployment was `dpl_CPeRnXW1n1nqkfespAMYEzhx2SL1`. The first reporting release was staged and promoted before the mobile polish, which removes the public floating toolbar from admin routes and adds a shortcut to the report filters. No Production migrations, DNS changes or spending limit edits were made. [Stage](https://github.com/vastunord/MVP1/actions/runs/47442435422) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47442602024)
+
+Build, typecheck, lint, 192 unit tests, disposable PostgreSQL and protected HTTP and Chromium checks passed. The report fixture exercised keyboard-accessible details at 320 and 1440 px, file actions, search by customer reference and masked network, and authenticated render allowance approval. The database fixture verified that an aged render still counts, a repeated request reuses its ticket, a repeated approval adds five only once, and the notification to `contact@vastu.no` uses a stable delivery key. Its mail transport was simulated. Prāṇa checks verified grouping by chat, language and reply count with an expiry of 30 days, and anonymous report access denial.
+
+Canonical verification matched the exact deployment, opened both languages of Terms, Privacy and FAQs, confirmed that public copy no longer names the renderer, and checked disposable-address rejection, unverified allowance requests and anonymous attempts to access reports and private downloads. No live notification email, signed-in render-file download or paid render was initiated. A VPN or a shared network is not evidence of abuse by itself. The controls throttle high mailbox churn on a masked network and reject known disposable addresses.
+
 ## 4 December 2026 · Public Studio rendering activation
 
 The owner approved opening the free guest workflow to all verified email addresses on the existing Production URL. Cloudflare Turnstile verifies the email request and the render request. Resend delivers the eight-digit one-time email code. The signed-in and public gallery boundaries remain separate. The reviewed MNML scope covers private architectural prompts and rights-cleared images with personal data removed. The verified email address stays in VastuNord's delivery workflow and is excluded from the provider prompt. [MNML API Terms](https://mnml.ai/legal/api-terms)
