@@ -185,7 +185,7 @@
   background: var(--ink);
 }
 .vn-ticket-stub svg {
-  color: var(--orange);
+  color: var(--olive-sage);
 }
 .vn-ticket-study {width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:.6rem;border:1px solid rgb(255 255 255 / 35%);}
 @media(max-width:41rem){.vn-ticket-study{width:3.6rem;height:2.7rem;}}

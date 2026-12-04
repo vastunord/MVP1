@@ -26,7 +26,8 @@
 .about-story figure img { display: block; max-width: 100%; }
 .about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: 1.65rem; }
 .about-actions .mk-action { min-height: 44px; }
-.about-story :is(a,button):focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
+.about-story :is(a,button):focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.about-story .about-hero :is(a,button):focus-visible { outline-color: var(--paper); }
 .about-hero {
   position: relative; isolation: isolate; display: grid; align-items: center;
   min-height: clamp(35rem, 51vw, 48rem); padding: clamp(2.8rem, 5vw, 5.5rem) var(--about-edge);
