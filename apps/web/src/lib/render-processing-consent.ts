@@ -1,3 +1,4 @@
+export const imageInputPermission = "guest-owned-render-v1";
 export const renderConsentVersion = "render-processing-20261203-v1";
 export const enquiryImproveVersion = "enquiry-prana-20261203-v1";
 export const renderConsentText = {

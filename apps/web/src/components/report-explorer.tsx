@@ -7,7 +7,8 @@ import {
 } from "@/lib/report-explorer";
 
 const words:Record<string,[string,string]>={newsletter:["Nyhetsbrev","Newsletter"],enquiries:["Henvendelser","Enquiries"],
-  prana:["Delte Prāṇa-samtaler","Shared Prāṇa conversations"],activity:["Studioaktivitet","Studio activity"],
+  prana:["Prāṇa-samtaler","Prāṇa conversations"],activity:["Genereringer","Renders"],
+  allowance:["Flere genereringer","More renders"],approved:["Godkjent","Approved"],recorded:["Registrert","Recorded"],
   confirmed:["Bekreftet","Confirmed"],pending:["Venter","Pending"],withdrawn:["Avmeldt","Unsubscribed"],open:["Åpen","Open"],resolved:["Løst","Resolved"],
   QUEUED:["I kø","Queued"],RUNNING:["Pågår","Running"],SUCCEEDED:["Fullført","Completed"],FAILED:["Mislykket","Failed"],CANCELLED:["Avbrutt","Cancelled"],
   UNCERTAIN:["Uavklart","Uncertain"],sending:["Sender","Sending"],retry:["Nytt forsøk","Retry scheduled"],accepted:["Akseptert","Accepted"],
@@ -25,6 +26,36 @@ const filterLabels:Record<RenderReportFilterName,[string,string]>={
   delivery:["E-poststatus","Email status"],files:["Private filer","Private files"],
   expiry:["Tilgjengelighet","Availability"],publication:["Publisering og begrensning","Publication and restrictions"],
 };
+
+function RenderFiles({row,en}:{row:RenderReportRow;en:boolean}){
+  const [status,setStatus]=useState<""|"loading"|"failed">("");
+  async function download(master=false){
+    setStatus("loading");
+    try {
+      const response=await fetch("/api/admin/support/"+(master?"construction-copy":"render-file"),{
+        method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({jobId:row.renderId,...(master?{contactId:row.constructionContactId}:{})}),
+      });
+      if(!response.ok || response.headers.get("content-type")?.split(";")[0]!=="image/webp")throw Error();
+      const url=URL.createObjectURL(await response.blob());
+      const anchor=document.createElement("a");
+      anchor.href=url;
+      anchor.download="vastunord-"+row.renderId+(master?"-master":"-watermarked")+".webp";
+      anchor.click();
+      setTimeout(()=>URL.revokeObjectURL(url),3000);
+      setStatus("");
+    }catch{setStatus("failed");}
+  }
+  return <div className="vn-report-files">
+    {row.exportStatus==="ready" && <button type="button" disabled={status==="loading"} onClick={()=>void download()}>
+      {en?"Download watermarked":"Last ned med vannmerke"}</button>}
+    {row.masterStatus==="ready" && (row.constructionContactId
+      ? <button type="button" disabled={status==="loading"} onClick={()=>void download(true)}>
+        {en?"Download unwatermarked":"Last ned uten vannmerke"}</button>
+      : <a href="#vn-construction-copy">{en?"Unwatermarked copy · owner permission required":"Kopi uten vannmerke · krever tillatelse"}</a>)}
+    {status==="failed" && <span role="status">{en?"File unavailable. Check retention and permissions.":"Filen er utilgjengelig. Kontroller oppbevaring og tillatelser."}</span>}
+  </div>;
+}
 
 function RenderRows({en,rows,ascending}:{en:boolean;rows:RenderReportRow[];ascending:boolean}){
   const t=(nb:string,english:string)=>en?english:nb;
@@ -69,6 +100,10 @@ function RenderRows({en,rows,ascending}:{en:boolean;rows:RenderReportRow[];ascen
           renderId={row.renderId} buttonLabel={open?t("Skjul detaljer","Hide details"):t("Vis detaljer","View details")}
           toggle={()=>setExpanded(current=>open?current.filter(key=>key!==row.renderId):[...current,row.renderId])}>
           <section aria-label={t("Detaljer for bilde","Render details")} className="vn-report-render-details">
+            <RenderFiles row={row} en={en}/>
+            {(row.networkCustomers??0)>=8 && <p className="vn-report-badge">
+              {t("Mange bekreftede adresser på dette nettverket. Undersøk aktiviteten før du godkjenner flere bilder.","Many verified addresses share this network. Review activity before approving more renders.")}
+            </p>}
             {renderReportGroups.map(([english,norwegian,fields])=><section key={english}>
               <h4>{en?english:norwegian}</h4>
               <dl>{fields.map(definition=><div key={definition[0]}>
@@ -84,7 +119,6 @@ function RenderRows({en,rows,ascending}:{en:boolean;rows:RenderReportRow[];ascen
                 <div><dt>{t("Rettighetsgrunnlag","Rights decision")}</dt><dd>{source.rights??"—"}</dd></div>
               </dl></li>)}</ol>
             </section>}
-            {row.masterStatus==="ready" && <a href="#vn-construction-copy">{t("Hent originalen via en godkjent supportsak","Retrieve master with an authorized support case")}</a>}
           </section>
         </RenderRow>;
       })}</tbody></table>
@@ -125,11 +159,11 @@ export function ReportExplorer({en,initialFilter,initialResult}:{en:boolean;init
     finally{pending.current=false;setBusy(false);}
   }
   function submit(event:FormEvent){event.preventDefault();void fetchReport({...draft,page:1});}
-  async function resolve(id:string){
+  async function resolve(id:string, approve=false){
     if(pending.current)return;
     pending.current=true;setBusy(true);setError("");
     try{
-      const res=await fetch("/api/admin/support",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+      const res=await fetch("/api/admin/support",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,...(approve?{action:"approve-renders"}:{})})});
       if(!res.ok)throw Error();
     }catch{setError(t("Oppdateringen mislyktes.","Update failed."));return;}
     finally{pending.current=false;setBusy(false);}
@@ -137,7 +171,8 @@ export function ReportExplorer({en,initialFilter,initialResult}:{en:boolean;init
   }
   const descriptions:Record<ReportTab,string>={newsletter:t("Påmeldinger, bekreftelser og avmeldinger.","Subscriptions, confirmations and withdrawals."),
     enquiries:t("Meldinger fra kontaktskjemaet og status for oppfølging.","Messages from the contact form and their follow-up status."),
-    prana:t("Bare samtaleutdrag som brukere selv har delt med support.","Only excerpts people explicitly shared with support."),
+    prana:t("Samtaleaktivitet de siste 30 dagene og utdrag delt med support.","Conversation activity from the last 30 days and excerpts shared with support."),
+    allowance:t("Godkjenn fem ekstra genereringer eller avslutt forespørselen.","Approve five more renders or close the request."),
     activity:t("Ett treff per bilde. Datoer vises i tidssonen Europe/Oslo.","One record per generated image. Dates use the Europe/Oslo timezone.")};
   return <section className="vn-report-browser" aria-busy={busy}>
     <div className="vn-report-title"><h2>{t("Utforsk rapporter","Explore reports")}</h2>
@@ -149,7 +184,7 @@ export function ReportExplorer({en,initialFilter,initialResult}:{en:boolean;init
         <button type="button" disabled={busy || result.filtered===0} onClick={()=>void fetchReport(filter,true)}>{t("Eksporter CSV","Export CSV")} ↓</button></div>
       <div className="vn-report-kpis">{[[t("Alle oppføringer","All records"),result.total],[t("Filtrerte treff","Filtered results"),result.filtered],[t("Siste 7 dager","Last 7 days"),result.weekly]].map(([name,n])=><div key={name}><span>{name}</span><strong>{n}</strong></div>)}</div>
       <form className="vn-report-filters" onSubmit={submit}>
-        <label>{filter.tab==="activity"?t("Bilde-ID eller bekreftet e-post","Render ID or verified email"):t("Søk","Search")}
+        <label>{filter.tab==="activity"?t("Bilde-ID, kunde-ID, e-post eller nettverk","Render ID, customer ID, email or network"):t("Søk","Search")}
           <input type="search" value={draft.search} maxLength={filter.tab==="activity"?254:120} onChange={e=>setDraft({...draft,search:e.target.value})}/></label>
         <label>Status<select value={draft.state} onChange={e=>setDraft({...draft,state:e.target.value})}><option value="">{t("Alle","All")}</option>
           {reportStates[filter.tab].map(state=><option key={state} value={state}>{label(state)}</option>)}</select></label>
@@ -179,10 +214,11 @@ export function ReportExplorer({en,initialFilter,initialResult}:{en:boolean;init
       {result.kind==="renders" ? <RenderRows key={JSON.stringify(filter)} en={en} rows={result.rows} ascending={filter.ascending}/> :
       <div className="vn-report-table" role="region" aria-label={label(filter.tab)} tabIndex={0}><table><thead><tr>
         <th>{t("Oppføring","Record")}</th><th>Status</th><th>{t("Detaljer","Details")}</th><th>{t("Dato, Oslo","Date, Oslo")}</th></tr></thead>
-        <tbody>{result.rows.map(r=><tr key={r.id}><td><strong>{r.name}</strong>{r.email && r.name!==r.email && <small>{r.email}</small>}</td>
+        <tbody>{result.rows.map(r=><tr key={r.id}><td><strong>{r.name}</strong>{r.email && r.name!==r.email && <small>{r.email}</small>}{r.customerId&&<small>{r.customerId}</small>}</td>
           <td><span className="vn-report-badge">{label(r.status)}</span></td><td><details key={filter.tab+r.id}><summary>{t("Vis detaljer","View details")}</summary>
-            <p>{label(r.detail)}</p><small>{r.id}{r.locale?" · "+r.locale:""}</small>
-            {(filter.tab==="enquiries"||filter.tab==="prana")&&r.status==="open" && <button type="button" disabled={busy} onClick={()=>void resolve(r.id)}>{t("Marker som løst","Mark resolved")}</button>}
+            <p>{r.turns===undefined || r.turns===null ? label(r.detail) : r.turns+" "+t("svar","replies")}</p><small>{r.id}{r.locale?" · "+r.locale:""}</small>
+            {filter.tab==="allowance" && r.status==="open" && <button type="button" disabled={busy} onClick={()=>void resolve(r.id,true)}>{t("Godkjenn fem til","Approve five more")}</button>}
+            {(filter.tab==="enquiries"||filter.tab==="prana"||filter.tab==="allowance")&&r.status==="open" && <button type="button" disabled={busy} onClick={()=>void resolve(r.id)}>{t("Marker som løst","Mark resolved")}</button>}
           </details></td><td><time dateTime={r.at}>{format.format(new Date(r.at))}</time></td></tr>)}</tbody></table>
         {!result.rows.length&&<p>{t("Ingen oppføringer i dette utvalget.","No records match this selection.")}</p>}</div>}
       <div className="vn-report-title vn-report-pagination"><span>{t("Side","Page")} {result.page} / {result.pages}</span><div>

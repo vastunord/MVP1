@@ -1,6 +1,7 @@
 import "server-only";
 import {createHash} from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
+import { pranaActivityPrefix } from "./prana-activity";
 import { pranaSupportPrefix, supportOperator } from "@/lib/support";
 import { requestContext } from "./request-auth";
 import { intakeReply } from "./intake";
@@ -59,7 +60,10 @@ export async function reportCounts(tx: Prisma.TransactionClient, section: Report
   }
   if (section === "prana") {
     const voluntarilyShared = await tx.supportRequest.count({where:{message:{startsWith:pranaSupportPrefix},createdAt:{gte:since}}});
-    return {voluntarilyShared30d:voluntarilyShared};
+    const [{conversations,turns}]=await tx.$queryRaw<{conversations:number;turns:number}[]>`
+      SELECT count(*)::int AS conversations,coalesce(sum(value::int),0)::int AS turns FROM "Verification"
+      WHERE starts_with(id,${pranaActivityPrefix}) AND "expiresAt">now()`;
+    return {conversations,turns,voluntarilyShared30d:voluntarilyShared};
   }
   if (section === "enquiries") {
     const topics = await tx.supportRequest.groupBy({by:["topic"],where:{createdAt:{gte:since}},_count:{_all:true}});

@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { createDatabase } from "./db";
+import { recordPranaActivity } from "./prana-activity";
+import { isReceiptId } from "../lib/support";
 import { getSessionCookie } from "better-auth/cookies";
 import { isProduction, isTrustedMutationOrigin } from "./auth-readiness";
 import { requestBody, requestContext } from "./request-auth";
@@ -106,6 +110,14 @@ export async function answerTextRequest(
                   .join("\n")
               : undefined,
         });
+    if (production && mode==="consult" && !abuse) {
+      const id=isReceiptId(body.conversationId) ? body.conversationId : randomUUID();
+      try {
+        const db=createDatabase();
+        try { await recordPranaActivity(db,id,process.env.BETTER_AUTH_SECRET ?? "",language); }
+        finally { await db.$disconnect(); }
+      } catch { console.warn("prana_activity_unavailable"); }
+    }
     // Only the published notes included in this consultation can appear as further reading.
     const guideId = /light|daylight|lamp|lys/i.test(question) ? "light"
       : /material|timber|textil|tekstil|finish|overflate/i.test(question) ? "material" : undefined;

@@ -27,7 +27,7 @@ export const faqEntries = [
     "id": "concept",
     "category": "results",
     "policyPath": "/terms",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -43,7 +43,7 @@ export const faqEntries = [
     "id": "geometry",
     "category": "results",
     "policyPath": "/terms",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -91,7 +91,7 @@ export const faqEntries = [
     "id": "time",
     "category": "results",
     "policyPath": "/contact",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -107,7 +107,7 @@ export const faqEntries = [
     "id": "products",
     "category": "results",
     "policyPath": "/features",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -123,7 +123,7 @@ export const faqEntries = [
     "id": "quality",
     "category": "results",
     "policyPath": "/features",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -299,7 +299,7 @@ export const faqEntries = [
     "id": "pending",
     "category": "results",
     "policyPath": "/contact",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -347,7 +347,7 @@ export const faqEntries = [
     "id": "source",
     "category": "rights",
     "policyPath": "/terms",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -363,7 +363,7 @@ export const faqEntries = [
     "id": "licence",
     "category": "rights",
     "policyPath": "/terms",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {
@@ -379,7 +379,7 @@ export const faqEntries = [
     "id": "listing",
     "category": "rights",
     "policyPath": "/terms",
-    "source": "https://mnml.ai/legal/api-terms",
+    "source": "VastuNord Studio",
     "reviewed": "2026-11-29",
     "publishable": true,
     "nb": {

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { isIP } from "node:net";
+import { pranaActivityPrefix } from "./prana-activity.ts";
+import { renderNetwork } from "./studio-abuse.ts";
 import { get } from "@vercel/blob";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { guestIdentity, validDeliveryEmail } from "./guest-studio.ts";
@@ -36,7 +37,7 @@ const later = (delay:number) => new Date(Date.now()+delay).toISOString();
 const due = (state:DeliveryRecord) => !state.nextRetryAt || Date.parse(state.nextRetryAt)<=Date.now();
 const mostRecentExpiry = (jobs:Jobs) => new Date(Math.max(...jobs.map(job=>job.expiresAt ? +job.expiresAt : 0)));
 
-async function readMarkedFile(file:MarkedFile) {
+export async function readMarkedFile(file:MarkedFile) {
   if (!file.sha256) throw new Error("Export hash unavailable");
   const blob = await get(file.key,{access:"private",storeId:productionStore,useCache:false,abortSignal:AbortSignal.timeout(6_000)});
   if (!blob || blob.statusCode!==200) throw new Error("Export unavailable");
@@ -50,10 +51,7 @@ async function readMarkedFile(file:MarkedFile) {
 const deliveryIO = {send:sendStudioResultEmail,readMarked:readMarkedFile};
 
 export function renderContact(email: string, language: string, request: Request) {
-  const address=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? "";
-  const network=isIP(address)===4 ? address.split(".").slice(0,3).join(".")+".0/24"
-    : isIP(address)===6 ? new URL("http://["+address+"]/").hostname.slice(1,-1).split(":").slice(0,3).join(":")+"…"
-    : "";
+  const network=renderNetwork(request);
   const agent=request.headers.get("user-agent") || "";
   const device=/iPad|Tablet/i.test(agent) ? "Tablet" : /Mobile|Android/i.test(agent) ? "Mobile" : agent ? "Desktop" : "";
   const browser=/Edg(e|A|iOS)?\//.test(agent) ? "Edge" : /Chrom(e|ium)\/|CriOS\//.test(agent) ? "Chrome" :
@@ -229,6 +227,6 @@ export async function refreshResultDeliveryStatus(db:PrismaClient,read=studioMai
 export async function expireResultMailRecords(db:PrismaClient) {
   return db.$executeRaw`DELETE FROM "Verification" WHERE id IN (SELECT id FROM "Verification"
     WHERE "expiresAt"<=NOW() AND (starts_with(id,${renderContactPrefix}) OR starts_with(id,${managementPrefix})
-      OR starts_with(id,${resultDeliveryPrefix}) OR starts_with(id,${renderBriefPrefix}))
+      OR starts_with(id,${resultDeliveryPrefix}) OR starts_with(id,${renderBriefPrefix}) OR starts_with(id,${pranaActivityPrefix}))
     ORDER BY "expiresAt" LIMIT 100 FOR UPDATE SKIP LOCKED)`;
 }

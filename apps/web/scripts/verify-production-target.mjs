@@ -4,7 +4,7 @@ import pg from "pg";
 import { studioVerificationStatus } from "../src/server/studio-challenge.ts";
 import { releaseServiceChecks } from "../src/server/release-service-checks.ts";
 import { readStudioExposure } from "../src/server/studio-daily-cost.ts";
-import { guestDailyAllowance, guestIdentity } from "../src/server/guest-studio.ts";
+import { guestRenderAllowance, guestIdentity } from "../src/server/guest-studio.ts";
 import { controlledTestEmails } from "../src/server/studio-activation.ts";
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import { controlledRenderingAllowanceReady } from "../src/lib/studio-test-access.ts";
@@ -270,7 +270,7 @@ if (process.env.VERCEL_ENV === "production") {
               FROM "RetailSupplierBudget" b LEFT JOIN "RetailSupplierAttempt" a ON a."budgetId"=b.id
               WHERE b.id=$1 GROUP BY b.id`, [process.env.MNML_NONCOMMERCIAL_BUDGET_ID]);
             const principals=controlledTestEmails().map(address=>guestIdentity("email",address,process.env.BETTER_AUTH_SECRET));
-            const allowance=principals.length ? await guestDailyAllowance(adapter, principals[0]) : null;
+            const allowance=principals.length ? await guestRenderAllowance(adapter, principals[0]) : null;
             const capacitySafe=Boolean(principals.length && (!controlled || principals.length===2) &&
               budget?.active && budget.maxAttempts===5 && String(budget.maxMicrousd)==="495000" &&
               budget.maxUnitMicrousd===99000 && !overrun && BigInt(exposure) <= 10000000n);

@@ -15,7 +15,7 @@ const consent={receiptId:"d".repeat(64),version:"render-processing-20261203-v1",
   acceptedAt:new Date().toISOString(),briefRevision:"f".repeat(64),sourceRevision:"0".repeat(64),lineageRevision:"1".repeat(64),
   scope:"mnml-api-terms-20261023-private-synthetic-evaluation"};
 const hashMaster="2".repeat(64), hashMarked="3".repeat(64);
-const privateSessionDigest="6".repeat(64), privateNetworkDigest="7".repeat(64);
+const privateSessionDigest="6".repeat(64), privateNetworkDigest="7".repeat(64), customerDigest="8".repeat(64);
 const masterKey="private/render-masters/"+workspaceId+"/"+asset+".webp";
 const v2Key="private/"+workspaceId+"/"+asset+".webp";
 const v3Key="private/"+workspaceId+"/"+asset+"-marked-v3.webp";
@@ -37,8 +37,8 @@ export async function seedRenderReport(database){
       VALUES ($1,$2,$3,'room-reimagination',$4::"JobState",$5::jsonb,now()-interval '4 hours'+$6::int*interval '1 minute',now(),$7,$8,$9)`,
       [id,workspaceId,projectId,state,JSON.stringify(settings),index,index===0?"provider-job-fixture":null,index===0?asset:null,index===0?0.099:null]);
     if(index<5){
-      await database.query(`INSERT INTO "GuestStudioAttempt"("jobId","sessionHash","ipHash")
-        VALUES ($1,$2,$3)`,[id,privateSessionDigest,privateNetworkDigest]);
+      await database.query(`INSERT INTO "GuestStudioAttempt"("jobId","sessionHash","ipHash","emailHash")
+        VALUES ($1,$2,$3,$4)`,[id,privateSessionDigest,privateNetworkDigest,customerDigest]);
       await database.query(`INSERT INTO "RetailSupplierAttempt"("jobId","budgetId","reservedMicrousd","settledMicrousd",state)
         VALUES ($1,'report-budget',99000,$2,$3)`,[id,index===0?99000:index===1?0:null,index<2?"SETTLED":index===2?"UNCERTAIN":"RESERVED"]);
     }
@@ -104,6 +104,10 @@ export async function checkRenderReport(load,expireContact,expireOutput,expireBr
   assert.equal(first.device,"Desktop");
   assert.equal(first.browser,"Chrome");
   assert.equal(first.network,"192.0.2.0/24");
+  assert.equal(first.customerId,"VN-"+customerDigest.slice(0,24));
+  assert.equal(first.networkCustomers,1);
+  assert.equal((await load({tab:"activity",search:first.customerId})).filtered,5);
+  assert.equal((await load({tab:"activity",search:first.network})).filtered,5);
   assert.ok(first.dispatchedAt&&first.providerCompletedAt&&first.exportReadyAt);
   assert.equal(first.masterSha256,hashMaster);
   assert.equal(first.masterVersionId,asset+"-v1");
@@ -199,7 +203,7 @@ export async function checkRenderReportBrowser(origin,operatorCookie,executableP
         const region=page.getByRole("region",{name:"Render records"});
         const renderHeading=region.getByRole("columnheader").first();
         assert.equal(await renderHeading.innerText(),"Render ID");
-        const search=page.getByRole("searchbox",{name:"Render ID or verified email"});
+        const search=page.getByRole("searchbox",{name:/Render ID, customer ID, email or network/});
         await search.fill(anchor);
         await page.getByRole("button",{name:"Apply",exact:true}).click();
         const row=region.getByRole("row").filter({hasText:anchor});
@@ -208,6 +212,8 @@ export async function checkRenderReportBrowser(origin,operatorCookie,executableP
         await details.focus();
         await page.keyboard.press("Enter");
         await region.getByRole("heading",{name:"Identity and lineage"}).waitFor();
+        await region.getByRole("button",{name:"Download watermarked"}).waitFor();
+        await region.getByRole("link",{name:/Unwatermarked copy/}).waitFor();
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
         const chooser=page.getByText("Choose columns",{exact:true});
         await chooser.click();

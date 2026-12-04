@@ -1,5 +1,6 @@
 import { displaySupportMessage, isReceiptId, pranaSupportPrefix, csvCell } from "@/lib/support";
 import { adminContext, reportCounts, reportGroups, type ReportGroup, writeSupportAudit } from "@/server/support-admin";
+import { approveRenderIncrease } from "@/server/studio-increase";
 import { requestBody } from "@/server/request-auth";
 import { intakeReply } from "@/server/intake";
 
@@ -38,11 +39,12 @@ export async function PATCH(request: Request) {
   const ctx = await adminContext(request, true);
   if (ctx.response) return ctx.response;
   try {
-    let id;
-    try { id = (await requestBody(request)).id; } catch { return intakeReply("invalid", 400); }
+    let id, action;
+    try { ({id,action}=await requestBody(request)); } catch { return intakeReply("invalid", 400); }
     if (!isReceiptId(id)) return intakeReply("invalid", 400);
     const ticketId = id;
     const found = await ctx.db.$transaction(async tx => {
+      if (action==="approve-renders") return Number(await approveRenderIncrease(tx,ticketId,ctx,process.env.BETTER_AUTH_SECRET ?? ""));
       const result = await tx.supportRequest.updateMany({ where: { id: ticketId, resolvedAt: null }, data: { resolvedAt: new Date(), resolvedBy: ctx.userId } });
       if (result.count) await writeSupportAudit(tx, ctx.userId, ctx.workspaceId, "support.enquiry.resolved", ticketId);
       return result.count || await tx.supportRequest.count({ where: { id: ticketId, resolvedAt: { not: null } } });

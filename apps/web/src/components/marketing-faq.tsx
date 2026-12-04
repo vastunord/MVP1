@@ -25,7 +25,7 @@ export function HomepageFaq({locale}:{locale:Locale}) {
   return <div className="vn-home-faq">
     <details>
       <summary>{en?"How do I get my render?":"Hvordan får jeg bildet mitt?"}</summary>
-      <p>{en?"If you have access to rendering, verify your email during the request. When your render is ready, open the private link in your inbox to view and download it.":"Hvis du har tilgang til bildegenerering, bekrefter du e-postadressen i forespørselen. Når bildet er klart, bruker du den private lenken i innboksen til å vise og laste det ned."}</p>
+      <p>{en?"You get five free renders after verifying your email. If you need more, send a request in Studio. When your render is ready, use the private link in your inbox to view and download it.":"Du får fem gratis genereringer etter at du har bekreftet e-postadressen. Du kan be om flere i Studio. Når bildet er klart, kan du se og laste det ned fra den private lenken i innboksen."}</p>
     </details>
     {faqEntries.filter(entry=>entry.publishable && homepageTopics.includes(entry.id)).map(entry=><details key={entry.id}>
       <summary>{entry[lang].question}</summary>

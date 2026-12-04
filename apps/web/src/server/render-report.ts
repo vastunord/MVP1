@@ -1,6 +1,7 @@
 import {Prisma} from "../generated/prisma/client.ts";
 import type {ReportFilter,ReportResult,RenderReportRow} from "@/lib/report-explorer";
 import {renderContactPrefix,resultDeliveryPrefix} from "./studio-auto-delivery.ts";
+import {customerReference,guestIdentity,validDeliveryEmail} from "./guest-studio.ts";
 import {renderBriefPrefix} from "./studio-render-consent.ts";
 
 const batchAnchor=Prisma.sql`j."submissionSettings"->>'batch'`;
@@ -45,8 +46,18 @@ LEFT JOIN LATERAL (
   ORDER BY e."occurredAt" DESC,e.id DESC LIMIT 1
 ) publication ON TRUE`;
 
+const maskedNetwork = /^(?:[0-9]{1,3}\.){3}0\/24$|^[a-f0-9:]+…$/i;
+
 function searchFilter(search:string) {
   if(!search) return Prisma.empty;
+  if(/^vn-[a-f0-9]{24}$/i.test(search)) {
+    const prefix=search.slice(3).toLowerCase();
+    return Prisma.sql`AND (EXISTS (SELECT FROM "GuestStudioAttempt" lookup
+      WHERE lookup."jobId"=j.id AND starts_with(lookup."emailHash",${prefix})) OR EXISTS (
+      SELECT FROM "AuditEvent" member WHERE member."targetId"=j.id AND member."workspaceId"=j."workspaceId"
+      AND member.action='render.free.reserved' AND starts_with(member.metadata->>'mailboxHash',${prefix})))`;
+  }
+  if(maskedNetwork.test(search)) return Prisma.sql`AND lower(contact.value::jsonb->>'network')=${search.toLowerCase()}`;
   if(search.includes("@"))return Prisma.sql`AND lower(coalesce(contact.value::jsonb->>'email',u.email))=${search.toLowerCase()}`;
   const id=/^[a-f0-9-]{36}$/i.test(search)?search.toLowerCase():search;
   return Prisma.sql`AND j.id=${id}`;
@@ -71,7 +82,7 @@ export async function readRenderReport(
   const [result]=await tx.$queryRaw<{total:number;filtered:number;weekly:number;rows:RenderReportRow[]}[]>`
     WITH filtered AS (
       SELECT j.id,j."createdAt" FROM "RenderJob" j
-      ${f.search.includes("@")?contactJoins:Prisma.empty}
+      ${f.search.includes("@")||maskedNetwork.test(f.search)?contactJoins:Prisma.empty}
       ${f.state?supplierJoin:Prisma.empty}
       ${f.delivery?mailJoins:Prisma.empty}
       ${f.files||f.expiry||f.publication?assetJoin:Prisma.empty}
@@ -185,10 +196,25 @@ export async function readRenderReport(
         page.delivery->>'nextRetryAt' AS "deliveryRetryAt",page.delivery->>'providerCheckedAt' AS "deliveryProviderCheckedAt",
         page.delivery->>'error' AS "deliveryError",nullif(page.context->>'browser','') AS browser,nullif(page.context->>'device','') AS device,
         CASE WHEN page.context->>'network' ~ '^[0-9]{1,3}([.][0-9]{1,3}){2}[.]0/24$|^[a-fA-F0-9:]+…$' THEN page.context->>'network' END AS network,
+        CASE WHEN guestIdentity."emailHash" ~ '^[a-f0-9]{64}$' THEN 'VN-'||left(guestIdentity."emailHash",24) END AS "customerId",
+        network.customers AS "networkCustomers",construction.contact AS "constructionContactId",
         sources.data AS sources
       FROM page
       JOIN "RenderJob" j ON j.id=page.id
       CROSS JOIN LATERAL (SELECT j."createdAt">(${utcNow})-interval '30 days' AND page."assetState" IS DISTINCT FROM 'DELETED' AS "canInspectBrief") access
+      LEFT JOIN "GuestStudioAttempt" guestIdentity ON guestIdentity."jobId"=j.id
+      LEFT JOIN LATERAL (
+        SELECT count(DISTINCT peer."emailHash")::int AS customers FROM "GuestStudioAttempt" peer
+        JOIN "RenderJob" job ON job.id=peer."jobId" WHERE peer."ipHash"=guestIdentity."ipHash"
+          AND job."createdAt">=(now() AT TIME ZONE 'UTC')-interval '24 hours'
+      ) network ON nullif(page.context->>'network','') IS NOT NULL
+      LEFT JOIN LATERAL (
+        SELECT s.id::text AS contact FROM "AuditEvent" e JOIN "SupportRequest" s ON s.id::text=e.metadata->>'contactId'
+          AND s.topic='watermark' AND s."resolvedAt" IS NULL
+        WHERE e.action='studio.construction.review.authorized' AND e."targetType"='renderJob'
+          AND e."targetId"=j.id AND e."workspaceId"=j."workspaceId"
+        ORDER BY e."occurredAt" DESC LIMIT 1
+      ) construction ON page."assetState"='VALIDATED'
       LEFT JOIN "TestRenderAttempt" test ON test.id=j.id
       LEFT JOIN "AssetVersion" master ON master.id=page."masterVersionId"
       LEFT JOIN "AssetVersion" marked ON marked.id=page."exportVersionId"
@@ -272,5 +298,10 @@ export async function readRenderReport(
       (SELECT count(*)::int FROM filtered) AS filtered,
       (SELECT count(*)::int FROM "RenderJob" WHERE "createdAt">=(${utcNow})-interval '7 days') AS weekly,
       coalesce((SELECT json_agg(details ORDER BY "createdAt" ${direction},"renderId" ${direction}) FROM details),'[]'::json) AS rows`;
+  const secret=process.env.BETTER_AUTH_SECRET ?? "";
+  if (secret.length>=32) for (const row of result.rows) {
+    if (!row.customerId && row.email && validDeliveryEmail(row.email))
+      row.customerId=customerReference(guestIdentity("email",row.email,secret));
+  }
   return {...result,kind:"renders",page:exporting?1:f.page,pages:Math.max(1,Math.ceil(result.filtered/limit))};
 }

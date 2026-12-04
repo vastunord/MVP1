@@ -3,6 +3,8 @@ export type ReportDashboardData = {
   openEnquiries: number;
   activeRenders: number;
   newEnquiries: number;
+  newAllowanceRequests: number;
+  pranaConversations: number;
   newRenders: number;
   newSubscribers: number;
   completedRenders: number;

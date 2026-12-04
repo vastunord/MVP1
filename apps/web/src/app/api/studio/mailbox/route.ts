@@ -1,9 +1,10 @@
+import { disposableRenderEmail, renderNetwork } from "@/server/studio-abuse";
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 import { createDatabase } from "@/server/db";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { CaptchaUsed, captchaCookie, consumeEmailChallenge, emailChallenge, studioVerificationStatus, turnstileSettings, verifyEmailChallenge } from "@/server/studio-challenge";
-import { guestDailyAllowance, studioMailbox, guestIdentity, validDeliveryEmail } from "@/server/guest-studio";
+import { guestRenderAllowance, studioMailbox, guestIdentity, validDeliveryEmail } from "@/server/guest-studio";
 import { requestBody, requestContext } from "@/server/request-auth";
 import { guestActivation, isControlledTester } from "@/server/studio-activation";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
           WHERE a."userId"=${context.userId} AND c.state='PAID' AND c."capturedAmount"=c.amount
           AND c."refundedAmount"=0 AND c."periodStart"<=now() AND c."periodEnd">now()) AS active`;
         if (paid.active) return reply("paid");
-        return verified(await guestDailyAllowance(context.db, guestIdentity("email",member.email,process.env.BETTER_AUTH_SECRET ?? "")));
+        return verified(await guestRenderAllowance(context.db, guestIdentity("email",member.email,process.env.BETTER_AUTH_SECRET ?? "")));
       } catch { return reply("unavailable",503); }
       finally { await context.db.$disconnect(); }
     }
@@ -39,11 +40,11 @@ export async function GET(request: NextRequest) {
   try {
     const emailHash = await studioMailbox(db, request.cookies.get(mailboxCookie)?.value);
     if (!emailHash) return reply("unverified");
-    return verified(await guestDailyAllowance(db,emailHash));
+    return verified(await guestRenderAllowance(db,emailHash));
   } catch { return reply("unavailable",503); }
   finally { await db.$disconnect(); }
 }
-function verified(allowance: Awaited<ReturnType<typeof guestDailyAllowance>>) {
+function verified(allowance: Awaited<ReturnType<typeof guestRenderAllowance>>) {
   return NextResponse.json({status:"verified",allowance},
     {headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}});
 }
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest) {
   try {
     if ((input.action === "challenge" || input.action === "send") && typeof input.email === "string" && validDeliveryEmail(input.email.trim())) {
       const address = input.email.trim();
+      if (disposableRenderEmail(address)) return reply("temporary_address",422);
       const emailHash = guestIdentity("email",address,secret);
       if (guestActivation()?.mode!=="public" &&
           !isControlledTester(emailHash,secret))
@@ -71,7 +73,7 @@ export async function POST(request: NextRequest) {
       const receipt = await verifyEmailChallenge(turnstileSettings(process.env)!, emailHash,secret,
         request.cookies.get(captchaCookie)?.value,input.binding,input.token);
       if (!receipt) return reply("challenge_required",403);
-      const network = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "shared";
+      const network = renderNetwork(request) || "shared";
       const {code,token} = await db.$transaction(async tx => {
         await consumeEmailChallenge(tx,receipt);
         return issueStudioCode(tx,address,network,secret);

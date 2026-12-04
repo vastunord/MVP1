@@ -356,8 +356,8 @@ export function StudioRenderAction({
             onChange={(e) => setConsent(e.target.checked)}
           />
           {en
-            ? "Send this photo, selected references and brief to MNML for processing."
-            : "Send bildet, valgte referanser og beskrivelsen til MNML for behandling."}
+            ? "Send this photo, selected references and brief to the image generation provider for processing."
+            : "Send bildet, valgte referanser og beskrivelsen til bildegenereringstjenesten for behandling."}
         </label>
       )}
       <button
@@ -420,7 +420,7 @@ export function StudioRenderAction({
                       ? "Describe the object or area and the change you want."
                       : "Beskriv området og ønsket endring."
                     : !consent
-                      ? (en ? "Confirm that MNML may process your image and brief to enable generation." : "Bekreft at MNML kan behandle bildet og beskrivelsen for å aktivere generering.")
+                      ? (en ? "Confirm that the image generation provider may process your image and brief to enable generation." : "Bekreft at bildegenereringstjenesten kan behandle bildet og beskrivelsen for å aktivere generering.")
                       : ""}
       </p>
       {job && <p role="status">{statuses[job.state]}</p>}

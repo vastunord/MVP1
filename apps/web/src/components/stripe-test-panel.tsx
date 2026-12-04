@@ -150,7 +150,7 @@ export function StripeTestPanel({ locale }: { locale: Locale }) {
     <section className="ac-card" aria-labelledby="stripe-test-title">
       <p className="eyebrow">{en ? "TEST MODE" : "TESTMODUS"}</p>
       <h2 id="stripe-test-title">{en ? "Test Stripe checkout" : "Test Stripe-betaling"}</h2>
-      <p>{en ? "Use Stripe test payment details. No real money is collected, and this test adds no rendering credits or MNML allowance." : "Bruk Stripes testbetalingsopplysninger. Ingen ekte penger belastes. Testen gir ingen bildeenheter eller MNML-kvote."}</p>
+      <p>{en ? "Use Stripe test payment details. No real money is collected, and this test adds no rendering credits or provider allowance." : "Bruk Stripes testbetalingsopplysninger. Ingen ekte penger belastes. Testen gir ingen bildeenheter eller leverandørkvote."}</p>
       {failure && <p role="alert">{errorText}</p>}
       {refreshing && <p role="status">{en ? "Checking the catalogue and previous test…" : "Kontrollerer katalogen og forrige test …"}</p>}
       {cancelled && <p role="status">{en ? "You returned from test checkout. Payment status is checked separately." : "Du er tilbake fra testbetalingen. Betalingsstatus kontrolleres separat."}</p>}

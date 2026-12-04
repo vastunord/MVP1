@@ -1,6 +1,7 @@
 import { del } from "@vercel/blob";
 import { createDatabase } from "@/server/db";
 import { sameBytes } from "@/server/billing-policy";
+import { retryRenderIncreaseNotifications } from "@/server/studio-increase";
 import { guestActivation } from "@/server/studio-activation";
 import { advanceQueuedGuestBatch, expireUnclaimedGuestJob, guestRenderUnitPrice } from "@/server/studio-batches";
 import { mnmlConfig } from "@/server/mnml";
@@ -41,6 +42,7 @@ export async function GET(request:Request) {
     const secret = process.env.BETTER_AUTH_SECRET;
     const [delivered,mailChecked] = secret && Date.now()<deadline
       ? await Promise.all([deliverCompletedGuestBatches(db,secret),refreshResultDeliveryStatus(db)]) : [0,0];
+    if (secret && Date.now()<deadline) await retryRenderIncreaseNotifications(db,secret).catch(()=>null);
     await expireResultMailRecords(db);
     const correction=Date.now()<deadline
       ? await correctRetainedGalleryExport(db,{read:privateRenderObject,write:writePrivateRenderObject}) : "skipped";

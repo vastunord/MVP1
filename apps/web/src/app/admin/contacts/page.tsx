@@ -14,7 +14,7 @@ import {guestRightsAction} from "@/server/studio-guest-rights";
 import {guestDispatchPaused} from "@/server/studio-batches";
 import {guestActivation} from "@/server/studio-activation";
 import {galleryWatermarkPolicy} from "@/lib/render-output-policy";
-import {dailyFreeRenderLimit,maxRenderInputs,maxRenderBatch} from "@/lib/render-entitlement";
+import {initialFreeRenderLimit,maxRenderInputs,maxRenderBatch} from "@/lib/render-entitlement";
 import {studioVerificationStatus} from "@/server/studio-challenge";
 import {productionStore} from "@/server/production-target";
 import {ReportConstruction} from "@/components/report-construction";
@@ -33,7 +33,7 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
     throw Error("Reporting is unavailable");
   }
   try{
-    const tab=reportTabs.includes(q.tab as ReportTab)?q.tab as ReportTab:"enquiries";
+    const tab=reportTabs.includes(q.tab as ReportTab)?q.tab as ReportTab:"activity";
     const filter={...defaultFilters,tab,state:tab==="enquiries" && q.state==="resolved"?"resolved":""};
     const [report,ops,activity,grants]=await ctx.db.$transaction(async tx=>{
       await writeSupportAudit(tx,ctx.userId,ctx.workspaceId,"report.opened",filter.tab);
@@ -66,6 +66,7 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
         <span>{en?"People, enquiries and Studio activity in one workspace.":"Personer, henvendelser og Studioaktivitet samlet på ett sted."}</span></div>
         <Link href={"?"+new URLSearchParams({lang:en?"nb":"en",tab})} hrefLang={en?"nb":"en"}>{en?"Norsk":"English"}</Link></header>
       <ReportDashboard key={locale+tab} initial={dashboard} en={en}/>
+      <ReportExplorer key={locale+filter.tab+filter.state} en={en} initialFilter={filter} initialResult={report}/>
       <details className="vn-report-ops"><summary>{en ? "Free Studio controls and daily budget" : "Kontroller og dagsbudsjett for gratis Studio"}</summary>
         <p>{activation?.mode==="public" ? (en?"Public guest submissions enabled.":"Gjesteinnsending er aktivert.") :
           activation?.mode==="controlled" ? (en?"Controlled mailbox testing only.":"Kun kontrollert e-posttesting.") :
@@ -73,7 +74,7 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
         {dispatchPaused!==null && <StudioDispatchControl en={en} initial={dispatchPaused}/>}
         <dl>
           <div><dt>{en?"Input images per batch":"Bildefiler per forespørsel"}</dt><dd>{maxRenderInputs}</dd></div>
-          <div><dt>{en?"Output units per verified identity (Europe/Oslo)":"Bilder per bekreftet identitet (Europe/Oslo)"}</dt><dd>{dailyFreeRenderLimit}</dd></div>
+          <div><dt>{en?"Initial free renders per verified email":"Innledende gratis genereringer per bekreftet e-post"}</dt><dd>{initialFreeRenderLimit}</dd></div>
           <div><dt>{en?"Maximum batch size":"Største generering"}</dt><dd>{maxRenderBatch}</dd></div>
           <div><dt>{en ? "Company daily cap" : "Selskapets dagsgrense"}</dt><dd>{dollars(studioDailyCapMicrousd)}</dd></div>
           <div><dt>{en ? "Mailbox verification available" : "E-postbekreftelse tilgjengelig"}</dt><dd>{yesNo(mailbox)}</dd></div>
@@ -95,7 +96,6 @@ export default async function ContactReports({searchParams}:{searchParams:Promis
           <ul>{rights.map(entry=><li key={entry.id}>{entry.targetId} · {(entry.metadata as {decision?:string}).decision}</li>)}</ul></>}
         <p>{en ? "New private results expire after 30 days. Unused source uploads expire after 24 hours. Storage holds can defer physical deletion." : "Nye private resultater utløper etter 30 dager. Ubrukte opplastinger utløper etter 24 timer. Slettebegrensninger kan utsette fysisk sletting."}</p>
       </details>
-      <ReportExplorer key={locale+filter.tab+filter.state} en={en} initialFilter={filter} initialResult={report}/>
       <details className="vn-report-ops"><summary>{en?"Prāṇa operations summary":"Driftssammendrag med Prāṇa"}</summary><SupportSummary en={en}/></details>
       <details className="vn-report-ops"><summary>{en?"Operations and permissions":"Drift og tillatelser"}</summary>
         <dl>{Object.entries({...operationalReports,...activity}).map(([key,n])=><div key={key}><dt>{metricLabels[key]||key.replace(/^tool\./,"").replaceAll("-"," ")}</dt><dd>{n}</dd></div>)}</dl>

@@ -1,5 +1,7 @@
 import type { Prisma } from "../generated/prisma/client.ts";
 import type { ReportDashboardData } from "../lib/report-dashboard.ts";
+import { renderIncreasePolicy } from "../lib/support.ts";
+import { pranaActivityPrefix } from "./prana-activity.ts";
 
 export async function readReportDashboard(tx: Prisma.TransactionClient, since?:Date):Promise<ReportDashboardData> {
   const [dashboard]=await tx.$queryRaw<(Omit<ReportDashboardData,"newSubscribers"> & {seen:Date})[]>`
@@ -13,7 +15,8 @@ export async function readReportDashboard(tx: Prisma.TransactionClient, since?:D
     ), enquiries AS (
       SELECT ("createdAt" AT TIME ZONE 'Europe/Oslo')::date AS day,count(*)::int AS entries,
         count(*) FILTER (WHERE "createdAt">l.seen)::int AS new
-      FROM "SupportRequest",limits l WHERE "createdAt">=l.week_start AND "createdAt"<=l.stamp GROUP BY 1
+      FROM "SupportRequest",limits l WHERE "createdAt">=l.week_start AND "createdAt"<=l.stamp
+        AND "policyVersion" IS DISTINCT FROM ${renderIncreasePolicy} GROUP BY 1
     ), renders AS (
       SELECT ("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Oslo')::date AS day,count(*)::int AS entries,
         count(*) FILTER (WHERE "createdAt" AT TIME ZONE 'UTC'>l.seen)::int AS new,
@@ -23,7 +26,12 @@ export async function readReportDashboard(tx: Prisma.TransactionClient, since?:D
         AND "createdAt"<=(l.stamp AT TIME ZONE 'UTC') GROUP BY 1
     )
     SELECT stamp AS "asOf",seen,
-      (SELECT count(*)::int FROM "SupportRequest" WHERE "resolvedAt" IS NULL) AS "openEnquiries",
+      (SELECT count(*)::int FROM "SupportRequest" WHERE "resolvedAt" IS NULL
+        AND "policyVersion" IS DISTINCT FROM ${renderIncreasePolicy}) AS "openEnquiries",
+      (SELECT count(*)::int FROM "SupportRequest" WHERE "createdAt">seen AND "createdAt"<=stamp
+        AND "policyVersion"=${renderIncreasePolicy}) AS "newAllowanceRequests",
+      (SELECT count(*)::int FROM "Verification" WHERE starts_with(id,${pranaActivityPrefix})
+        AND "expiresAt">stamp) AS "pranaConversations",
       (SELECT count(*)::int FROM "RenderJob" WHERE state IN ('QUEUED','RUNNING')) AS "activeRenders",
       coalesce((SELECT sum(new)::int FROM enquiries),0) AS "newEnquiries",
       coalesce((SELECT sum(new)::int FROM renders),0) AS "newRenders",

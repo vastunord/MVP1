@@ -1,7 +1,10 @@
 import { renderMasterKey } from "../src/lib/render-output-policy.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { guestDailyAllowance, guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserveDelivery,reserveMemberFreeRender } from "../src/server/guest-studio.ts";
+import { guestRenderAllowance, guestToken,validGuestToken,tokenHash,guestIdentity,guestSession,reserveDelivery,reserveMemberFreeRender } from "../src/server/guest-studio.ts";
+import { approveRenderIncrease, requestRenderIncrease, retryRenderIncreaseNotifications } from "../src/server/studio-increase.ts";
+import { disposableRenderEmail, renderNetwork } from "../src/server/studio-abuse.ts";
+import { recordPranaActivity, pranaActivityPrefix } from "../src/server/prana-activity.ts";
 import { confirmStudioCode, issueStudioCode } from "../src/server/studio-mailbox.ts";
 import { startJob,syncJob,reconcileStudioOutput } from "../src/server/studio-jobs.ts";
 import { parseRender } from "../src/server/mnml.ts";
@@ -143,14 +146,58 @@ export async function checkGuestStudio(db,input,io){
   await assert.rejects(syncJob(db,"fixture",differentNetwork.actor,differentNetwork.projectId,later.id,fake),/session unavailable/);
   assert.deepEqual(await reconcileStudioOutput(db,"fixture",fake),{checked:1,completed:1});
   assert.equal((await db.renderJob.findUnique({where:{id:later.id}})).state,"SUCCEEDED");
-  const sharedAllowance = await guestDailyAllowance(db,email);
+  const sharedAllowance = await guestRenderAllowance(db,email);
   assert.equal(sharedAllowance.remaining,0);
   const memberJob = await db.renderJob.findUniqueOrThrow({where:{id:input.id}});
   await assert.rejects(db.$transaction(tx=>reserveMemberFreeRender(tx,members,memberJob.id,"test@example.invalid",secret)),/limit reached/);
   await db.$executeRaw`UPDATE "RenderJob" SET "createdAt"="createdAt"-interval '2 days' WHERE id=${first}`;
-  assert.equal((await guestDailyAllowance(db,email)).remaining,1);
-  await db.$transaction(tx=>reserveMemberFreeRender(tx,members,memberJob.id,"TEST@example.invalid",secret));
-  assert.equal((await guestDailyAllowance(db,email)).remaining,0);
+  assert.equal((await guestRenderAllowance(db,email)).remaining,0,"The base allowance does not renew with time");
+  await assert.rejects(db.$transaction(tx=>reserveMemberFreeRender(tx,members,memberJob.id,"TEST@example.invalid",secret)),/limit reached/);
   await assert.rejects(create(b,make(b,"shared member limit")),/limit reached/);
+  const requests=await db.$transaction(async tx=>{
+    const a=await requestRenderIncrease(tx,"test@example.invalid",email,"en");
+    const b=await requestRenderIncrease(tx,"test@example.invalid",email,"en");
+    return [a,b];
+  });
+  assert(requests[0]?.id && requests[0].id===requests[1]?.id,"Duplicate requests reuse the open ticket");
+  const recorded=[];
+  const originalFetch=globalThis.fetch;
+  const previousMail=Object.fromEntries(["AUTH_EMAIL_PROVIDER","AUTH_EMAIL_FROM","RESEND_API_KEY"].map(name=>[name,process.env[name]]));
+  try {
+    Object.assign(process.env,{AUTH_EMAIL_PROVIDER:"resend",AUTH_EMAIL_FROM:"fixture@example.invalid",RESEND_API_KEY:"fixture"});
+    globalThis.fetch=async (url,options)=>{
+      assert.equal(url,"https://api.resend.com/emails");
+      const payload=JSON.parse(options.body);
+      assert.deepEqual(payload.to,["contact@vastu.no"]);
+      assert.match(payload.text,/test@example.invalid/);
+      recorded.push(options.headers["Idempotency-Key"]);
+      return Response.json({id:randomUUID()});
+    };
+    await retryRenderIncreaseNotifications(db,secret);
+    await retryRenderIncreaseNotifications(db,secret);
+    assert.deepEqual(recorded,["studio-allowance-"+requests[0].id]);
+  } finally {
+    globalThis.fetch=originalFetch;
+    for (const [key,value] of Object.entries(previousMail)) {
+      if (value===undefined) delete process.env[key];
+      else process.env[key]=value;
+    }
+  }
+  assert.equal(await db.$transaction(tx=>approveRenderIncrease(tx,requests[0].id,members,secret)),true);
+  assert.equal(await db.$transaction(tx=>approveRenderIncrease(tx,requests[0].id,members,secret)),true);
+  assert.equal((await guestRenderAllowance(db,email)).remaining,5,"Operator approval adds five once");
+  assert.equal(await db.$transaction(tx=>requestRenderIncrease(tx,"test@example.invalid",email,"en")),null);
+  assert.equal(disposableRenderEmail("user@relay.mailinator.com"),true);
+  assert.equal(disposableRenderEmail("user@mailinator.com.example.invalid"),false);
+  const fromIp=ip=>renderNetwork(new Request("https://example.invalid",{headers:{"x-vercel-forwarded-for":ip}}));
+  assert.equal(fromIp("192.0.2.1"),"192.0.2.0/24");
+  assert.equal(fromIp("::ffff:192.0.2.7"),"192.0.2.0/24");
+  assert.equal(fromIp("2001:db8::1"),"2001:db8:0:0…");
+  assert.equal(renderNetwork(new Request("https://example.invalid",{headers:{"x-forwarded-for":"192.0.2.1"}})),"");
+  const conversation=randomUUID();
+  await recordPranaActivity(db,conversation,secret,"en");
+  await recordPranaActivity(db,conversation,secret,"en");
+  const activity=await db.verification.findMany({where:{id:{startsWith:pranaActivityPrefix}}});
+  assert.deepEqual(activity.map(row=>[row.identifier,row.value]),[["en","2"]]);
   console.log("Guest quota, owned source, one-shot dispatch, private completion, scoped receipt, email cap and expirations passed.");
 }

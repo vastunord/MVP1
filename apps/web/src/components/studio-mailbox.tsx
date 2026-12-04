@@ -4,7 +4,7 @@ import { StudioHumanCheck } from "./studio-human-check";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { publicHref } from "@/lib/i18n";
-import { dailyFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
+import { remainingRendersLabel } from "@/lib/render-entitlement";
 
 export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified, onAddressVerified, verificationOnly = false, controlled = false }: {
   en: boolean; sitekey?: string; member?: boolean; freeGuest?:boolean; onVerified?:(value:boolean)=>void;
@@ -81,6 +81,8 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
         }
       } else if (response.status === 429) {
         setMessage(en ? "Please wait before requesting another code." : "Vent litt før du ber om en ny kode.");
+      } else if (send && response.status===422) {
+        setMessage(en ? "Use a permanent email address to render." : "Bruk en fast e-postadresse for å generere bilder.");
       } else if (!send && response.status === 400) {
         setMessage(en ? "Check the code or request a new one." : "Sjekk koden eller be om en ny.");
       } else if (controlled && action === "challenge" && response.status === 503) {
@@ -93,8 +95,8 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
   {!member && sitekey && <form className={compact ? "studio-mailbox studio-mailbox-inline" : "studio-mailbox"} onSubmit={submit}>
     {step === "verified" ? compact ? null : <p role="status">{en ? "Email verified for this browser." : "E-posten er bekreftet for denne nettleseren."}</p> :
       <>
-        {!compact && <p>{en ? "Your email is used for private gallery delivery, recovery and your daily allowance." :
-          "E-posten din brukes til levering og gjenoppretting av privat galleri og til dagskvoten din."}</p>}
+        {!compact && <p>{en ? "Your email is used for private gallery delivery, recovery and your render allowance." :
+          "E-posten din brukes til levering og gjenoppretting av privat galleri og til genereringskvoten din."}</p>}
         {step === "email" ? <label><span className={compact?"sr-only":undefined}>{en ? "Email address" : "E-postadresse"}</span><input type="email" placeholder={compact?(en?"Email address":"E-postadresse"):undefined} autoComplete="email" required maxLength={254} value={email} onChange={e => {setEmail(e.target.value); setBinding(""); setToken("");}} disabled={busy}/></label> :
           <label><span className={compact?"sr-only":undefined}>{en ? "Eight-digit email code" : "Åttesifret e-postkode"}</span><input type="text" placeholder={compact?(en?"Email code":"E-postkode"):undefined} inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value)}/></label>}
         {binding && <StudioHumanCheck binding={binding} sitekey={sitekey} en={en} onToken={setToken}/>}
@@ -113,9 +115,9 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
     {!freeGuest && allowance.remaining === 0 && <>
       <button type="button" onClick={() => upgrade.current?.showModal()}>{en ? "Upgrade options" : "Oppgraderingsalternativer"}</button>
       <dialog ref={upgrade} className="studio-upgrade" aria-labelledby="studio-upgrade-title">
-        <h2 id="studio-upgrade-title">{en ? "Daily render limit reached" : "Dagens genereringsgrense er nådd"}</h2>
-        <p>{en ? `Your ${dailyFreeRenderLimit} free renders renew at midnight in Oslo. Contact us to ask about paid access.` : `Dine ${dailyFreeRenderLimit} gratis genereringer fornyes ved midnatt i Oslo. Kontakt oss om betalt tilgang.`}</p>
-        <Link href={publicHref("/pricing", en ? "en" : "nb-NO")}>{en ? "Ask about paid access" : "Spør om betalt tilgang"}</Link>
+        <h2 id="studio-upgrade-title">{en ? "Free render limit reached" : "Grensen for gratis generering er nådd"}</h2>
+        <p>{en ? "Contact us for help with additional renders." : "Kontakt oss for hjelp med flere genereringer."}</p>
+        <Link href={publicHref("/contact", en ? "en" : "nb-NO")}>{en ? "Contact VastuNord" : "Kontakt VastuNord"}</Link>
         <form method="dialog"><button>{en ? "Close" : "Lukk"}</button></form>
       </dialog>
     </>}

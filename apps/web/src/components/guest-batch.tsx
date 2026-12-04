@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { StudioMailbox } from "./studio-mailbox";
 import { StudioHumanCheck } from "./studio-human-check";
 import { GuestBatchProgress, type GuestBatchOutput } from "./guest-batch-progress";
-import { renderConsentVersion } from "@/lib/render-processing-consent";
-import { remainingRendersLabel } from "@/lib/render-entitlement";
+import { imageInputPermission, renderConsentVersion } from "@/lib/render-processing-consent";
+import { initialFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
 
 const activeStates = new Set(["QUEUED","RUNNING"]);
 export const activeBatchKey = "vn:active-render";
@@ -51,6 +51,8 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
   const [batch,setBatch]=useState("");
   const [notice,setNotice]=useState("");
   const [insufficient,setInsufficient]=useState(false);
+  const [exhausted,setExhausted]=useState(false);
+  const [requestState,setRequestState]=useState<"idle"|"pending"|"sent"|"failed">("idle");
   const [jobs,setJobs]=useState<GuestBatchOutput[]>([]);
   const [delivery,setDelivery]=useState("");
   const [retry,setRetry]=useState(0);
@@ -72,7 +74,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
   async function prepare(address:string) {
     if (inFlight.current || !permitted) return;
     setEmail(address);
-    inFlight.current=true;setBusy(true);setNotice("");setInsufficient(false);
+    inFlight.current=true;setBusy(true);setNotice("");setInsufficient(false);setExhausted(false);
     try {
       const mailbox=await fetch("/api/studio/mailbox?guest=1",{cache:"no-store"});
       const verified=mailbox.ok ? await mailbox.json() : null;
@@ -84,13 +86,14 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       const remaining: number=verified.allowance.remaining;
       if (remaining<count) {
         setInsufficient(true);
+        setExhausted(remaining===0);
         setNotice(remaining>0
           ? remainingRendersLabel(remaining,en)+". "+t("Close this dialog and select fewer outputs in Image settings.","Lukk dette vinduet og velg færre bilder under Bildeinnstillinger.")
-          : t("You’ve used today’s allowance. Try again after midnight in Oslo.","Du har brukt dagens kvote. Prøv igjen etter midnatt i Oslo."));
+          : t("You’ve used your free renders. You can ask VastuNord for more.","Du har brukt de gratis genereringene. Du kan be VastuNord om flere."));
         return;
       }
       prepared.current ??= {id:crypto.randomUUID(),ids:await upload(files,parent,priorIds),prompt,ratio,count,
-        model:"fast",permission:"guest-owned-mnml-v1",declaration:renderConsentVersion,
+        model:"fast",permission:imageInputPermission,declaration:renderConsentVersion,
         email:address,language:en?"en":"nb-NO",...(parent ? {parent} : {}),
         ...(requirements ? {requirements} : {}),...(historyRevision ? {historyRevision} : {})};
       const data=await post(endpoint("challenge"),prepared.current);
@@ -101,6 +104,14 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
         ? t("Earlier changes have changed or expired. Reopen the saved draft or turn off earlier changes.","Tidligere endringer er endret eller utløpt. Åpne det lagrede utkastet på nytt eller fjern valget for tidligere endringer.")
         : t("Could not prepare your render. Your draft is still here.","Kunne ikke klargjøre genereringen. Utkastet ditt er bevart."));
     } finally {inFlight.current=false;setBusy(false);}
+  }
+
+  async function askForMore() {
+    setRequestState("pending");
+    try {
+      await post("/api/studio/allowance",{email,locale:en?"en":"nb-NO"});
+      setRequestState("sent");
+    } catch {setRequestState("failed");}
   }
 
   const completeChallenge=useCallback(async(token:string)=>{
@@ -119,9 +130,14 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
     } catch (error) {
       const saved=await fetch(endpoint("status",id),{cache:"no-store"}).catch(()=>null);
       if (saved?.ok) {rememberBatch(id);setBatch(id);}
-      else setNotice(error instanceof Error && error.message==="429"
-        ? t("Prāṇa or Studio has reached its current limit. Try again later.","Prāṇa eller Studio har nådd sin grense. Prøv igjen senere.")
-        : t("Generation could not start. Check your description and try verification again.","Genereringen startet ikke. Sjekk beskrivelsen og prøv bekreftelsen på nytt."));
+      else if (error instanceof Error && error.message==="429") {
+        const mailbox=await fetch("/api/studio/mailbox?guest=1",{cache:"no-store"}).catch(()=>null);
+        const verified=mailbox?.ok ? await mailbox.json().catch(()=>null) : null;
+        if (verified?.allowance?.remaining===0) {
+          setInsufficient(true);setExhausted(true);
+          setNotice(t("You’ve used your free renders. You can ask VastuNord for more.","Du har brukt de gratis genereringene. Du kan be VastuNord om flere."));
+        } else setNotice(t("Studio has reached its current limit. Try again later.","Studio har nådd sin grense. Prøv igjen senere."));
+      } else setNotice(t("Generation could not start. Check your description and try verification again.","Genereringen startet ikke. Sjekk beskrivelsen og prøv bekreftelsen på nytt."));
     } finally {setBinding("");inFlight.current=false;setBusy(false);}
   },[binding,consentReceipt,permitted,t]);
 
@@ -143,6 +159,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
 
   const ready=jobs.filter(job=>job.asset);
   return <section className="guest-batch">
+    {permitted && !email && !batch && !controlled && <small>{t(initialFreeRenderLimit+" free renders",initialFreeRenderLimit+" gratis genereringer")}</small>}
     {permitted && !email && !batch && <StudioMailbox en={en} sitekey={sitekey} freeGuest controlled={controlled} onAddressVerified={prepare}/>}
     {binding && !batch && <StudioHumanCheck sitekey={sitekey} en={en} binding={binding} onToken={completeChallenge} action="studio_generation"/>}
     {busy && !batch && <GuestBatchProgress en={en} jobs={[]}/>}
@@ -168,5 +185,10 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
         }}>{t("New render","Ny generering")}</button>}
     </>}
     {notice && <p role="alert">{notice}</p>}
+    {exhausted && !controlled && (requestState==="sent"
+      ? <p role="status">{t("Request sent to VastuNord.","Forespørselen er sendt til VastuNord.")}</p>
+      : <div><button type="button" onClick={()=>void askForMore()} disabled={requestState==="pending"}>
+        {t("Request more renders","Be om flere genereringer")}</button>
+        {requestState==="failed" && <p role="alert">{t("The request could not be sent. Try again.","Forespørselen kunne ikke sendes. Prøv igjen.")}</p>}</div>)}
   </section>;
 }

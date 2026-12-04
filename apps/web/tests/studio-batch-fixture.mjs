@@ -3,7 +3,7 @@ import { randomUUID, createHash } from "node:crypto";
 import sharp from "sharp";
 import { reserveSessionResults, readSessionResult, readCollectionGrant, recoverGuestResults, rotateCollection, viewerSession } from "../src/server/session-results.ts";
 import { advanceGuestBatch, admitGuestBatch, batchStatus, guestBatchRequest, ownedGuestBatch } from "../src/server/studio-batches.ts";
-import { guestIdentity, guestDailyAllowance, guestSession, guestToken, tokenHash } from "../src/server/guest-studio.ts";
+import { guestIdentity, guestRenderAllowance, guestSession, guestToken, tokenHash } from "../src/server/guest-studio.ts";
 import { renderContact, renderContactPrefix, resultDeliveryPrefix, sendReadyGuestBatch, refreshResultDeliveryStatus, expireResultMailRecords } from "../src/server/studio-auto-delivery.ts";
 import { applyResultManagement, readResultManagement, resultManagementSession } from "../src/server/studio-result-management.ts";
 import { recordGuestRights } from "../src/server/studio-guest-rights.ts";
@@ -76,8 +76,8 @@ export async function checkStudioBatches(db) {
     }
     const rejected=request(scope,3);
     const before=await db.retailSupplierAttempt.count();
-    await assert.rejects(submit(scope,rejected),/Daily Studio limit/);
-    assert.equal((await guestDailyAllowance(db,scope.email)).remaining,5-used);
+    await assert.rejects(submit(scope,rejected),/Free Studio limit/);
+    assert.equal((await guestRenderAllowance(db,scope.email)).remaining,5-used);
     assert.equal(await db.retailSupplierAttempt.count(),before);
     assert.equal(await db.verification.count({where:{id:"batch-captcha:"+rejected.id}}),0);
     assert.equal(await db.auditEvent.count({where:{id:"studio-batch:"+rejected.id}}),0);

@@ -236,6 +236,27 @@ test("built support routes authenticate two local users, protect admin operation
     assert.equal((await send("/api/contact",{...input,id:randomUUID()})).status,429);
     assert.equal((await memory.query('SELECT count FROM "RateLimit" WHERE id=\'unrelated\'')).rows[0].count,2);
     assert.equal((await memory.query('SELECT id FROM "RateLimit" WHERE id=\'expired\'')).rows.length,0);
+    const extraId=randomUUID(), privatePranaId="vn:prana:activity:"+"f".repeat(64);
+    await memory.query(`INSERT INTO "SupportRequest"(id,name,email,locale,topic,message,"policyVersion","createdAt")
+      VALUES ($1,'Additional renders','renders@example.invalid','en','support','Request five more','render-allowance-v1',now())`,[extraId]);
+    await memory.query(`INSERT INTO "Verification"(id,identifier,value,"expiresAt","createdAt","updatedAt")
+      VALUES ($1,'en','2',now()+interval '1 day',now(),now())`,[privatePranaId]);
+    const prana=await send("/api/admin/support/report",{tab:"prana"},operator);
+    assert.equal(prana.status,200);
+    const pranaReport=await prana.json();
+    assert.deepEqual(pranaReport.rows.map(row=>[row.status,row.turns,row.email]),[["recorded",2,""]]);
+    const report=async()=>{
+      const result=await send("/api/admin/support/report",{tab:"allowance"},operator);
+      assert.equal(result.status,200);
+      return (await result.json()).rows[0];
+    };
+    assert.equal((await report()).status,"open");
+    assert.match((await report()).customerId,/^VN-[a-f0-9]{24}$/);
+    const approve=(cookie)=>send("/api/admin/support",{id:extraId,action:"approve-renders"},cookie,"PATCH");
+    assert.equal((await approve(customer)).status,403);
+    assert.equal((await approve(operator)).status,200);
+    assert.equal((await approve(operator)).status,200);
+    assert.equal((await report()).status,"approved");
     const quota = await memory.query('SELECT count FROM "RateLimit" WHERE "key" LIKE \'vn:intake:contact:%:global\'');
     assert.equal(quota.rows[0].count,5,"a client refusal must roll back its temporary global reservation");
   } finally {

@@ -42,7 +42,8 @@ export function ReportDashboard({en,initial}:{en:boolean;initial:ReportDashboard
   const enquiries=data?.newEnquiries??0;
   const renders=data?.newRenders??0;
   const subscribers=data?.newSubscribers??0;
-  const totalNew=enquiries+renders+subscribers;
+  const allowance=data?.newAllowanceRequests??0;
+  const totalNew=enquiries+renders+subscribers+allowance;
   const max=Math.max(1,...(data?.days.flatMap(day=>[day.enquiries,day.renders])??[]));
   const reportUrl=(tab:string)=>"?"+new URLSearchParams({lang:en?"en":"nb",tab});
   return <section className="vn-report-dashboard" aria-labelledby="report-dashboard-title">
@@ -58,6 +59,7 @@ export function ReportDashboard({en,initial}:{en:boolean;initial:ReportDashboard
           [t("Aktive genereringer","Active renders"),data.activeRenders,t("I kø eller pågår","Queued or running")],
           [t("Fullførte bilder","Completed images"),data.completedRenders,t("Opprettet siste 7 kalenderdager","Created in the last 7 calendar days")],
           [t("Stansede genereringer","Stopped renders"),data.stoppedRenders,t("Mislyktes eller avbrutt · 7 dager","Failed or cancelled · 7 days")],
+          [t("Prāṇa-samtaler","Prāṇa conversations"),data.pranaConversations,t("Registrert siste 30 dager","Recorded in the last 30 days")],
         ].map(([label,value,detail])=><div key={label}><dt>{label}</dt><dd>{number.format(Number(value))}</dd><small>{detail}</small></div>)}
       </dl>
       <div className="vn-dashboard-grid">
@@ -80,8 +82,9 @@ export function ReportDashboard({en,initial}:{en:boolean;initial:ReportDashboard
             : t("Ingen nye oppføringer siden du åpnet eller sist kvitterte.","No new items since you opened the report or last marked items as seen.")}</p>
           <Link href={reportUrl("enquiries")}>{t("Henvendelser","Enquiries")}<strong>{number.format(enquiries)}</strong></Link>
           <Link href={reportUrl("activity")}>{t("Studioaktivitet","Studio activity")}<strong>{number.format(renders)}</strong></Link>
+          <Link href={reportUrl("allowance")}>{t("Forespørsler om flere bilder","Requests for more renders")}<strong>{number.format(allowance)}</strong></Link>
           <Link href={reportUrl("newsletter")}>{t("Bekreftede påmeldinger","Confirmed subscriptions")}<strong>{number.format(subscribers)}</strong></Link>
-          {totalNew>0&&<button type="button" onClick={()=>{cursor.current=data.asOf;setData({...data,newEnquiries:0,newRenders:0,newSubscribers:0});}}>{t("Marker som sett","Mark as seen")}</button>}
+          {totalNew>0&&<button type="button" onClick={()=>{cursor.current=data.asOf;setData({...data,newEnquiries:0,newRenders:0,newSubscribers:0,newAllowanceRequests:0});}}>{t("Marker som sett","Mark as seen")}</button>}
           <small>{t("Sist oppdatert","Last updated")} <time dateTime={data.asOf}>{formattedTime.format(new Date(data.asOf))}</time> · {t("Oppdateres hvert minutt mens fanen er synlig","Refreshes every minute while this tab is visible")}</small>
         </section>
       </div>

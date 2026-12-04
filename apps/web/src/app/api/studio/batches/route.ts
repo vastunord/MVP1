@@ -1,9 +1,10 @@
+import { disposableRenderEmail, renderNetwork, studioNetworkKey } from "@/server/studio-abuse";
 import { get } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { createDatabase } from "@/server/db";
 import { verifiedExportBytes } from "@/server/export-bytes";
-import { guestDailyAllowance, guestIdentity, guestSession, studioMailbox, tokenHash, validDeliveryEmail, validGuestToken } from "@/server/guest-studio";
+import { guestRenderAllowance, guestIdentity, guestSession, studioMailbox, tokenHash, validDeliveryEmail, validGuestToken } from "@/server/guest-studio";
 import { jobIdPattern, mnmlConfig, RenderError } from "@/server/mnml";
 import { verifyTestRenderQuote } from "@/server/mnml-test-quote";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
@@ -106,7 +107,7 @@ async function handle(request:NextRequest,write:boolean) {
     const input=guestBatchRequest(fields);
     const address=typeof email==="string" ? email.trim().toLowerCase() : "";
     const locale=language==="nb-NO" ? "nb-NO" : "en";
-    if (!validDeliveryEmail(address) || guestIdentity("email",address,secret)!==principal)
+    if (!validDeliveryEmail(address) || disposableRenderEmail(address) || guestIdentity("email",address,secret)!==principal)
       return reply({error:"Use the verified email address"},403);
     const prior=action==="admit" && await findOwnedGuestBatch(db,actor,scope.projectId,principal,input.id);
     if (prior) {
@@ -114,8 +115,8 @@ async function handle(request:NextRequest,write:boolean) {
       return reply({id:input.id},202);
     }
     if (action!=="challenge" && action!=="admit") return reply({error:"Invalid operation"},400);
-    if ((await guestDailyAllowance(db,principal)).remaining<input.count)
-      return reply({error:"Daily Studio limit reached"},429);
+    if ((await guestRenderAllowance(db,principal)).remaining<input.count)
+      return reply({error:"Free Studio limit reached"},429);
     const source=await renderSourceRevisions(db,scope,input.ids,principal);
     const lineage=await reworkLineage(db,scope,principal,source,input.parent);
     await verifiedProjectHistory(db,input,principal);
@@ -134,8 +135,8 @@ async function handle(request:NextRequest,write:boolean) {
       verifyTestRenderQuote(provider.key,fetch,Math.max(0,input.ids.length-1),input.count,activation.mode==="public"),
     ]);
     if (!receipt) return reply({error:"Complete human verification for this batch"},403);
-    const ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? "";
-    actor.guest.ipHash=guestIdentity("ip",ip,secret);
+    const ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "shared";
+    actor.guest.ipHash=studioNetworkKey(renderNetwork(request),secret);
     const settings=pranaSettings(process.env);
     if (!settings) return reply({error:"Prāṇa is currently unavailable"},503);
     if (obviousMisuse(input.prompt) || (input.requirements && obviousMisuse(input.requirements)))

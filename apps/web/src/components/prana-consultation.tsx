@@ -29,6 +29,7 @@ export function PranaConsultation({
   const log = useRef<HTMLDivElement>(null);
   const followNewest = useRef(true);
   const nextId = useRef(0);
+  const conversationId = useRef("");
   const [question, setQuestion] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,6 +82,7 @@ export function PranaConsultation({
       startPranaExchange(current, exchangeId, text.trim()),
     );
     try {
+      conversationId.current ||= crypto.randomUUID();
       const response = await fetch("/api/prana", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -88,6 +90,7 @@ export function PranaConsultation({
           question: text.trim(),
           language: locale,
           history,
+          conversationId:conversationId.current,
         }),
         signal: controller.signal,
       });
@@ -168,6 +171,7 @@ export function PranaConsultation({
     if (!window.confirm(en ? "Clear this conversation and start again?" : "Tømme denne samtalen og starte på nytt?")) return;
     stop();
     setCopyStatus("");
+    conversationId.current="";
     setExchanges([]);
     setQuestion("");
     input.current?.focus();

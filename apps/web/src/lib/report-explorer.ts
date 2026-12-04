@@ -1,9 +1,9 @@
 import {csvCell} from "./support.ts";
 
-export const reportTabs=["newsletter","enquiries","prana","activity"] as const;
+export const reportTabs=["activity","allowance","prana","enquiries","newsletter"] as const;
 export type ReportTab=typeof reportTabs[number];
 export const reportStates:Record<ReportTab,readonly string[]>={
-  newsletter:["confirmed","pending","withdrawn"],enquiries:["open","resolved"],prana:["open","resolved"],
+  newsletter:["confirmed","pending","withdrawn"],enquiries:["open","resolved"],prana:["recorded","open","resolved"],allowance:["open","approved","resolved"],
   activity:["QUEUED","RUNNING","SUCCEEDED","FAILED","CANCELLED","UNCERTAIN"],
 };
 export const renderReportFilters={
@@ -21,7 +21,7 @@ export const defaultFilters:ReportFilter={
   tab:"newsletter",search:"",state:"",from:"",to:"",ascending:false,page:1,
   batch:"",parent:"",delivery:"",files:"",expiry:"",publication:"",
 };
-export type ReportRow={id:string;name:string;email:string;status:string;locale:string;detail:string;at:string};
+export type ReportRow={id:string;name:string;email:string;status:string;locale:string;detail:string;at:string;customerId?:string;turns?:number};
 type ReportPage={total:number;filtered:number;weekly:number;page:number;pages:number};
 type Nullable<T>=T|null;
 
@@ -32,7 +32,7 @@ export type RenderReportRow={
   renderId:string;
   status:string;createdAt:string;
   batchAnchor:Nullable<string>;requestId:Nullable<string>;parentRenderId:Nullable<string>;
-  parentAssetId:Nullable<string>;parentVersionId:Nullable<string>;parentSha256:Nullable<string>;email:Nullable<string>;scope:Nullable<string>;
+  parentAssetId:Nullable<string>;parentVersionId:Nullable<string>;parentSha256:Nullable<string>;email:Nullable<string>;scope:Nullable<string>;customerId:Nullable<string>;networkCustomers:Nullable<number>;constructionContactId:Nullable<string>;
   dispatchedAt:Nullable<string>;providerCompletedAt:Nullable<string>;exportReadyAt:Nullable<string>;
   expiresAt:Nullable<string>;durationSeconds:Nullable<number>;failure:Nullable<string>;
   sourceCount:Nullable<number>;originalPrompt:Nullable<string>;refinedPrompt:Nullable<string>;
@@ -63,7 +63,7 @@ export type RenderReportRow={
   sources:RenderReportSource[];
 };
 export type ReportResult=ReportPage&({kind:"general";rows:ReportRow[]}|{kind:"renders";rows:RenderReportRow[]});
-type RenderField=Exclude<keyof RenderReportRow,"renderId"|"sources">;
+type RenderField=Exclude<keyof RenderReportRow,"renderId"|"sources"|"constructionContactId">;
 type DisplayMode="date"|"micros"|"long";
 type RenderFieldDefinition=[RenderField,string,string,DisplayMode?];
 type RenderGroup=[string,string,RenderFieldDefinition[]];
@@ -74,7 +74,7 @@ export const renderReportGroups:RenderGroup[]=[
     ["batchAnchor","Batch anchor Render ID","Anker-ID for bildegruppen"],["requestId","Request ID","Forespørsels-ID"],
     ["parentRenderId","Parent Render ID","Opphavets bilde-ID"],["parentAssetId","Parent asset","Opphavets fil-ID"],
     ["parentVersionId","Parent version","Opphavets versjon"],["parentSha256","Parent SHA-256","Opphavets SHA-256"],
-    ["email","Verified email","Bekreftet e-post"],
+    ["email","Verified email","Bekreftet e-post"],["customerId","Customer ID","Kunde-ID"],
     ["scope","Admission mode","Tilgangsmodus"],
   ]],
   ["Lifecycle","Livsløp",[
@@ -133,13 +133,14 @@ export const renderReportGroups:RenderGroup[]=[
     ["deliveryLastAttemptAt","Last attempt, Oslo","Siste forsøk, Oslo","date"],["deliveryRetryAt","Next retry, Oslo","Neste forsøk, Oslo","date"],
     ["deliveryProviderCheckedAt","Provider checked, Oslo","Leverandørstatus sjekket, Oslo","date"],
     ["deliveryError","Email failure","E-postfeil"],["browser","Browser family","Nettlesertype"],
-    ["device","Device category","Enhetstype"],["network","Masked network","Maskert nettverk"],
+    ["device","Device category","Enhetstype"],["network","Masked IP network","Maskert IP-nettverk"],
+    ["networkCustomers","Verified addresses on network in last 24h","Bekreftede adresser på nettverket siste døgn"],
   ]],
 ];
 export const renderReportFields=renderReportGroups.flatMap(group=>group[2]);
 export const visibleRenderFields:RenderField[]=["status","email","createdAt","tool","deliveryStatus","exportStatus"];
 export const selectableRenderFields:RenderField[]=[
-  ...visibleRenderFields,"batchAnchor","requestId","parentRenderId","scope","providerJobId",
+  ...visibleRenderFields,"customerId","network","networkCustomers","batchAnchor","requestId","parentRenderId","scope","providerJobId",
   "reservationState","masterStatus","expiresAt","publicationState","restriction",
 ];
 
@@ -160,8 +161,8 @@ export function parseReportFilter(body:Record<string,unknown>):ReportFilter|null
 }
 
 export function reportCsv(report:ReportResult) {
-  if(report.kind==="general")return ["reference,name,email,status,language,date,detail",
-    ...report.rows.map(r=>[r.id,r.name,r.email,r.status,r.locale,r.at,r.detail].map(csvCell).join(","))].join("\r\n");
+  if(report.kind==="general")return ["reference,name,email,status,language,date,detail,customer_id,turns",
+    ...report.rows.map(r=>[r.id,r.name,r.email,r.status,r.locale,r.at,r.detail,r.customerId??"",String(r.turns??"")].map(csvCell).join(","))].join("\r\n");
   const sources=["assetId","versionId","sha256","role","rights"] as const;
   const numbered=["asset_id","version_id","sha256","role","rights_decision"];
   const indexes=[0,1,2];

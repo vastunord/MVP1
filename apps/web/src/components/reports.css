@@ -78,3 +78,24 @@
 .vn-report-render-details li+li{margin-top:14px}
 @media(max-width:600px){.vn-reports{padding-inline:12px}.vn-report-filters label{width:calc(50% - 5px)}.vn-report-filters label:first-child{width:100%}.vn-report-table{font-size:.875rem}.vn-report-table td,.vn-report-table th{padding:10px 6px}.vn-report-table time{display:block;min-width:88px}.vn-report-tabs button{font-size:.9rem}.vn-report-kpis{grid-template-columns:repeat(3,1fr);gap:5px}.vn-report-kpis>div{padding:8px}.vn-report-kpis span{font-size:.78em}}
 @media(max-width:600px){.vn-report-filters .vn-report-extra-filters label{width:auto}.vn-report-render-details dl>div{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+.vn-report-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  grid-column: 1 / -1;
+  padding: .65rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--surface);
+}
+.vn-report-files a {
+  text-underline-offset: .16em;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.vn-report-files button {
+  min-height: 44px;
+}

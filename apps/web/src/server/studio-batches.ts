@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { galleryWatermarkPolicy, renderMasterIntentId } from "../lib/render-output-policy.ts";
 import { guestRenderRatios, maxRenderBatch, maxRenderInputs } from "../lib/render-entitlement.ts";
-import { renderConsentVersion } from "../lib/render-processing-consent.ts";
+import { imageInputPermission, renderConsentVersion } from "../lib/render-processing-consent.ts";
 import { assertFundedStill, jobIdPattern, parseRender, RenderError } from "./mnml.ts";
 import { dispatchJob, renderAssets, reserveJob, syncJob, type Actor, type Config } from "./studio-jobs.ts";
 import { lockStudioExposure } from "./studio-daily-cost.ts";
@@ -45,7 +45,7 @@ export function guestBatchRequest(value: Record<string,unknown>) {
       typeof count !== "number" || !Number.isSafeInteger(count) || count < 1 || count > maxRenderBatch ||
       !Array.isArray(ids) || ids.length > maxRenderInputs ||
       ids.some(item => typeof item !== "string" || !jobIdPattern.test(item)) || new Set(ids).size !== ids.length ||
-      value.model !== "fast" || value.permission !== guestRenderPolicy || declaration !== renderConsentVersion ||
+      value.model !== "fast" || (value.permission !== imageInputPermission && value.permission !== guestRenderPolicy) || declaration !== renderConsentVersion ||
       (parent!==undefined && (typeof parent!=="string" || !jobIdPattern.test(parent))) ||
       (requirements!==undefined && (typeof requirements!=="string" || requirements.length>projectRequirementsLimit)) ||
       (historyRevision!==undefined && (!parent || typeof historyRevision!=="string" || !/^[a-f0-9]{64}$/.test(historyRevision))) ||

@@ -1,3 +1,4 @@
+export const renderIncreasePolicy = "render-allowance-v1";
 export const supportTopics = ["support", "sales", "partnership", "feedback", "watermark"] as const;
 export type SupportTopic = typeof supportTopics[number];
 export const contactPolicy = "contact-reply-v1";
