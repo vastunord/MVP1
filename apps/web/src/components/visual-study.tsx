@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { relatedVisualStudies, type visualStudy } from "@/lib/visual-studies";
-import { Photo, Section } from "./marketing-elements";
+import { Section } from "./marketing-elements";
 import { KnowledgeReturn } from "./knowledge-return";
+import { FullPhoto } from "./photo-viewer";
 import "./visual-study.css";
 
 export function VisualStudy({
@@ -27,7 +28,7 @@ export function VisualStudy({
           <p>{study.intro}</p>
         </div>
         <figure>
-          <Photo name={study.image} alt={study.intro} />
+          <FullPhoto en={en} name={study.image} title={study.name} alt={study.intro}/>
           <figcaption>
             {translate(
               "Designstudie fra VastuNord",

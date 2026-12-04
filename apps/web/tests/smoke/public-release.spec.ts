@@ -66,3 +66,62 @@ test("the private viewer header reflows at 200% text size and zoom", async ({ pa
   await page.evaluate(() => document.documentElement.style.zoom="2");
   await assertFits(page);
 });
+
+test("the gallery opens fitted, pans when zoomed, and resets on reopen", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const tile=page.locator(".vn-tile-open").first();
+  await tile.click();
+  const viewer=page.getByRole("dialog");
+  const stage=viewer.getByRole("region",{name:"Image preview"});
+  const image=stage.getByRole("img");
+  await expect.poll(() => image.evaluate((photo:HTMLImageElement) => photo.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => image.evaluate((photo:HTMLImageElement) => {
+    const {width,height}=photo.getBoundingClientRect();
+    return Math.abs(width/height - photo.naturalWidth/photo.naturalHeight);
+  })).toBeLessThan(.02);
+  await expect(viewer.getByRole("button",{name:"Close preview"})).toBeInViewport();
+  await expect(image).toBeInViewport({ratio:.99});
+  await expect.poll(() => viewer.evaluate(modal => modal.scrollHeight - modal.clientHeight)).toBeLessThanOrEqual(1);
+  await expect.poll(() => stage.evaluate(frame => frame.scrollHeight - frame.clientHeight)).toBeLessThanOrEqual(1);
+  await viewer.getByRole("button",{name:"Zoom in"}).click();
+  await viewer.getByRole("button",{name:"Zoom in"}).click();
+  await expect(viewer.getByRole("status",{name:"Zoom level"})).toHaveText("200%");
+  await expect.poll(() => stage.evaluate(frame =>
+    Math.max(frame.scrollHeight - frame.clientHeight, frame.scrollWidth - frame.clientWidth)
+  )).toBeGreaterThan(1);
+  await viewer.getByRole("button",{name:"Zoom out"}).click();
+  await expect(viewer.getByRole("status",{name:"Zoom level"})).toHaveText("150%");
+  await viewer.getByRole("button",{name:"Fit image"}).click();
+  await expect(image).toBeInViewport({ratio:.99});
+  await viewer.getByRole("button",{name:"Zoom in"}).click();
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+  await expect(tile).toBeFocused();
+  await tile.click();
+  await expect(viewer.getByRole("status",{name:"Zoom level"})).toHaveText("100%");
+});
+
+test("Knowledge guides and visual studies show the entire photograph", async ({ page }) => {
+  await page.goto("/en/resources");
+  const first=page.locator(".knowledge-results .mp-read").first();
+  await expect(first).toHaveCSS("grid-row-start","auto");
+  await expect(first.getByRole("link")).toHaveCSS("display","grid");
+  await expect.poll(() => first.evaluate(card => card.getBoundingClientRect().height)).toBeLessThan(225);
+  for (const [prefix, path, label] of [
+    ["/en","visualize-a-renovation-before-you-build","View full image"],
+    ["","window-glow-over-still-water","Vis hele bildet"],
+  ]) {
+    await page.goto(prefix + "/resources/" + path);
+    const trigger=page.getByRole("button",{name:label});
+    await expect(trigger.getByRole("img",{includeHidden:true})).toHaveCSS("object-fit","contain");
+    await trigger.click();
+    const modal=page.getByRole("dialog");
+    const image=modal.getByRole("img");
+    await expect.poll(() => image.evaluate((photo:HTMLImageElement) => photo.naturalWidth)).toBeGreaterThan(0);
+    await expect(image).toBeInViewport({ratio:.99});
+    await expect.poll(() => modal.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await assertFits(page);
+  }
+});

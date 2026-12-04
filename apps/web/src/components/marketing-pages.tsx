@@ -12,6 +12,7 @@ import { knowledgeSearch, readKnowledgeState, type KnowledgeState } from "@/lib/
 import type { StudyCard } from "@/lib/visual-studies";
 import { StudyPagination, studyPageSize } from "./study-pagination";
 import { KnowledgeReturn } from "./knowledge-return";
+import { FullPhoto } from "./photo-viewer";
 import { Action, Closing, Photo, Section } from "./marketing-elements";
 import { MarketingStudies, FaqLink } from "./marketing-studies";
 import { SupportForm } from "./support-form";
@@ -28,6 +29,7 @@ function Hero({
   body,
   photo,
   split = false,
+  photoLocale,
   children,
 }: {
   caption: string;
@@ -35,6 +37,7 @@ function Hero({
   body: string;
   photo: string;
   split?: boolean;
+  photoLocale?: Locale;
   children?: ReactNode;
 }) {
   return (
@@ -53,7 +56,7 @@ function Hero({
         </div>
         {split && (
           <div className="mp-hero-photo">
-            <Photo name={photo} />
+            {photoLocale ? <FullPhoto en={photoLocale === "en"} name={photo} title={title}/> : <Photo name={photo} />}
           </div>
         )}
       </div>
@@ -63,14 +66,13 @@ function Hero({
 function Cards({
   items,
 }: {
-  items: { title: string; body: string; href?: string }[];
+  items: { title: string; href: string }[];
 }) {
   return (
     <div className="mp-cards">
-      {items.map(({ title, body, href }) => (
+      {items.map(({ title, href }) => (
         <article key={title}>
-          <h3>{href ? <Link href={href}>{title} <span aria-hidden="true">↗</span></Link> : title}</h3>
-          <p>{body}</p>
+          <h3><Link href={href}>{title} <span aria-hidden="true">↗</span></Link></h3>
         </article>
       ))}
     </div>
@@ -206,7 +208,6 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
                 <span className="mp-read-copy">
                   <small>{"body" in a ? t("Guide", "Guide") : t("Bildestudie", "Visual study")} · {categories[a.tags[0]]}</small>
                   <strong>{a.name}</strong>
-                  <span>{a.intro}</span>
                   <u>{"body" in a ? t("Les guiden", "Read guide") : t("Se bildestudien", "View visual study")}</u>
                 </span>
               </Link>
@@ -327,7 +328,7 @@ export function MarketingPages({
     const relevance = (other: typeof article) => Number(other.tool === article.tool) * 3 + other.tags.filter(tag => article.tags.includes(tag)).length;
     const related = articles.filter(a => a.id !== article.id).sort((a,b) => relevance(b) - relevance(a)).slice(0, 2);
     return (
-      <div className="mp-pages">
+      <div className="mp-pages knowledge-article">
         <article className="resource-reader">
           <Hero
             split
@@ -335,6 +336,7 @@ export function MarketingPages({
             title={article.name}
             body={article.intro}
             photo={article.detailImage}
+            photoLocale={locale}
           >
             <KnowledgeReturn locale={locale} className="mk-action secondary">
               {t("Alle guider", "All guides")}
@@ -355,7 +357,6 @@ export function MarketingPages({
           <Cards
             items={related.map((a) => ({
               title: a.name,
-              body: a.intro,
               href: publicHref("/resources/" + a.id, locale),
             }))}
           />

@@ -264,8 +264,7 @@
   margin: 0;
 }
 .vn-photo,
-.vn-study-cover,
-.vn-dialog-photo {
+.vn-study-cover {
   display: block;
   position: relative;
 }
@@ -377,8 +376,7 @@
   font-size: 1.55rem;
   margin: 6px 0 14px;
 }
-.vn-search-dialog,
-.vn-scene-dialog {
+.vn-search-dialog {
   margin: auto;
   width: min(92vw, 640px);
   max-height: 86vh;
@@ -389,28 +387,10 @@
   background: var(--bg);
   border: 1px solid var(--border);
 }
-.vn-scene-dialog {
-  width: min(94vw, 860px);
-  max-width: calc(100% - 1rem);
-}
-html body .vn-scene-dialog .vn-gallery-studio .choices-tool > div {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-}
-.vn-search-dialog .vn-section-title,
-.vn-scene-dialog .vn-section-title {
+.vn-search-dialog .vn-section-title {
   margin: 0 0 16px;
 }
-.vn-dialog-photo {
-  aspect-ratio: 1.6;
-  background: var(--ink);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.vn-dialog-photo img {
-  object-fit: contain;
-}
-.vn-search-dialog::backdrop,
-.vn-scene-dialog::backdrop {
+.vn-search-dialog::backdrop {
   background: rgba(7, 20, 22, 0.66);
 }
 .vn-directory label {

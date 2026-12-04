@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { StudioChoices } from "./studio-choices";
+import { PhotoViewer } from "./photo-viewer";
 import { PrivateUpload } from "./private-upload";
 import { PrivateRenderGallery } from "./private-render-gallery";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -293,6 +294,7 @@ export function Gallery({
               <article className="vn-study vn-tile" key={scene.image}>
                 <button
                   className="vn-tile-open"
+                  aria-haspopup="dialog"
                   onClick={() => {
                     setSelected(scene);
                     dialog.current?.showModal();
@@ -356,39 +358,15 @@ export function Gallery({
 
         </div>
       )}
-      <dialog
-        className="vn-scene-dialog"
-        ref={dialog}
-        aria-labelledby="scene-title"
-      >
-        <div className="vn-section-title">
-          <h2 id="scene-title">{translated(selected.title, locale)}</h2>
-          <button
-            onClick={() => dialog.current?.close()}
-            aria-label={en ? "Close preview" : "Lukk forhåndsvisning"}
-          >
-            ×
-          </button>
-        </div>
-        <div className="vn-dialog-photo">
-          <Image
-            fill
-            src={selected.image}
-            unoptimized
-            sizes="(max-width: 800px) 92vw, 800px"
-            alt={translated(selected.title, locale)}
-          />
-        </div>
-        <div className="vn-related">
+      <PhotoViewer dialog={dialog} en={en} src={selected.image} title={translated(selected.title, locale)}
+        caption={<>
           <span>{translated(selected.style, locale)}</span>
           {!publicCollection && (
             <Link href={"/app/studies/" + selected.study}>
               {en ? "View example project" : "Åpne eksempelprosjekt"} <span aria-hidden="true">↗</span>
             </Link>
           )}
-        </div>
-
-      </dialog>
+        </>}/>
     </section>
   );
 }

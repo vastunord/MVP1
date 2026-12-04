@@ -1,0 +1,154 @@
+.vn-scene-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(76rem, calc(100% - 1rem));
+  height: min(57rem, calc(100dvh - 1rem));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: clamp(.4rem, 1.5vw, .95rem);
+  overflow: hidden;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+}
+
+.vn-scene-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .35rem;
+}
+
+.vn-scene-dialog::backdrop {
+  background: rgb(13 19 15 / .78);
+}
+
+.vn-viewer-heading, .vn-viewer-controls {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+.vn-viewer-heading {
+  justify-content: space-between;
+}
+
+.vn-viewer-heading h2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  line-height: 1.2;
+}
+
+.vn-viewer-caption {
+  margin-block-start: .15rem;
+  font-size: .8rem;
+}
+
+.vn-viewer-caption a {
+  margin-inline-start: .65rem;
+  text-decoration: underline;
+}
+
+.vn-viewer-controls {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.vn-viewer-controls output {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.vn-viewer-heading button, .vn-viewer-controls button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: .65rem;
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.vn-viewer-heading button {
+  font-size: 1.4rem;
+}
+
+.vn-viewer-controls button[aria-disabled="true"] {
+  opacity: .62;
+  cursor: default;
+}
+
+.vn-viewer-stage {
+  min-height: 0;
+  min-width: 0;
+  container-type: size;
+  background: var(--ink);
+  border-radius: .5rem;
+  overflow: hidden;
+}
+
+.vn-dialog-photo {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.vn-dialog-photo[data-zoomed="true"] {
+  overflow: auto;
+}
+
+.vn-dialog-photo img {
+  display: block;
+  flex: none;
+  margin: auto;
+  width: calc(min(100cqw, 100cqh * var(--photo-ratio)) * var(--photo-zoom));
+  height: calc(min(100cqh, 100cqw / var(--photo-ratio)) * var(--photo-zoom));
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}
+
+.vn-full-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.vn-full-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(40dvh, 20rem);
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+.vn-full-photo span {
+  position: absolute;
+  right: .35rem;
+  bottom: .35rem;
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  background: var(--ink);
+  font-size: 1.1rem;
+}
