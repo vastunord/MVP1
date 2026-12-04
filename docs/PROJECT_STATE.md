@@ -1,5 +1,11 @@
 # Vastu Nord — current project handoff (living document)
 
+## 4 December 2026 · Device checks and private project context
+
+Canonical Production serves `68af9665a9de11c6451dfaf7bc5d951f70de4092` at `dpl_9WwFekjxErpN3Aomcbt6D2yeUTxe`. The release fixes compact private-viewer overflow at 200% zoom. Studio can carry editable project requirements and up to two selected excerpts from earlier changes when an authorized customer reworks a saved result. The latest brief takes precedence. The olive theme and existing operator dashboard are still in service. [Current acceptance](quality/20261204/FOLLOW_UP_ACCEPTANCE.md)
+
+The eight browser configurations passed 32 checks across Chromium, Firefox and WebKit. Independent local checks covered 1,422 catalog URLs, 190 unit tests, 17 focused Chromium tests and the isolated provider, mail and protected reporting fixtures. Production has closed new render admission. Actual inbox, private download and signed-in report observations still need an authorized human session. The five-attempt controlled campaign is exhausted. Domain changes are deferred until the audit follow-up is complete. `vastu.no` and `www.vastu.no` already resolve to Vercel and still need project assignment. [Domain cutover](quality/20261204/DOMAIN_CUTOVER.md)
+
 ## 4 December 2026 · UX audit, olive theme and customer reporting
 
 Canonical Production serves `3ae61c885b8fe4a2bb37052c49dbff6b3de4336f` at `dpl_DNVJgJnJkXYfYLp5G9s79DKd6g6E`. The website retains the olive theme. The release clarifies new rendering availability, limits early source transfer, fixes Knowledge reflow, improves the customer mail templates, and adds a protected statistics and notification dashboard to Customer reporting. The existing address remains canonical. [Audit and acceptance](quality/20261204/ACCEPTANCE.md)

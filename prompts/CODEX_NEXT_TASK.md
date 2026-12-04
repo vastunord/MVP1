@@ -15,3 +15,5 @@ Write the actual findings, prioritized backlog and acceptance results back to Gi
 ## Execution record
 
 The 4 December execution is recorded in the [UX audit](../docs/quality/20261204/UX_AUDIT.md), [implementation backlog](../docs/quality/20261204/IMPLEMENTATION_BACKLOG.json), [roadmap](../docs/quality/20261204/ROADMAP.md), [acceptance](../docs/quality/20261204/ACCEPTANCE.md) and [external actions](../docs/quality/20261204/EXTERNAL_ACTIONS.md). Use the current project handoff for the latest release and the evidence that still needs an authorized human session.
+
+The subsequent [device and private project continuity acceptance](../docs/quality/20261204/FOLLOW_UP_ACCEPTANCE.md) records the current Production release. Keep the [custom domain cutover](../docs/quality/20261204/DOMAIN_CUTOVER.md) as the final launch step.

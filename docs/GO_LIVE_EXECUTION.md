@@ -1,5 +1,11 @@
 # Production release execution
 
+## 4 December 2026 · Responsive release and private project continuity
+
+The protected closed stage built `68af9665a9de11c6451dfaf7bc5d951f70de4092`, then the separate promotion verified Production alias `dpl_9WwFekjxErpN3Aomcbt6D2yeUTxe` against previous deployment `dpl_DNVJgJnJkXYfYLp5G9s79DKd6g6E`. An independent canonical HTTPS response matched. New rendering remained closed. No migrations, new paid attempts, email sends, limit changes or domain changes. [Stage](https://github.com/vastunord/MVP1/actions/runs/47428896522) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47429423607)
+
+The hosted build passed 32 device checks across Chromium, Firefox and WebKit. Local tests passed for the existing email templates, scoped gallery and native download, 200% zoom, the protected dashboard and same-project brief retention. The protected Vercel domain diagnosis found valid DNS and no project attachment for either custom hostname. [Device workflow](https://github.com/vastunord/MVP1/actions/runs/47428892471) · [Acceptance](quality/20261204/FOLLOW_UP_ACCEPTANCE.md) · [Domain cutover](quality/20261204/DOMAIN_CUTOVER.md)
+
 ## 4 December 2026 · UX quality release and protected dashboard
 
 Application `3ae61c885b8fe4a2bb37052c49dbff6b3de4336f` was promoted to `dpl_DNVJgJnJkXYfYLp5G9s79DKd6g6E`. The workflow and an independent HTTPS request confirmed the canonical alias. Immediate compatible rollback: `dpl_7fgN41PBATPzAyeZbXTWtEgjYMqU`. The previous source already includes the public UX and versioned mail updates. [Protected stage](https://github.com/vastunord/MVP1/actions/runs/47426015072) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47426250475)

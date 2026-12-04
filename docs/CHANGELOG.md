@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-04: Added private, consent-bound project requirements and selected earlier render excerpts to Studio revisions, fixed private-viewer reflow at 200% zoom, and verified the responsive public site across Chromium, Firefox and WebKit.
 - 2026-12-04: Updated customer reporting with an olive overview, seven-day activity, and in-app alerts for new enquiries, renders and confirmed subscriptions.
 - 2026-12-04: Clarified controlled rendering availability, checked verified daily allowance before source transfers, fixed Knowledge reflow, and improved the localized Studio verification and render-result emails with compatible retries.
 - 2026-12-03: Lowered the homepage composer and footer links, removed the footer’s white line, restored the Contact Us page in the menu, and added the company email to the public contact details. Restored the delayed newsletter invitation on the homepage for enabled deployments.
