@@ -117,6 +117,27 @@ test("built support routes authenticate two local users, protect admin operation
     }
     assert.equal((await send("/api/admin/support/report",{tab:"transactions"},operator)).status,400);
     await seedRenderReport(memory);
+    const dashboardPath=origin+"/api/admin/support/dashboard";
+    for (const [cookie,status] of [[null,401],[customer,403],[operator,200]]) {
+      const res=await fetch(dashboardPath,{headers:cookie?{cookie}:{}});
+      assert.equal(res.status,status);
+      assert.match(res.headers.get("cache-control"),/no-store/);
+      const content=await res.text();
+      assert.doesNotMatch(content,/visitor@example.invalid|render@example.invalid|report-job-01/);
+      if(status!==200) continue;
+      const snapshot=JSON.parse(content);
+      assert.equal(snapshot.days.length,7);
+      assert.equal(snapshot.days.reduce((sum,day)=>sum+day.renders,0),25);
+      assert.equal(snapshot.completedRenders,2);
+      assert.equal(snapshot.stoppedRenders,1);
+      assert.equal(snapshot.newEnquiries,0);
+      const since=new URLSearchParams({since:new Date(Date.now()-60*60*1000).toISOString()});
+      const recent=await fetch(dashboardPath+"?"+since,{headers:{cookie}});
+      const counts=await recent.json();
+      assert.equal(counts.newEnquiries,1);
+      assert.equal(counts.newSubscribers,1);
+    }
+    assert.equal((await fetch(dashboardPath+"?since=invalid",{headers:{cookie:operator}})).status,400);
     if(process.env.VN_SUPPORT_BROWSER_EXECUTABLE)
       await checkRenderReportBrowser(origin,operator,process.env.VN_SUPPORT_BROWSER_EXECUTABLE);
     for(const [cookie,status] of [[null,401],[customer,403]]){

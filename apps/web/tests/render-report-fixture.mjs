@@ -170,15 +170,32 @@ export async function checkRenderReportBrowser(origin,operatorCookie,executableP
   const browser=await chromium.launch({executablePath});
   try {
     for(const width of [320,1440]){
-      const context=await browser.newContext({viewport:{width,height:width===320?568:900}});
+      const context=await browser.newContext({viewport:{width,height:width===320?568:900},colorScheme:width===320?"dark":"light"});
       try {
         await context.addCookies(operatorCookie.split("; ").map(cookie=>{
           const equals=cookie.indexOf("=");
           return {name:cookie.slice(0,equals),value:cookie.slice(equals+1),url:origin};
         }));
         const page=await context.newPage();
+        if(width===1440) await page.clock.install();
         const response=await page.goto(origin+"/admin/contacts?lang=en&tab=activity");
         assert.equal(response.status(),200);
+        const dashboard=page.getByRole("region",{name:"Overview"});
+        await dashboard.getByRole("heading",{name:"Activity over 7 days"}).waitFor();
+        await dashboard.getByText("View daily counts",{exact:true}).click();
+        assert.equal(await dashboard.getByRole("table").locator("tbody tr").count(),7);
+        await page.route("**/api/admin/support/dashboard?since=*",async route=>{
+          const snapshot=await route.fetch();
+          assert.equal(snapshot.status(),200);
+          await route.fulfill({response:snapshot,json:{...await snapshot.json(),newEnquiries:2,newRenders:1}});
+        });
+        if(width===1440) await page.clock.fastForward(61_000);
+        else await dashboard.getByRole("button",{name:"Refresh dashboard"}).click();
+        await dashboard.getByRole("status").filter({hasText:"3 new since"}).waitFor();
+        await dashboard.getByRole("button",{name:"Mark as seen"}).click();
+        await dashboard.getByRole("status").filter({hasText:"No new items"}).waitFor();
+        if(process.env.VN_SUPPORT_SCREENSHOTS)
+          await page.screenshot({path:process.env.VN_SUPPORT_SCREENSHOTS+"/operator-"+width+".png",fullPage:true});
         const region=page.getByRole("region",{name:"Render records"});
         const renderHeading=region.getByRole("columnheader").first();
         assert.equal(await renderHeading.innerText(),"Render ID");
