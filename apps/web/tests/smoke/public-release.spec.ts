@@ -118,6 +118,7 @@ test("Knowledge guides and visual studies show the entire photograph", async ({ 
     const modal=page.getByRole("dialog");
     const image=modal.getByRole("img");
     await expect.poll(() => image.evaluate((photo:HTMLImageElement) => photo.naturalWidth)).toBeGreaterThan(0);
+    await expect(image).toHaveCSS("object-fit","contain");
     await expect(image).toBeInViewport({ratio:.99});
     await expect.poll(() => modal.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
     await page.keyboard.press("Escape");
