@@ -108,14 +108,19 @@ function Choices({ label, options, value, change, ratios = false }: {
   </fieldset>;
 }
 
-export function HomeComposer({ locale, value, change, chooseImages, limit, thumbnails, renderFiles, guestSitekey, images,
+export function HomeComposer({ locale, value, change, chooseImages, limit, thumbnails, renderFiles, guestSitekey, mailboxSitekey, images,
   attachmentKeys, reading, improveEnabled, setPriorCount, renderOnly = false, controlled = false }: {
   locale: Locale; value: string; change: (v: string) => void; chooseImages: () => void;
   images: string[]; attachmentKeys:string[];reading: boolean; improveEnabled: boolean; limit: number; thumbnails: ReactNode;
-  renderFiles?: File[]; guestSitekey?:string;setPriorCount:(count:number)=>void;renderOnly?:boolean;
+  renderFiles?: File[]; guestSitekey?:string;mailboxSitekey?:string;setPriorCount:(count:number)=>void;renderOnly?:boolean;
   controlled?:boolean;
 }) {
   const en = locale === "en";
+  const availability = controlled && guestSitekey
+    ? (en ? "Rendering is in limited testing. An invited email address is required." : "Bildegenerering er under begrenset testing. Du trenger en invitert e-postadresse.")
+    : renderOnly && !guestSitekey
+      ? (en ? "Rendering is currently unavailable. You can still draft a brief." : "Bildegenerering er for tiden utilgjengelig. Du kan fortsatt lage et utkast.")
+      : "";
   const [model, setModel] = useState<(typeof models)[number]>(guestSitekey ? models[1] : models[0]);
   const [ratio, setRatio] = useState("Auto");
   const [quality, setQuality] = useState(guestSitekey ? (en ? "Native resolution" : "Original oppløsning") : "HD");
@@ -176,7 +181,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <>
-    <RenderRework en={en} sitekey={guestSitekey} files={images.length} draft={draft} selection={priorIds}
+    <RenderRework en={en} sitekey={mailboxSitekey} files={images.length} draft={draft} selection={priorIds}
       restore={restore} select={selectPrior} clear={()=>{setDraft(null);selectPrior([]);}}/>
     <div className="home-brief-tools">
       {thumbnails}
@@ -232,7 +237,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
           <span id="home-render-permission" hidden>{en ? "Read the rendering consent in Terms of Use before agreeing. Changes to the draft require a new agreement." : "Les samtykket til bildegenerering i bruksvilkårene før du godtar. Endringer i utkastet krever nytt samtykke."}</span>
         </div>}
         <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
-          describedBy={controlled ? "home-render-availability" : undefined}
+          describedBy={availability ? "home-render-availability" : undefined}
           disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
             if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
             const field = editor.current;
@@ -251,7 +256,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         </ComposerDialog>
       </div>
     </div>
-    {controlled && <p id="home-render-availability" className="home-render-availability">{en ? "Rendering is in limited testing. An invited email address is required." : "Bildegenerering er under begrenset testing. Du trenger en invitert e-postadresse."}</p>}
+    {availability && <p id="home-render-availability" className="home-render-availability">{availability}</p>}
     {canUndo && <div className="composer-feedback" role="status">{en ? "Prāṇa refined your prompt." : "Prāṇa har forbedret teksten."} <button type="button" onClick={undo}>{en ? "Undo" : "Angre"}</button></div>}
     {message && <p className="composer-feedback" role="status">{message}</p>}
   </>;

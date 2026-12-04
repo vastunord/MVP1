@@ -314,7 +314,8 @@
 .knowledge-filters nav button[aria-pressed="true"] {background:color-mix(in srgb,var(--sage) 22%,var(--surface));border-color:var(--glass-edge);}
 .knowledge-results .mp-reads {margin-top:0;}
 .knowledge-results .mp-read > a {grid-template-columns:minmax(0,.42fr) minmax(0,1fr);}
-.knowledge-results .mp-read-copy {min-width:0;overflow-wrap:anywhere;}
+.knowledge-results .mp-read-copy {min-width:0;grid-template-columns:minmax(0,1fr);}
+.knowledge-results .mp-read-copy > * {min-width:0;overflow-wrap:anywhere;}
 @media (min-width:721px) and (max-width:1000px) {
   .knowledge-results .mp-reads {grid-template-columns:minmax(0,1fr);}
   .knowledge-results .mp-read:first-child {grid-row:auto;}

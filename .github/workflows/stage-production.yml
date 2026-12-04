@@ -118,6 +118,10 @@ jobs:
           if [ "$active" = true ]; then
             flags+=(--env VN_STUDIO_EMAIL_ENABLED=true --build-env VN_STUDIO_EMAIL_ENABLED=true)
             flags+=(--env VN_STUDIO_PRIVATE_INTAKE=true --build-env VN_STUDIO_PRIVATE_INTAKE=true)
+          elif [ "$mode" = closed ]; then
+            # Existing testers can restore saved drafts, even while new submissions are closed.
+            flags+=(--env VN_STUDIO_EMAIL_ENABLED=true --build-env VN_STUDIO_EMAIL_ENABLED=true)
+            flags+=(--env "VN_STUDIO_TEST_EMAIL=$test_inbox" --build-env "VN_STUDIO_TEST_EMAIL=$test_inbox")
           fi
           case "$mode" in
             closed|controlled|public) flags+=(--env NEWSLETTER_ENABLED=true --build-env NEWSLETTER_ENABLED=true) ;;

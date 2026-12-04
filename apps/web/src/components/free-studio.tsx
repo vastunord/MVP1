@@ -147,7 +147,7 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
       </>}
       {home && <HomeComposer locale={locale} renderOnly={renderOnly} controlled={controlled} value={text} change={setText} chooseImages={chooseImages}
         limit={limit}
-        renderFiles={guestRendering ? files.map(item => item.file) : undefined} guestSitekey={guestRendering ? sitekey : undefined}
+        renderFiles={guestRendering ? files.map(item => item.file) : undefined} guestSitekey={guestRendering ? sitekey : undefined} mailboxSitekey={sitekey}
         images={files.map(item => item.file.name)} attachmentKeys={files.map(item=>item.id)} setPriorCount={setPriorCount}
         reading={reading} improveEnabled={improveEnabled}
         thumbnails={files.length > 0 && <ul className="home-thumbnails">{files.map(({id,file},i) => <li key={id}>

@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     if ((input.action === "challenge" || input.action === "send") && typeof input.email === "string" && validDeliveryEmail(input.email.trim())) {
       const address = input.email.trim();
       const emailHash = guestIdentity("email",address,secret);
-      if (process.env.VN_STUDIO_ACTIVATION_MODE==="controlled" &&
+      if (process.env.VN_STUDIO_ACTIVATION_MODE!=="public" &&
           !isControlledTester(emailHash,secret))
         return reply("unavailable",503);
       if (input.action === "challenge") {
