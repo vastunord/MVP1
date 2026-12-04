@@ -1,5 +1,9 @@
 # Vastu Nord — current project handoff (living document)
 
+## 4 December 2026 · Gallery zoom and compact Knowledge
+
+Canonical Production serves `d2a90c0571cee89f9eb94fe9bcab0a992f84c476` at `dpl_Be8HgUMNfKmrk3yiZizsSsqLPfzM`. Gallery previews open fitted to the viewport, with zoom in, zoom out, and Fit image. On phones the controls sit next to the fitted photograph. Knowledge uses compact result cards and article layouts. Guide and study images show the whole frame and open in the same viewer. The content remains available in both languages. [Release evidence](GO_LIVE_EXECUTION.md)
+
 ## 4 December 2026 · Device checks and private project context
 
 Canonical Production serves `68af9665a9de11c6451dfaf7bc5d951f70de4092` at `dpl_9WwFekjxErpN3Aomcbt6D2yeUTxe`. The release fixes compact private-viewer overflow at 200% zoom. Studio can carry editable project requirements and up to two selected excerpts from earlier changes when an authorized customer reworks a saved result. The latest brief takes precedence. The olive theme and existing operator dashboard are still in service. [Current acceptance](quality/20261204/FOLLOW_UP_ACCEPTANCE.md)

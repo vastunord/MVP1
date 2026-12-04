@@ -1,5 +1,11 @@
 # Production release execution
 
+## 4 December 2026 · Gallery image fitting and compact Knowledge
+
+Canonical Production serves application `d2a90c0571cee89f9eb94fe9bcab0a992f84c476` at deployment `dpl_Be8HgUMNfKmrk3yiZizsSsqLPfzM`. Immediate rollback is `dpl_9WwFekjxErpN3Aomcbt6D2yeUTxe`. The protected deployment used closed rendering mode. [Stage](https://github.com/vastunord/MVP1/actions/runs/47434287536) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47434977642)
+
+The full Gallery photograph fits on open. Zoom controls are available in both languages, and reopening restores the fit. Knowledge article images retain the full frame and use the same viewer when opened. The sampled results list was 43–55% shorter across four viewports, with the full text available in the article. The image-fit correction passed all 16 affected Chromium, Firefox and WebKit release checks. The exact live deployment passed image fit, zoom and article image checks at 1440 × 900, 768 × 1024, 390 × 844 and 667 × 375. Build, typecheck, lint and all 190 unit tests passed. Four legacy compatibility tests passed, and two older Studio Knowledge checks still target the UI retired by the existing Knowledge redirect. Both hosted runs passed all Gallery and Knowledge checks and 47 of 48 tests overall. The separate homepage composer test timed out on emulated iPad landscape on the first run and iPad portrait on the second. Each configuration passed in the other run. [Browser checks](https://github.com/vastunord/MVP1/actions/runs/47434284965)
+
 ## 4 December 2026 · Responsive release and private project continuity
 
 The protected closed stage built `68af9665a9de11c6451dfaf7bc5d951f70de4092`, then the separate promotion verified Production alias `dpl_9WwFekjxErpN3Aomcbt6D2yeUTxe` against previous deployment `dpl_DNVJgJnJkXYfYLp5G9s79DKd6g6E`. An independent canonical HTTPS response matched. New rendering remained closed. No migrations, new paid attempts, email sends, limit changes or domain changes. [Stage](https://github.com/vastunord/MVP1/actions/runs/47428896522) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47429423607)
