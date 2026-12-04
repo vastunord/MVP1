@@ -7,6 +7,7 @@ type Reader = Pick<PrismaClient,"$queryRaw">;
 type Env = Record<string,string|undefined>;
 export type RenderFundingSource = "acceptance" | "retail" | "noncommercial";
 const sponsoredPrefix = "noncommercial-";
+export const providerDailyFunding = "noncommercial-provider-daily";
 
 export async function existingRenderFunding(db:Reader,userId:string,projectId:string,id:string){
   const [schema] = await db.$queryRaw<{installed:boolean}[]>`SELECT to_regclass('public."RetailSupplierAttempt"') IS NOT NULL AS installed`;
@@ -38,11 +39,14 @@ export function retailBudgetId(env: Env) {
 
 export function noncommercialBudgetId(env: Env) {
   const id = env.MNML_NONCOMMERCIAL_BUDGET_ID;
-  return supplierDispatchEnabled(env) && id && /^noncommercial-[\w-]{1,66}$/.test(id)
+  return supplierDispatchEnabled(env) && id && id!==providerDailyFunding && /^noncommercial-[\w-]{1,66}$/.test(id)
     && id !== env.MNML_RETAIL_BUDGET_ID && id !== env.MNML_TEST_CAMPAIGN_ID ? id : null;
 }
 export function guestBudgetId(env:Env) {
-  return env.MNML_GUEST_SUBMISSION_ENABLED==="true" ? noncommercialBudgetId(env) : null;
+  if (env.MNML_GUEST_SUBMISSION_ENABLED!=="true") return null;
+  return env.VN_STUDIO_ACTIVATION_MODE==="public"
+    ? supplierDispatchEnabled(env) ? providerDailyFunding : null
+    : noncommercialBudgetId(env);
 }
 
 export async function retailSupplyReady(db:Reader,env:Env,units=1){
@@ -121,6 +125,11 @@ export async function renderFunding(db:Reader,userId:string,env:Env=process.env)
 
 export async function reserveRetailSupply(tx:Prisma.TransactionClient,budgetId:string,jobId:string,model:unknown,endpoint:string,count:unknown,quote:number){
   if(model!=="v4.5-fast" || count!==1 || endpoint!=="renders" || quote!==99000)throw new RenderError(403,"Unsupported commercial rendering request");
+  if (budgetId===providerDailyFunding) {
+    // This row records the liability. MNML funds and meters the request.
+    await tx.$executeRaw`INSERT INTO "RetailSupplierAttempt"("jobId","budgetId","reservedMicrousd") VALUES(${jobId},NULL,${quote})`;
+    return;
+  }
   const [b]=await tx.$queryRaw<{maxAttempts:number;maxMicrousd:bigint;maxUnitMicrousd:number}[]>`
     SELECT "maxAttempts","maxMicrousd","maxUnitMicrousd" FROM "RetailSupplierBudget" WHERE id=${budgetId} AND active
     AND isfinite("startsAt") AND isfinite("endsAt") AND "startsAt"<=now() AND "endsAt">now() FOR UPDATE`;
@@ -136,6 +145,11 @@ export async function reserveRetailSupply(tx:Prisma.TransactionClient,budgetId:s
 }
 
 export async function claimRetailSupply(tx:Prisma.TransactionClient,budgetId:string,id:string){
+  if (budgetId===providerDailyFunding) {
+    const count=await tx.$executeRaw`UPDATE "RetailSupplierAttempt" SET state='UNCERTAIN'
+      WHERE "jobId"=${id} AND "budgetId" IS NULL AND state='RESERVED'`;
+    return {count};
+  }
   const changed=await tx.$executeRaw`UPDATE "RetailSupplierAttempt" s SET state='UNCERTAIN' FROM "RetailSupplierBudget" b WHERE b.id=s."budgetId" AND b.id=${budgetId}
     AND b.active AND isfinite(b."startsAt") AND isfinite(b."endsAt") AND b."startsAt"<=now() AND b."endsAt">now()
     AND s."jobId"=${id} AND s.state='RESERVED'`;

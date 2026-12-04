@@ -1,7 +1,7 @@
 name: Vastu Nord Production release
 on:
   push:
-    tags: ['vn-production-stage-*', 'vn-production-budget-*', 'vn-production-activate-*', 'vn-production-promote-*']
+    tags: ['vn-production-stage-*', 'vn-production-budget-*', 'vn-production-activate-*', 'vn-production-promote-*', 'vn-production-ledger-*']
 
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   stage:
-    if: startsWith(github.ref_name, 'vn-production-stage-') || startsWith(github.ref_name, 'vn-production-budget-') || startsWith(github.ref_name, 'vn-production-activate-')
+    if: startsWith(github.ref_name, 'vn-production-stage-') || startsWith(github.ref_name, 'vn-production-budget-') || startsWith(github.ref_name, 'vn-production-activate-') || startsWith(github.ref_name, 'vn-production-ledger-')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,7 +25,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = vastunord/MVP1
           case "$GITHUB_REF_NAME" in
-            "vn-production-stage-$GITHUB_SHA"|"vn-production-budget-$GITHUB_SHA"|"vn-production-stage-controlled-$GITHUB_SHA"|"vn-production-stage-public-$GITHUB_SHA"|"vn-production-stage-evidence-$GITHUB_SHA"|"vn-production-activate-controlled-$GITHUB_SHA"|"vn-production-activate-public-$GITHUB_SHA") ;;
+            "vn-production-ledger-$GITHUB_SHA"|"vn-production-stage-$GITHUB_SHA"|"vn-production-budget-$GITHUB_SHA"|"vn-production-stage-controlled-$GITHUB_SHA"|"vn-production-stage-public-$GITHUB_SHA"|"vn-production-stage-evidence-$GITHUB_SHA"|"vn-production-activate-controlled-$GITHUB_SHA"|"vn-production-activate-public-$GITHUB_SHA") ;;
             *) exit 1 ;;
           esac
           test "$(gh api repos/vastunord/MVP1/git/ref/heads/feat/v7-brand-photo-entry --jq .object.sha)" = "$GITHUB_SHA"
@@ -65,8 +65,6 @@ jobs:
                   print(required, "set" if required in names else "missing")
               if active:
                   prerequisites = {"STUDIO_TURNSTILE_SITE_KEY", "STUDIO_TURNSTILE_SECRET_KEY", "RESEND_API_KEY", "AUTH_EMAIL_FROM", "CRON_SECRET"}
-                  if "public-" in os.environ["GITHUB_REF_NAME"]:
-                      prerequisites.update({"MNML_NONCOMMERCIAL_BUDGET_ID", "VN_STUDIO_MNML_PROCESSING_SCOPE"})
                   if missing := sorted(prerequisites - names):
                       raise SystemExit("Missing protected Production activation settings: " + ", ".join(missing))
       - name: Stage without assigning the public alias
@@ -90,6 +88,11 @@ jobs:
           controlled_budget=noncommercial-vn-20261202-controlled
           test_inbox=contact@vastu.no
           case "$GITHUB_REF_NAME" in
+            vn-production-ledger-*)
+              mode=operator
+              operator=(--build-env VN_NEON_OPERATOR=apply-provider-ledger)
+              if [ -n "$NEON_API_KEY" ]; then operator+=(--build-env "NeonCodexAdmin=$NEON_API_KEY"); fi
+              ;;
             vn-production-budget-*)
               mode=operator
               operator=(--build-env VN_NEON_OPERATOR=fund-noncommercial
@@ -113,7 +116,11 @@ jobs:
               flags+=(--build-env VN_PROBE_STUDIO_CONTROLLED_ACTIVITY=1 --build-env "VN_STUDIO_TEST_EMAIL=$test_inbox")
               flags+=(--build-env "MNML_NONCOMMERCIAL_BUDGET_ID=$controlled_budget")
               ;;
-            vn-production-activate-public-*|vn-production-stage-public-*) mode=public; active=true ;;
+            vn-production-activate-public-*|vn-production-stage-public-*)
+              mode=public; active=true
+              scope=reviewed-mnml-paid-owned-design-no-personal-data-v1
+              flags+=(--env "VN_STUDIO_MNML_PROCESSING_SCOPE=$scope" --build-env "VN_STUDIO_MNML_PROCESSING_SCOPE=$scope")
+              ;;
           esac
           if [ "$active" = true ]; then
             flags+=(--env VN_STUDIO_EMAIL_ENABLED=true --build-env VN_STUDIO_EMAIL_ENABLED=true)
@@ -145,7 +152,7 @@ jobs:
           team='team_XXq1MkmBmNipFuTqB7Ozv6GV'
           sha=os.environ['GITHUB_SHA']
           tag=os.environ['GITHUB_REF_NAME']
-          mode='operator' if tag.startswith('vn-production-budget-') else 'controlled' if tag.startswith(('vn-production-activate-controlled-','vn-production-stage-controlled-')) else 'public' if tag.startswith(('vn-production-activate-public-','vn-production-stage-public-')) else 'evidence' if tag.startswith('vn-production-stage-evidence-') else 'closed'
+          mode='operator' if tag.startswith(('vn-production-budget-','vn-production-ledger-')) else 'controlled' if tag.startswith(('vn-production-activate-controlled-','vn-production-stage-controlled-')) else 'public' if tag.startswith(('vn-production-activate-public-','vn-production-stage-public-')) else 'evidence' if tag.startswith('vn-production-stage-evidence-') else 'closed'
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args):
                   return None
@@ -209,8 +216,12 @@ jobs:
           if d.get('meta',{}).get('studioActivation') not in ('closed','controlled','public'):
               raise SystemExit('Deployment was not staged as a serving candidate')
           live = current()
-          if d.get('meta',{}).get('studioActivation') == 'public' and (live.get('meta') or {}).get('studioActivation') != 'controlled':
-              raise SystemExit('Public mode requires an existing controlled Production rollout')
+          if d.get('meta',{}).get('studioActivation') == 'public':
+              prior = call('v13/deployments/dpl_6eau4SE7e9MxwwF4Ez6rWL8X7UMn')
+              evidence = (prior.get('projectId'), prior.get('target'), prior.get('readyState'),
+                          (prior.get('meta') or {}).get('studioActivation'), (prior.get('meta') or {}).get('sourceCommit'))
+              if evidence != (project, 'production', 'READY', 'controlled', '3d06b9054a29e906fd5985f5f14397712a096d97'):
+                  raise SystemExit('The required earlier controlled Production rollout could not be verified')
           if live.get('projectId') != project or live.get('id') not in (previous,candidate):
               raise SystemExit('Production changed since verification')
           if live['id'] != candidate:

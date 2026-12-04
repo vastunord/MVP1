@@ -6,6 +6,7 @@ import { assertFundedStill, jobIdPattern, parseRender, RenderError } from "./mnm
 import { dispatchJob, renderAssets, reserveJob, syncJob, type Actor, type Config } from "./studio-jobs.ts";
 import { lockStudioExposure } from "./studio-daily-cost.ts";
 import { verifyTestRenderQuote } from "./mnml-test-quote.ts";
+import { providerDailyFunding } from "./retail-render-budget.ts";
 import { guestScopeCheck, studioMailbox } from "./guest-studio.ts";
 import { ownedProjectHistory, renderSourceRevisions, reworkLineage, type SourceRevision } from "./studio-render-source.ts";
 import { refinementVersion, renderBriefPrefix, snapshotHash as hash, type RenderConsent } from "./studio-render-consent.ts";
@@ -236,7 +237,7 @@ export async function advanceGuestBatch(db:PrismaClient,config:Config,actor:Acto
   // the current global cap when dispatch happens after the original Oslo admission day.
   const queued=candidates.find(job=>job.state==="QUEUED" && job.retailAttempt?.state==="RESERVED");
   if (queued && allowDispatch && batch.budget===config.campaignId && !await guestDispatchPaused(db)) {
-    if (await verifyQuote(config.key,fetch,Math.max(0,batch.manifest.source.length-1))!==batch.manifest.quote)
+    if (await verifyQuote(config.key,fetch,Math.max(0,batch.manifest.source.length-1),1,batch.budget===providerDailyFunding)!==batch.manifest.quote)
       throw new RenderError(503,"Provider price changed");
     const text=await readBatchBrief(db,batch.manifest);
     if (!text) throw new RenderError(410,"The private brief is no longer available");
@@ -290,7 +291,7 @@ export async function advanceQueuedGuestBatch(db:PrismaClient, config:Config) {
     JOIN "GuestStudioSession" s ON s."keyHash"=g."sessionHash" AND s."expiresAt">now()
     JOIN "AuditEvent" e ON e.action=${batchAction} AND e."workspaceId"=j."workspaceId"
       AND e.metadata->>'digest'=j."submissionSettings"->>'manifestDigest' AND (e.metadata->'children') ? j.id
-    WHERE r."budgetId"=${config.campaignId} AND (
+    WHERE r."budgetId" IS NOT DISTINCT FROM ${config.campaignId===providerDailyFunding ? null : config.campaignId}::text AND (
       j.state='RUNNING' OR (j.state='QUEUED' AND r.state='RESERVED'
         AND j."createdAt">((clock_timestamp() AT TIME ZONE 'UTC')-interval '23 hours')))
     ORDER BY j."updatedAt",j.id LIMIT 1`;

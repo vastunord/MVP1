@@ -7,6 +7,8 @@ import { guestIdentity, guestDailyAllowance, guestSession, guestToken, tokenHash
 import { renderContact, renderContactPrefix, resultDeliveryPrefix, sendReadyGuestBatch, refreshResultDeliveryStatus, expireResultMailRecords } from "../src/server/studio-auto-delivery.ts";
 import { applyResultManagement, readResultManagement, resultManagementSession } from "../src/server/studio-result-management.ts";
 import { recordGuestRights } from "../src/server/studio-guest-rights.ts";
+import { providerDailyFunding } from "../src/server/retail-render-budget.ts";
+import { readStudioExposure } from "../src/server/studio-daily-cost.ts";
 import { expirePrivateResult } from "../src/server/private-result-expiry.ts";
 import { intakeSelection, prepareSourceBatch, receiveSource } from "../src/server/studio-source-intake.ts";
 import { renderConsentVersion } from "../src/lib/render-processing-consent.ts";
@@ -289,6 +291,26 @@ export async function checkStudioBatches(db) {
   await assert.rejects(advanceGuestBatch(db,config,delivery.actor,followUpBatch,true,revisionIO,async()=>99000),/earlier changes are no longer available/i);
   assert.equal(revisionSubmissions,1,"Expired history must not go to the provider");
   await db.verification.update({where:{id:parentBriefId},data:{expiresAt:originalExpiry}});
+  const publicConfig={...config,campaignId:providerDailyFunding};
+  const ordinary=await principal(9);
+  const ordinaryInput=request(ordinary,1);
+  const priorExposure=(await readStudioExposure(db)).exposure;
+  const ordinaryConsent=await permission(ordinary,ordinaryInput);
+  await admitGuestBatch(db,publicConfig,ordinary.actor,ordinary.projectId,ordinary.email,ordinaryInput,async()=>{},ordinaryConsent);
+  const ordinaryBatch=await ownedGuestBatch(db,ordinary.actor,ordinary.projectId,ordinary.email,ordinaryInput.id);
+  const publicAttempt=await db.retailSupplierAttempt.findUniqueOrThrow({where:{jobId:ordinaryBatch.children[0]}});
+  assert.equal(publicAttempt.budgetId,null);
+  assert.equal((await readStudioExposure(db)).exposure,priorExposure+BigInt(publicAttempt.reservedMicrousd));
+  const quotes=[];
+  const advancePublic=()=>advanceGuestBatch(db,publicConfig,ordinary.actor,ordinaryBatch,true,io,async(...args)=>{
+    quotes.push(args.slice(2));
+    return 99000;
+  });
+  await advancePublic();
+  const [publicResult]=await advancePublic();
+  assert.equal(publicResult.state,"SUCCEEDED");
+  assert.deepEqual(quotes,[[2,1,true]]);
+  assert.equal((await db.retailSupplierAttempt.findUniqueOrThrow({where:{jobId:publicAttempt.jobId}})).settledMicrousd,99000);
   await db.auditEvent.update({where:{id:"studio-private-ready:"+results[0].asset},data:{occurredAt:new Date(Date.now()-31*86400000)}});
   assert.equal((await readSessionResult(db,grant.token)).items.length,1);
   await db.$transaction(tx=>rotateCollection(tx,scope,results[1].id,delivery.email));

@@ -452,12 +452,12 @@ model RetailSupplierBudget {
 
 model RetailSupplierAttempt {
   jobId String @id
-  budgetId String
+  budgetId String?
   reservedMicrousd Int
   state String @default("RESERVED")
   settledMicrousd Int?
   job RenderJob @relation(fields: [jobId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  budget RetailSupplierBudget @relation(fields: [budgetId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  budget RetailSupplierBudget? @relation(fields: [budgetId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   @@index([budgetId], map: "RetailSupplierAttempt_budget")
 }
 model SupportRequest {

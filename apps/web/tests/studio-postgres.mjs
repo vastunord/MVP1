@@ -840,6 +840,7 @@ test("disposable PostgreSQL verifies owned inputs, replay and private result per
     assert.equal(await expirePrivateResult(db,()=>assert.fail("replayed deletion")),false);
     assert.equal((await db.asset.findUniqueOrThrow({where:{id:done.outputAssetId}})).state,"DELETED");
     await checkStoredRenderVersions(db);
+    await memory.exec(await readFile(new URL("../prisma/migrations/20261204_provider_funded_guest_reservations/migration.sql",import.meta.url),"utf8"));
     await checkStudioBatches(db);
 
   } finally {

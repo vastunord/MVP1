@@ -145,14 +145,14 @@ export async function readRenderReport(
         manifest.ordinal::int AS "outputIndex",
         j."providerJobId",CASE WHEN manifest.data IS NOT NULL THEN 1
           WHEN jsonb_typeof(j."submissionSettings"#>'{resolved,fields,count}')='number' THEN (j."submissionSettings"#>>'{resolved,fields,count}')::int END AS units,
-        CASE WHEN page."budgetId" IS NOT NULL OR test.id IS NOT NULL THEN j.id END AS "reservationReference",
+        CASE WHEN page."supplierState" IS NOT NULL OR test.id IS NOT NULL THEN j.id END AS "reservationReference",
         coalesce(page."supplierState",test.state) AS "reservationState",
         coalesce(page."reservedMicrousd",test."reservedMicrousd") AS "reservedMicroUsd",
         coalesce(page."settledMicrousd",test."settledMicrousd") AS "settledMicroUsd",
         CASE WHEN coalesce(page."supplierState",test.state) IN ('SETTLED','REFUNDED') AND coalesce(page."settledMicrousd",test."settledMicrousd") IS NOT NULL
           THEN greatest(0,coalesce(page."reservedMicrousd",test."reservedMicrousd")-coalesce(page."settledMicrousd",test."settledMicrousd")) END AS "releasedMicroUsd",
         j."chargedUsd"::text AS "providerChargedUsd",j."refundedUsd"::text AS "providerRefundedUsd",
-        CASE WHEN page."budgetId" IS NOT NULL OR test.id IS NOT NULL OR j."chargedUsd" IS NOT NULL THEN 'USD' END AS currency,
+        CASE WHEN page."supplierState" IS NOT NULL OR test.id IS NOT NULL OR j."chargedUsd" IS NOT NULL THEN 'USD' END AS currency,
         page."assetId" AS "outputAssetId",page."masterVersionId",${fileStatus("master")} AS "masterStatus",
         coalesce(master."mimeType",masterReady.metadata->>'mimeType') AS "masterMime",
         coalesce((masterReady.metadata->>'width')::int,(exported.metadata#>>'{master,width}')::int) AS "masterWidth",

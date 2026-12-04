@@ -20,6 +20,7 @@ const manifest = {
   "20261130_owned_image_favorites": "e932a71eda2d850ac96f21f64c28d9a3411b914a7f67b1b8210d67d67a50fa14",
   "20261130_support_and_privacy": "03ebd13e27ee36ce91783a062f1b1a496af78d492623b4a816629e467c6848b4",
   "20261201_guest_studio": "f89c782a52be91ccfe4d1c382bcf306a1170e0e5fdee8adcd203b7438b975982",
+  "20261204_provider_funded_guest_reservations": "6b74fda5fff920eb441ce3595862c70e6d720fa64e9aabc42aee28f877df2223",
 };
 const role = "vastunord_prod_migrator";
 const host = "ep-shiny-block-bhmlplzm.c-10.eu-central-1.aws.neon.tech";
@@ -35,7 +36,7 @@ try {
     if (createHash("sha256").update(sql).digest("hex") !== manifest[name]) throw Error();
   }
   const mode = process.argv[2];
-  if (!["--apply", "--status", "--check-manifest", "--runtime-grants", "--enroll-tester","--fund-noncommercial","--newsletter-grants","--resolve-report-operator"].includes(mode)) throw Error();
+  if (!["--apply", "--status", "--check-manifest", "--apply-provider-ledger", "--runtime-grants", "--enroll-tester","--fund-noncommercial","--newsletter-grants","--resolve-report-operator"].includes(mode)) throw Error();
   if (mode === "--check-manifest") {
     console.log("Verified reviewed migration files:", names.length);
   } else {
@@ -143,9 +144,8 @@ try {
       await client.query("COMMIT");
       console.log("Applied reviewed runtime table and column grants.");
     }
-    if (mode === "--apply" && applied < names.length) {
-      // This release adds guest ownership to the already verified support and privacy baseline.
-      if (applied !== names.indexOf("20261201_guest_studio")) {
+    if ((mode === "--apply" || mode === "--apply-provider-ledger") && applied < names.length) {
+      if (mode !== "--apply-provider-ledger" || applied !== names.indexOf("20261204_provider_funded_guest_reservations")) {
         throw Error("Unexpected Production migration baseline");
       }
       stage = "Prisma deploy";

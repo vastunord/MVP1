@@ -24,7 +24,7 @@ export function pinnedPassword(uri) {
 
 export async function runOperator(env, http = fetch, invoke = runPinned, checkRuntime = verifyRuntimeIdentity) {
   const operation = env.VN_NEON_OPERATOR;
-  if (!["apply-reviewed", "enroll-verified", "inspect-reviewed", "fund-noncommercial","newsletter-grants"].includes(operation)) return;
+  if (!["apply-reviewed", "enroll-verified", "inspect-reviewed", "fund-noncommercial","newsletter-grants","apply-provider-ledger"].includes(operation)) return;
   if (env.VERCEL_ENV !== "production" || env.APP_ENV !== "production" ||
       env.VERCEL_PROJECT_ID !== "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0")
     throw Error("Unexpected operator project");
@@ -37,6 +37,11 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
         throw Error("Unexpected approved funding quote or balance");
     }
   }
+  if (operation === "apply-provider-ledger") {
+    const key=env.MNMLAPI?.trim() || env.MNML_API_KEY?.trim();
+    if (!key || await verifyTestRenderQuote(key,http,2,5,true)!==99000)
+      throw Error("MNML public funding could not be verified");
+  }
   const binding = env.NeonCodexAdmin?.trim();
   if (!binding) throw Error("NeonCodexAdmin unavailable in operator context");
   if (/^postgres(ql)?:/i.test(binding))
@@ -48,6 +53,11 @@ export async function runOperator(env, http = fetch, invoke = runPinned, checkRu
   const password = pinnedPassword((await read("/connection_uri?" + query, "migrator binding")).uri);
   invoke("--status", password);
   await checkRuntime(env.DATABASE_URL);
+  if (operation === "apply-provider-ledger") {
+    invoke("--apply-provider-ledger",password);
+    invoke("--status",password);
+    return;
+  }
   if (operation === "newsletter-grants") {
     invoke("--newsletter-grants",password);
     return;

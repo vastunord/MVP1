@@ -30,7 +30,9 @@ export function releaseServiceChecks(env: Record<string, string | undefined>) {
     checks.rendering = checks.privateMedia === true && Boolean((env.MNMLAPI || env.MNML_API_KEY)?.trim());
   if (env.MNML_GUEST_SUBMISSION_ENABLED==="true") checks.guestActivation=Boolean(guestActivation(env));
   if (env.MNML_SUBMISSION_ENABLED === "true") {
-    if (env.MNML_NONCOMMERCIAL_BUDGET_ID)
+    if (env.VN_STUDIO_ACTIVATION_MODE==="public")
+      checks.publicSubmission = checks.rendering === true && checks.guestActivation === true;
+    else if (env.MNML_NONCOMMERCIAL_BUDGET_ID)
       checks.noncommercialSubmission = checks.rendering === true && Boolean(noncommercialBudgetId(env));
     else
       checks.controlledSubmission = checks.rendering === true && Boolean(env.MNML_TEST_CAMPAIGN_ID?.trim());

@@ -13,7 +13,7 @@ import { jobIdPattern, RenderError } from "@/server/mnml";
 import { ownedRework } from "@/server/studio-render-source";
 import { maxRenderInputs } from "@/lib/render-entitlement";
 import { renderConsentVersion } from "@/lib/render-processing-consent";
-import { isControlledTester } from "@/server/studio-activation";
+import { guestActivation, isControlledTester } from "@/server/studio-activation";
 
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}});
 export async function POST(request:NextRequest) {
@@ -24,7 +24,7 @@ export async function POST(request:NextRequest) {
   try {
     const principal=await studioMailbox(db,request.cookies.get(mailboxCookie)?.value);
     if (!principal) return reply({error:"Verify your mailbox"},401);
-    if (process.env.VN_STUDIO_ACTIVATION_MODE==="controlled" &&
+    if (guestActivation()?.mode!=="public" &&
       !isControlledTester(principal,process.env.BETTER_AUTH_SECRET ?? "")) return reply({error:"Private intake unavailable"},403);
     const id=request.nextUrl.searchParams.get("id");
     if (id===null) {

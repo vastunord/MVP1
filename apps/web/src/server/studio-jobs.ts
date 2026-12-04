@@ -20,7 +20,7 @@ import { privateReadyId } from "./private-result-expiry.ts";
 import { checkStudioExposure } from "./studio-daily-cost.ts";
 import { reserveTestRender } from "./test-render-budget.ts";
 import { reserveSubscriptionUsage } from "./billing-usage.ts";
-import { claimRetailSupply, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
+import { claimRetailSupply, providerDailyFunding, reserveRetailSupply, type RenderFundingSource } from "./retail-render-budget.ts";
 import { applyRenderStatement } from "./render-settlement.ts";
 import { confirmGuestDispatch, guestScopeCheck, reserveGuestAttempt, reserveMemberFreeRender, type GuestScope } from "./guest-studio.ts";
 
@@ -130,7 +130,8 @@ export async function reserveJob(tx: Prisma.TransactionClient, config: Config, a
   const scope = { workspaceId: actor.workspaceId, projectId: brief.projectId };
   const sponsored = config.fundingSource === "noncommercial";
   const supplierFunded = sponsored || config.fundingSource === "retail";
-  if ((actor.guest && !sponsored) || config.campaignId.startsWith("noncommercial-") !== sponsored)
+  if ((actor.guest && !sponsored) || (!actor.guest && config.campaignId===providerDailyFunding) ||
+      config.campaignId.startsWith("noncommercial-") !== sponsored)
     throw new RenderError(403, "Rendering allowance does not match its funding source");
   const video = brief.endpoint === "videos";
   // Serialize identical submissions across tabs, reloads and server instances.
@@ -170,8 +171,8 @@ export async function reserveJob(tx: Prisma.TransactionClient, config: Config, a
         "Render request conflicts with an existing request",
       );
     if (supplierFunded) {
-      const [reservation] = await tx.$queryRaw<{budgetId:string}[]>`SELECT "budgetId" FROM "RetailSupplierAttempt" WHERE "jobId"=${prior.id}`;
-      if (reservation?.budgetId !== config.campaignId) throw new RenderError(409, "Existing job belongs to a different allowance");
+      const [reservation] = await tx.$queryRaw<{budgetId:string|null}[]>`SELECT "budgetId" FROM "RetailSupplierAttempt" WHERE "jobId"=${prior.id}`;
+      if (reservation?.budgetId !== (config.campaignId===providerDailyFunding ? null : config.campaignId)) throw new RenderError(409, "Existing job belongs to a different allowance");
       return prior;
     }
     const reservation = await tx.testRenderAttempt.findUnique({ where: { id: prior.id } });
@@ -220,6 +221,8 @@ export async function dispatchJob(
   const sponsored = config.fundingSource === "noncommercial";
   const supplierFunded = sponsored || config.fundingSource === "retail";
   if (job.state !== "QUEUED" || job.providerJobId) return status(job);
+  if (config.campaignId===providerDailyFunding && (!actor.guest || !admitted))
+    throw new RenderError(403,"A verified guest batch is required");
   if (Date.now() - job.createdAt.getTime() > 23 * 3600000)
     throw new RenderError(
       409,

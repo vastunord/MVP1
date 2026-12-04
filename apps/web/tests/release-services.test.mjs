@@ -4,6 +4,8 @@ import { checkPranaReplies, probeReleaseProviders } from "../scripts/probe-relea
 import { releaseServiceChecks } from "../src/server/release-service-checks.ts";
 import { productionGoogleClientId } from "../src/server/auth-readiness.ts";
 import { productionStore, productionRuntimeRole, productionPool } from "../src/server/production-target.ts";
+import { guestActivation, publicStudioScope } from "../src/server/studio-activation.ts";
+import { providerDailyFunding } from "../src/server/retail-render-budget.ts";
 
 const release = {
   VERCEL_PROJECT_ID: "prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0", APP_ENV: "production", VERCEL_ENV: "production", VERCEL: "1",
@@ -77,4 +79,16 @@ test("release probe uses only read-only account and model catalogs; output conta
   assert.equal(failed.mnmlApprovedCatalogAndBalance, false);
   assert.equal(failed.pranaGroqConfigured, true);
   assert(Object.values(failed).every(x => typeof x === "boolean"));
+});
+
+test("public guests use the provider limit without a local campaign or a mailbox allowlist", () => {
+  const env={...release, VN_STUDIO_ACTIVATION_MODE:"public", MNML_GUEST_SUBMISSION_ENABLED:"true",
+    VN_STUDIO_MNML_PROCESSING_SCOPE:publicStudioScope, VN_STUDIO_EMAIL_ENABLED:"true", VN_STUDIO_PRIVATE_INTAKE:"true",
+    STUDIO_TURNSTILE_SITE_KEY:"real-format-fixture-site", STUDIO_TURNSTILE_SECRET_KEY:"real-format-fixture-secret",
+    CRON_SECRET:"fixture", MNML_TEST_CAMPAIGN_ID:undefined};
+  assert.deepEqual(guestActivation(env),{mode:"public",budget:providerDailyFunding,scope:publicStudioScope});
+  assert.equal(releaseServiceChecks(env).publicSubmission,true);
+  assert.equal(releaseServiceChecks(env).noncommercialSubmission,undefined);
+  assert.equal(guestActivation({...env,VN_STUDIO_MNML_PROCESSING_SCOPE:"mnml-api-terms-20261023-private-synthetic-evaluation"}),null);
+  assert.equal(guestActivation({...env,STUDIO_TURNSTILE_SECRET_KEY:""}),null);
 });

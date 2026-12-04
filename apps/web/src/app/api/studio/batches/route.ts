@@ -131,7 +131,7 @@ async function handle(request:NextRequest,write:boolean) {
     const [receipt,quote]=await Promise.all([
       verifyEmailChallenge(turnstileSettings(process.env)!,String(consentReceipt),secret,request.cookies.get(generationCaptchaCookie)?.value,
         binding,token,fetch,Date.now(),generationAction),
-      verifyTestRenderQuote(provider.key,fetch,Math.max(0,input.ids.length-1),input.count),
+      verifyTestRenderQuote(provider.key,fetch,Math.max(0,input.ids.length-1),input.count,activation.mode==="public"),
     ]);
     if (!receipt) return reply({error:"Complete human verification for this batch"},403);
     const ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? "";

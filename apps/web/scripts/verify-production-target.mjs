@@ -232,7 +232,18 @@ if (process.env.VERCEL_ENV === "production") {
         const grantsReady = await guestStudioPermissions(db);
         console.log("VN Production guest least-privilege grants", grantsReady);
         const key=process.env.MNMLAPI?.trim() || process.env.MNML_API_KEY?.trim();
-        verified=grantsReady && Boolean(key && await verifyTestRenderQuote(key,fetch,2,5)===99000);
+        const publicAccess=serviceChecks.publicSubmission===true;
+        if (publicAccess) {
+          const {rows:[ledger]}=await db.query(`SELECT
+            EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('public."RetailSupplierAttempt"')
+              AND attname='budgetId' AND NOT attnotnull AND NOT attisdropped)
+            AND has_column_privilege(current_user,'public."RetailSupplierAttempt"','jobId','INSERT')
+            AND has_column_privilege(current_user,'public."RetailSupplierAttempt"','state','UPDATE')
+            AND has_column_privilege(current_user,'public."RetailSupplierAttempt"','settledMicrousd','UPDATE') AS ready`);
+          verified=ledger.ready===true && await restrictedSupplierLedger(db);
+          console.log("VN Production provider-funded reservation ledger",verified);
+        }
+        verified=verified && grantsReady && Boolean(key && await verifyTestRenderQuote(key,fetch,2,5,publicAccess)===99000);
         console.log("VN Production guest schema, permissions and configured model capacity",verified);
       }
       if (verified && process.env.VN_PROBE_STUDIO_READONLY==="1") {
