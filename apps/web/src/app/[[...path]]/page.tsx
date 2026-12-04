@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const journalArticle = journal && segments.length === 3 ? await readJournalEntry(segments[2],locale) : null;
   const alternateUrls = publicPageUrls("/" + segments.join("/"), sitemapOrigin(process.env));
   const descriptions: Record<string, [string, string]> = {
+    home: ["Visualiser rommet du ser for deg med en beskrivelse og valgfrie referansebilder. Utforsk VastuNords arkitekturstudier og praktiske guider.", "Visualize the space you imagine with a brief and optional reference images. Explore VastuNord’s architectural studies and practical design guides."],
     resources: ["Les praktiske guider og utforsk illustrerte bildestudier om rom, materialer og lys.", "Read practical guides and explore illustrated studies of rooms, materials and light."],
     features: ["Oppdag arbeidsflyter for interiør, fasader og uterom i Studio.", "Discover Studio workflows for interiors, façades and outdoor spaces."],
     faq: ["Finn svar om bilder, rendring, prosjekter, personvern og betaling.", "Find answers about photos, rendering, projects, privacy and payment."],
@@ -48,12 +49,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const index = (!renderOnly || !page) && publicIndexingEnabled(process.env) &&
     (segments.length <= 1 ? indexableSections.some(section => section === (page || "")) : Boolean(article || journalArticle || (journal && segments.length===2)));
   return {
-    title: !page ? { absolute: "VastuNord" } :
+    title: !page ? { absolute: locale === "en" ? "VastuNord · Architectural visualisation" : "VastuNord · Arkitekturvisualisering" } :
       journalArticle?.title ?? article?.name ?? (journal ? (locale==="en"?"Journal":"Tidsskrift") : undefined) ??
       (page === "gallery" ? (locale === "en" ? "Gallery" : "Galleri") : page === "privacy" ? privacyTitle(locale) : page && page in t ? t[page as MessageKey] : "VastuNord"),
     description: journalArticle?.summary ?? article?.intro ?? (page === "gallery"
-      ? (locale === "en" ? "Browse VastuNord’s architectural studies by subject and explore a photo in Studio." : "Bla i VastuNords arkitekturstudier etter motiv og utforsk et bilde i Studio.")
-      : descriptions[page]?.[locale === "en" ? 1 : 0] ?? t.intro),
+      ? (locale === "en" ? "Browse VastuNord’s architectural studies by subject and view the photographs in detail." : "Bla i VastuNords arkitekturstudier etter motiv og se bildene i detalj.")
+      : descriptions[page || "home"]?.[locale === "en" ? 1 : 0] ?? t.intro),
     alternates: {
       canonical: alternateUrls[locale],
       languages: alternateUrls,

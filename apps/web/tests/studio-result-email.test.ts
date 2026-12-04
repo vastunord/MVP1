@@ -14,6 +14,8 @@ test("private result mail includes an embedded bounded marked preview and only m
   assert.match(mail.html,/href="https:\/\/vastunord-web\.vercel\.app\/en\/guest-result\?image=0&amp;lang=en#s_/);
   assert.match(mail.html,/href="https:\/\/vastunord-web\.vercel\.app\/guest-result\/manage\?lang=en#m_/);
   assert.match(mail.html,/src="cid:render-1@vastunord"/);
+  assert(mail.html.indexOf("View your render") < mail.html.indexOf('src="cid:'));
+  assert.match(mail.html,/href="mailto:contact@vastu\.no"/);
   assert.doesNotMatch(mail.html,/img src="https:/);
   assert.match(mail.text,/Available until 3 December 2026 at 13:00 \(Oslo\)/);
   assert.match(mail.text,/Withdrawing access cannot erase downloads/);
@@ -36,6 +38,10 @@ test("a bounded digest omits oversized native attachments while keeping each sec
     return {...item,...await prepareEmailImage({...item,marked},0)};
   }));
   const mail = studioResultEmail("nb-NO","s_"+"v".repeat(43),images);
+  assert.equal(mail.subject,"VastuNord-bildene dine er klare");
+  const legacyMail = studioResultEmail("nb-NO","s_"+"v".repeat(43),images,1);
+  assert.equal(legacyMail.subject,"VastuNord-bildet ditt er klart");
+  assert(legacyMail.html.indexOf('src="cid:') < legacyMail.html.indexOf("Se bildet ditt"));
   assert.match(mail.text,/Last ned den vannmerkede filen i full oppløsning/);
   assert.match(mail.text,/guest-result\?image=0&lang=nb#/);
   assert.match(mail.text,/guest-result\?image=1&lang=nb#/);

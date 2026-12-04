@@ -11,6 +11,7 @@ import "./home-photo-hero.css";
 
 export function HomePhotoHero({locale, signedIn, footer}: {locale:Locale; signedIn?:boolean; footer:ReactNode}) {
   const en = locale === "en";
+  const activation = guestActivation();
   return <section className="photo-hero" aria-labelledby="home-title">
     <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/fonts/zalando/expanded-latin.woff2"/>
     <link rel="preload" as="image" media="(max-width: 650px)" href="/media/signature/living-room-900.webp" fetchPriority="high"/>
@@ -23,10 +24,10 @@ export function HomePhotoHero({locale, signedIn, footer}: {locale:Locale; signed
       <HeroLight/>
       <div className="hero-entry">
         <div className="photo-hero-copy">
-          <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}<br/>{en ? "before it exists." : "før det finnes."}</h1>
-          <p>{en ? "Describe the space you imagine, with or without a reference image." : "Beskriv rommet du ser for deg, med eller uten referansebilde."}</p>
+          <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}{" "}<br/>{en ? "before it exists." : "før det finnes."}</h1>
+          <p>{en ? "Describe the space you imagine. You can add up to three reference images." : "Beskriv rommet du ser for deg. Du kan legge til inntil tre referansebilder."}</p>
         </div>
-        <FreeStudio home renderOnly={homepageOnly()} locale={locale} member={signedIn} guestRendering={Boolean(guestActivation())} improveEnabled={Boolean(pranaSettings(process.env))}
+        <FreeStudio home renderOnly={homepageOnly()} locale={locale} member={signedIn} guestRendering={Boolean(activation)} controlled={activation?.mode === "controlled"} improveEnabled={Boolean(pranaSettings(process.env))}
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}
           sitekey={Object.values(studioVerificationStatus(process.env)).every(Boolean) ? process.env.STUDIO_TURNSTILE_SITE_KEY : undefined}/>
       </div>

@@ -114,6 +114,8 @@ async function handle(request:NextRequest,write:boolean) {
       return reply({id:input.id},202);
     }
     if (action!=="challenge" && action!=="admit") return reply({error:"Invalid operation"},400);
+    if ((await guestDailyAllowance(db,principal)).remaining<input.count)
+      return reply({error:"Daily Studio limit reached"},429);
     const source=await renderSourceRevisions(db,scope,input.ids,principal);
     const lineage=await reworkLineage(db,scope,principal,source,input.parent);
     const snapshot={principal,session:sessionHash,request:input,source,lineage,locale,scope:activation.scope} as const;
@@ -133,8 +135,6 @@ async function handle(request:NextRequest,write:boolean) {
     if (!receipt) return reply({error:"Complete human verification for this batch"},403);
     const ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? "";
     actor.guest.ipHash=guestIdentity("ip",ip,secret);
-    if ((await guestDailyAllowance(db,principal)).remaining<input.count)
-      return reply({error:"Daily Studio limit reached"},429);
     const settings=pranaSettings(process.env);
     if (!settings) return reply({error:"Prāṇa is currently unavailable"},503);
     if (obviousMisuse(input.prompt)) return reply({error:"Describe a design change"},422);

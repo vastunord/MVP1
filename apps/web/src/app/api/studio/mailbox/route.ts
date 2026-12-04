@@ -7,6 +7,7 @@ import { guestDailyAllowance, studioMailbox, guestIdentity, validDeliveryEmail }
 import { requestBody, requestContext } from "@/server/request-auth";
 import { isControlledTester } from "@/server/studio-activation";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
+import { studioCodeEmail } from "@/server/auth-email-copy";
 import { challengeCookie, confirmStudioCode, issueStudioCode, MailboxLimited, mailboxCookie,
   mailboxSessionSeconds } from "@/server/studio-mailbox";
 
@@ -75,10 +76,8 @@ export async function POST(request: NextRequest) {
         await consumeEmailChallenge(tx,receipt);
         return issueStudioCode(tx,address,network,secret);
       });
-      const en = input.locale === "en";
-      await sendTransactionalEmail(address, en ? "Your VastuNord verification code" : "Bekreftelseskoden din fra VastuNord",
-        en ? `Your Studio code is ${code}. Enter it in the same browser within 10 minutes. If you did not request it, you can ignore this message.`
-           : `Koden din til Studio er ${code}. Skriv den inn i samme nettleser innen 10 minutter. Hvis du ikke ba om koden, kan du se bort fra meldingen.`);
+      const {subject,text}=studioCodeEmail(code,input.locale === "en");
+      await sendTransactionalEmail(address,subject,text);
       const response = reply("sent");
       response.cookies.set(captchaCookie,"",{...cookie,maxAge:0});
       response.cookies.set(challengeCookie,token,{...cookie,maxAge:600});

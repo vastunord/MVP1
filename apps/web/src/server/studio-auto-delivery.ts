@@ -8,7 +8,7 @@ import { productionStore } from "./production-target.ts";
 import { ResendDeliveryError, sendStudioResultEmail, studioMailStatus, type ResendStatus } from "./resend-delivery.ts";
 import { readSessionResult, reserveSessionResults, watermarkedResult } from "./session-results.ts";
 import { batchStatus, type Batch } from "./studio-batches.ts";
-import { prepareStudioResultEmail, studioEmailLanguage } from "./studio-result-email.ts";
+import { prepareStudioResultEmail, studioEmailLanguage, type ResultEmailVersion } from "./studio-result-email.ts";
 import { managementPrefix, reserveResultManagement } from "./studio-result-management.ts";
 import { renderBriefPrefix } from "./studio-render-consent.ts";
 
@@ -27,6 +27,7 @@ type DeliveryRecord = {
   status:"sending"|"retry"|"failed"|"accepted";nextRetryAt?:string;error?:DeliveryError;
   fingerprint?:string;acceptedAt?:string;providerMessageId?:string;providerStatus?:ResendStatus;
   providerCheckedAt?:string;
+  templateVersion?:ResultEmailVersion;
 };
 type Jobs = Awaited<ReturnType<typeof batchStatus>>;
 type MarkedFile = {key:string;sha256:string|null;byteSize:number};
@@ -112,6 +113,7 @@ export async function sendReadyGuestBatch(db:PrismaClient,batch:Batch,workspaceI
       ...prior,deliveryId:prior?.deliveryId ?? randomUUID(),attemptCount:(prior?.attemptCount ?? 0)+1,
       firstAttemptAt:prior?.firstAttemptAt ?? now,lastAttemptAt:now,
       outputIds:prior?.outputIds ?? ready.map(job=>job.id),status:"sending",nextRetryAt:later(attemptLease),
+      templateVersion:prior ? (prior.templateVersion ?? 1) : 2,
     };
     const value = JSON.stringify(state);
     await tx.verification.upsert({where:{id},create:{id,identifier:id,value,expiresAt:mostRecentExpiry(ready)},update:{value}});
@@ -138,7 +140,7 @@ export async function sendReadyGuestBatch(db:PrismaClient,batch:Batch,workspaceI
           marked:await io.readMarked(marked)};
       }
     }
-    mail=await prepareStudioResultEmail(reservation.language,reservation.token,authorizedParts());
+    mail=await prepareStudioResultEmail(reservation.language,reservation.token,authorizedParts(),state.templateVersion);
     const current = await readSessionResult(db,reservation.token);
     if (!current.items || current.items.length!==outputs.length) return failure("content-changed",false);
   } catch { return failure("export-unavailable",true); }

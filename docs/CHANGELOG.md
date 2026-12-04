@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-04: Clarified controlled rendering availability, checked verified daily allowance before source transfers, fixed Knowledge reflow, and improved the localized Studio verification and render-result emails with compatible retries.
 - 2026-12-03: Lowered the homepage composer and footer links, removed the footer’s white line, restored the Contact Us page in the menu, and added the company email to the public contact details. Restored the delayed newsletter invitation on the homepage for enabled deployments.
 - 2026-12-03: Restored Gallery, Knowledge and About Us in the top menu. Moved rendering consent beside Render with the full wording in Terms of Use, and placed the homepage footer over the hero photograph.
 - 2026-12-03: Split Contact into first and last names, added international dialing and preset or custom email domains, added the FAQs icon and homepage dialog, and grouped the microphone, Prāṇa and Render inside the composer.

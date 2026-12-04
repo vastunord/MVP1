@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { productionAuthOrigin } from "./auth-readiness.ts";
+import { billingMerchant } from "../lib/billing-merchant.ts";
 
 export type MailAttachment = { filename: string; content: string; content_type: string; content_id?: string };
 type EmailImage = { renderId: string; index: number; expiresAt: Date; managementToken:string; marked: Uint8Array };
@@ -26,15 +27,18 @@ export async function prepareEmailImage(image: EmailImage, remainingBytes: numbe
 }
 
 type EmailItem = Omit<EmailImage,"marked"> & Awaited<ReturnType<typeof prepareEmailImage>>;
+export type ResultEmailVersion = 1 | 2;
 
-export function studioResultEmail(language: string, viewerToken: string, images: EmailItem[]) {
+export function studioResultEmail(language: string, viewerToken: string, images: EmailItem[], version:ResultEmailVersion = 2) {
   if (!images.length || images.length > 5) throw new Error("Invalid result digest size");
   const en = studioEmailLanguage(language) === "en";
   const locale = en ? "en" : "nb";
   const expires = new Intl.DateTimeFormat(en ? "en-GB" : "nb-NO", {
     dateStyle:"long", timeStyle:"short", timeZone:"Europe/Oslo",
   });
-  const subject = en ? "Your VastuNord render is ready" : "VastuNord-bildet ditt er klart";
+  const subject = version === 2 && images.length > 1
+    ? (en ? "Your VastuNord renders are ready" : "VastuNord-bildene dine er klare")
+    : (en ? "Your VastuNord render is ready" : "VastuNord-bildet ditt er klart");
   const text = en
     ? ["Your private VastuNord Studio results", "Open the viewer and choose Download image for the full-resolution watermarked file."]
     : ["Dine private VastuNord Studio-resultater", "Åpne visningen og velg Last ned bilde for den vannmerkede filen i full oppløsning."];
@@ -58,6 +62,13 @@ export function studioResultEmail(language: string, viewerToken: string, images:
       ? (en ? "The full-resolution watermarked WebP file is also attached." : "Den vannmerkede WebP-filen i full oppløsning er også vedlagt.")
       : (en ? "Download the full-resolution watermarked file in the viewer." : "Last ned den vannmerkede filen i full oppløsning i visningen.");
     text.push(`${id}\n${available}\n${view}: ${viewer.href}\n${attachment}\n${manage}: ${management.href}`);
+    if (version === 2) return `<div style="margin:24px 0;padding:16px;border:1px solid #d9dfd1;border-radius:12px">
+      <p style="margin:0 0 12px"><strong>${escapeMailHtml(id)}</strong><br>${escapeMailHtml(available)}</p>
+      <p style="margin:0 0 16px"><a href="${escapeMailHtml(viewer.href)}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#3f513a;color:#ffffff;text-decoration:none;font-weight:700">${view}</a></p>
+      <img src="cid:${escapeMailHtml(image.cid)}" alt="${en ? "Watermarked render preview" : "Vannmerket forhåndsvisning"}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border-radius:8px">
+      <p>${escapeMailHtml(attachment)}</p>
+      <p style="margin-bottom:0"><a href="${escapeMailHtml(management.href)}" style="color:#3f513a">${manage}</a></p>
+    </div>`;
     return `<div style="margin:24px 0;padding:20px;border:1px solid #d9dfd1;border-radius:16px">
       <img src="cid:${escapeMailHtml(image.cid)}" alt="${escapeMailHtml(en ? "Watermarked render preview" : "Vannmerket forhåndsvisning")}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border-radius:10px">
       <p><strong>${escapeMailHtml(id)}</strong><br>${escapeMailHtml(available)}</p>
@@ -66,16 +77,26 @@ export function studioResultEmail(language: string, viewerToken: string, images:
       <p><a href="${escapeMailHtml(management.href)}" style="color:#3f513a">${manage}</a></p>
     </div>`;
   });
-  const html = `<!doctype html><html lang="${locale}"><body style="background:#f2f4ed;color:#262e24;font:16px/1.55 Arial,sans-serif;margin:0;padding:18px">
+  const contactLabel = en ? "Contact VastuNord" : "Kontakt VastuNord";
+  const html = version === 2 ? `<!doctype html><html lang="${locale}"><body style="background:#f2f4ed;color:#262e24;margin:0;padding:0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4ed"><tr><td align="center" style="padding:12px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#fffdf8"><tr><td align="left" style="padding:20px;font:16px/1.55 Arial,sans-serif;color:#262e24">
+        <p style="margin:0;color:#3f513a;font-size:20px;font-weight:700">VastuNord</p>
+        <h1 style="font-size:26px;line-height:1.2">${escapeMailHtml(subject)}</h1><p>${escapeMailHtml(text[1])}</p>
+        ${cards.join("")}<p>${escapeMailHtml(caveat)}</p>
+        <p><a style="color:#3f513a" href="${escapeMailHtml(help)}">${contactLabel}</a><br><a style="color:#3f513a" href="mailto:${billingMerchant.supportEmail}">${billingMerchant.supportEmail}</a></p>
+      </td></tr></table>
+    </td></tr></table></body></html>` : `<!doctype html><html lang="${locale}"><body style="background:#f2f4ed;color:#262e24;font:16px/1.55 Arial,sans-serif;margin:0;padding:18px">
     <main style="background:#fffdf8;max-width:620px;margin:0 auto;padding:24px;border-radius:18px">
       <p style="font-size:20px;font-weight:700;color:#3f513a">VastuNord</p><h1 style="font-size:26px;line-height:1.2">${escapeMailHtml(text[0])}</h1><p>${escapeMailHtml(text[1])}</p>
       ${cards.join("")}<p>${escapeMailHtml(caveat)}</p><p><a style="color:#3f513a" href="${escapeMailHtml(help)}">${en ? "Contact VastuNord" : "Kontakt VastuNord"}</a></p>
     </main></body></html>`;
   text.push(caveat, `${en ? "Contact VastuNord" : "Kontakt VastuNord"}: ${help}`);
+  if (version === 2) text.push(billingMerchant.supportEmail);
   return {subject,text:text.join("\n\n"),html,attachments:images.flatMap(image=>image.attachments)};
 }
 
-export async function prepareStudioResultEmail(language:string,viewerToken:string,images:AsyncIterable<EmailImage>) {
+export async function prepareStudioResultEmail(language:string,viewerToken:string,images:AsyncIterable<EmailImage>,version:ResultEmailVersion = 2) {
   let remainingBytes = nativeAttachmentBudget;
   const prepared: EmailItem[] = [];
   // Process one native file at a time and keep only bounded previews and attachments.
@@ -85,5 +106,5 @@ export async function prepareStudioResultEmail(language:string,viewerToken:strin
     remainingBytes = result.remainingBytes;
     prepared.push({...item,...result});
   }
-  return studioResultEmail(language,viewerToken,prepared);
+  return studioResultEmail(language,viewerToken,prepared,version);
 }

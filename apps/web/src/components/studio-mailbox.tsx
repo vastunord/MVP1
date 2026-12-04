@@ -6,9 +6,9 @@ import Link from "next/link";
 import { publicHref } from "@/lib/i18n";
 import { dailyFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
 
-export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified, onAddressVerified, verificationOnly = false }: {
+export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerified, onAddressVerified, verificationOnly = false, controlled = false }: {
   en: boolean; sitekey?: string; member?: boolean; freeGuest?:boolean; onVerified?:(value:boolean)=>void;
-  onAddressVerified?:(email:string)=>void;verificationOnly?:boolean;
+  onAddressVerified?:(email:string)=>void;verificationOnly?:boolean; controlled?:boolean;
 }) {
   const compact = Boolean(onAddressVerified);
   const upgrade = useRef<HTMLDialogElement>(null);
@@ -83,6 +83,8 @@ export function StudioMailbox({ en, sitekey, member, freeGuest = false, onVerifi
         setMessage(en ? "Please wait before requesting another code." : "Vent litt før du ber om en ny kode.");
       } else if (!send && response.status === 400) {
         setMessage(en ? "Check the code or request a new one." : "Sjekk koden eller be om en ny.");
+      } else if (controlled && action === "challenge" && response.status === 503) {
+        setMessage(en ? "Rendering is in limited testing. Use your invited email address or try again later." : "Bildegenerering er under begrenset testing. Bruk den inviterte e-postadressen eller prøv igjen senere.");
       } else throw Error();
     } catch { setBinding(""); setToken(""); setMessage(en ? "Email verification is unavailable. Your draft is still here." : "E-postbekreftelse er utilgjengelig. Utkastet ditt er bevart."); }
     finally { setBusy(false); }

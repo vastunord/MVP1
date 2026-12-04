@@ -26,7 +26,7 @@ function Preview({ file }: { file: File }) {
   return <img ref={image} alt="" />;
 }
 
-export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, guestRendering = false, home = false, renderOnly = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; guestRendering?: boolean; home?: boolean; renderOnly?:boolean }) {
+export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, member, guestRendering = false, controlled = false, home = false, renderOnly = false }: { locale: Locale; improveEnabled: boolean; intakeEnabled:boolean; sitekey?: string; member?: boolean; guestRendering?: boolean; controlled?: boolean; home?: boolean; renderOnly?:boolean }) {
   const en = locale === "en";
   const limit = maxRenderInputs;
   const [priorCount,setPriorCount]=useState(0);
@@ -145,7 +145,7 @@ export function FreeStudio({ locale, improveEnabled, intakeEnabled, sitekey, mem
         <small>{en ? "Drop or paste images here" : "Dra eller lim inn bilder her"} · {files.length}/{limit}</small>
       </div>
       </>}
-      {home && <HomeComposer locale={locale} renderOnly={renderOnly} value={text} change={setText} chooseImages={chooseImages}
+      {home && <HomeComposer locale={locale} renderOnly={renderOnly} controlled={controlled} value={text} change={setText} chooseImages={chooseImages}
         limit={limit}
         renderFiles={guestRendering ? files.map(item => item.file) : undefined} guestSitekey={guestRendering ? sitekey : undefined}
         images={files.map(item => item.file.name)} attachmentKeys={files.map(item=>item.id)} setPriorCount={setPriorCount}

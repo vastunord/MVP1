@@ -313,6 +313,12 @@
 .knowledge-filters nav button {min-height:36px;padding:.35rem .65rem;text-align:start;color:var(--text);background:transparent;border:1px solid transparent;border-radius:.5rem;}
 .knowledge-filters nav button[aria-pressed="true"] {background:color-mix(in srgb,var(--sage) 22%,var(--surface));border-color:var(--glass-edge);}
 .knowledge-results .mp-reads {margin-top:0;}
+.knowledge-results .mp-read > a {grid-template-columns:minmax(0,.42fr) minmax(0,1fr);}
+.knowledge-results .mp-read-copy {min-width:0;overflow-wrap:anywhere;}
+@media (min-width:721px) and (max-width:1000px) {
+  .knowledge-results .mp-reads {grid-template-columns:minmax(0,1fr);}
+  .knowledge-results .mp-read:first-child {grid-row:auto;}
+}
 @media (max-width:720px) {
   .knowledge-layout {grid-template-columns:minmax(0,1fr);}
   .knowledge-filters {position:static;}

@@ -5,6 +5,7 @@ import { StudioMailbox } from "./studio-mailbox";
 import { StudioHumanCheck } from "./studio-human-check";
 import { GuestBatchProgress, type GuestBatchOutput } from "./guest-batch-progress";
 import { renderConsentVersion } from "@/lib/render-processing-consent";
+import { remainingRendersLabel } from "@/lib/render-entitlement";
 
 const activeStates = new Set(["QUEUED","RUNNING"]);
 export const activeBatchKey = "vn:active-render";
@@ -39,8 +40,8 @@ async function upload(files:File[], parent?:string, priorIds:string[] = []) {
   return [...priorIds,...ids as string[]];
 }
 
-export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent,priorIds}:{
-  en:boolean;files:File[];prompt:string;ratio:string;count:number;sitekey:string;permitted:boolean;parent?:string;priorIds:string[];
+export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent,priorIds,controlled=false}:{
+  en:boolean;files:File[];prompt:string;ratio:string;count:number;sitekey:string;permitted:boolean;parent?:string;priorIds:string[];controlled?:boolean;
 }) {
   const [email,setEmail]=useState("");
   const [binding,setBinding]=useState("");
@@ -48,6 +49,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
   const [busy,setBusy]=useState(false);
   const [batch,setBatch]=useState("");
   const [notice,setNotice]=useState("");
+  const [insufficient,setInsufficient]=useState(false);
   const [jobs,setJobs]=useState<GuestBatchOutput[]>([]);
   const [delivery,setDelivery]=useState("");
   const [retry,setRetry]=useState(0);
@@ -69,8 +71,23 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
   async function prepare(address:string) {
     if (inFlight.current || !permitted) return;
     setEmail(address);
-    inFlight.current=true;setBusy(true);setNotice("");
+    inFlight.current=true;setBusy(true);setNotice("");setInsufficient(false);
     try {
+      const mailbox=await fetch("/api/studio/mailbox?guest=1",{cache:"no-store"});
+      const verified=mailbox.ok ? await mailbox.json() : null;
+      if (verified?.status !== "verified" || !Number.isInteger(verified.allowance?.remaining)) {
+        setEmail("");
+        setNotice(t("Verify your email again before sending your references. Your draft is still here.","Bekreft e-posten på nytt før referansene dine sendes. Utkastet ditt er bevart."));
+        return;
+      }
+      const remaining: number=verified.allowance.remaining;
+      if (remaining<count) {
+        setInsufficient(true);
+        setNotice(remaining>0
+          ? remainingRendersLabel(remaining,en)+". "+t("Close this dialog and select fewer outputs in Image settings.","Lukk dette vinduet og velg færre bilder under Bildeinnstillinger.")
+          : t("You’ve used today’s allowance. Try again after midnight in Oslo.","Du har brukt dagens kvote. Prøv igjen etter midnatt i Oslo."));
+        return;
+      }
       prepared.current ??= {id:crypto.randomUUID(),ids:await upload(files,parent,priorIds),prompt,ratio,count,
         model:"fast",permission:"guest-owned-mnml-v1",declaration:renderConsentVersion,
         email:address,language:en?"en":"nb-NO",...(parent ? {parent} : {})};
@@ -122,14 +139,14 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
 
   const ready=jobs.filter(job=>job.asset);
   return <section className="guest-batch">
-    {permitted && !email && !batch && <StudioMailbox en={en} sitekey={sitekey} freeGuest onAddressVerified={prepare}/>}
+    {permitted && !email && !batch && <StudioMailbox en={en} sitekey={sitekey} freeGuest controlled={controlled} onAddressVerified={prepare}/>}
     {binding && !batch && <StudioHumanCheck sitekey={sitekey} en={en} binding={binding} onToken={completeChallenge} action="studio_generation"/>}
     {busy && !batch && <GuestBatchProgress en={en} jobs={[]}/>}
-    {email && !busy && !binding && !batch && <button type="button" title={t("Refresh render verification","Oppdater bekreftelsen")} onClick={()=>void prepare(email)}>{t("Verify","Bekreft")}</button>}
+    {email && !insufficient && !busy && !binding && !batch && <button type="button" title={t("Refresh render verification","Oppdater bekreftelsen")} onClick={()=>void prepare(email)}>{t("Verify","Bekreft")}</button>}
     {batch && <>
       <GuestBatchProgress en={en} jobs={jobs} batch={batch}/>
       {jobs.some(job=>job.state==="UNCERTAIN") && <p role="status">{t("A render is awaiting provider confirmation. Check status later.","En generering avventer bekreftelse fra leverandøren. Sjekk status senere.")}</p>}
-      {delivery==="sent" && <p role="status">{t("Private gallery link emailed.","Privat gallerilenke sendt.")}</p>}
+      {delivery==="sent" && <p role="status">{t("Check your inbox for the private gallery link. You can also download here.","Se etter den private gallerilenken i innboksen. Du kan også laste ned bildet her.")}</p>}
       {delivery==="retry" && <p role="status">{t("Email delivery will retry. You can download your image now.","E-postlevering prøves igjen. Du kan laste ned bildet nå.")}</p>}
       {delivery==="failed" && <p role="status">{t("Email delivery could not be confirmed. Your download is still available.","E-postleveringen kunne ikke bekreftes. Nedlastingen er fortsatt tilgjengelig.")}</p>}
       {batch && (notice || jobs.some(job=>job.state==="UNCERTAIN")) &&
@@ -143,7 +160,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       {jobs.length>0 && jobs.every(job=>!activeStates.has(job.state) && job.state!=="UNCERTAIN") &&
         <button type="button" onClick={()=>{
           rememberBatch();
-          prepared.current=undefined;setBatch("");setJobs([]);setEmail("");setNotice("");setDelivery("");setConsentReceipt("");
+          prepared.current=undefined;setBatch("");setJobs([]);setEmail("");setNotice("");setDelivery("");setConsentReceipt("");setInsufficient(false);
         }}>{t("New render","Ny generering")}</button>}
     </>}
     {notice && <p role="alert">{notice}</p>}

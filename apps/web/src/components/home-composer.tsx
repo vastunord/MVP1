@@ -36,10 +36,11 @@ function RenderIcon() {
 }
 
 function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false,
-  beforeOpen, triggerClass = "", compact = false, restoreBatch = false }: {
+  beforeOpen, triggerClass = "", compact = false, restoreBatch = false, describedBy }: {
   id: string; title: string; triggerContent: ReactNode; triggerLabel?: string; disabled?: boolean;
   closeLabel: string; children: ReactNode; action?: boolean; beforeOpen?: () => boolean; triggerClass?: string; compact?: boolean;
   restoreBatch?:boolean;
+  describedBy?:string;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -76,7 +77,7 @@ function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, clo
   }, [open,compact]);
   return <>
     <button type="button" ref={trigger} className={action ? "home-generate" : "composer-pill " + triggerClass} disabled={disabled}
-      aria-label={triggerLabel} aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
+      aria-label={triggerLabel} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} aria-describedby={describedBy}
       onClick={() => { if (beforeOpen && !beforeOpen()) return; panel.current?.showModal(); setOpen(true); }}>
       {triggerContent}
     </button>
@@ -108,10 +109,11 @@ function Choices({ label, options, value, change, ratios = false }: {
 }
 
 export function HomeComposer({ locale, value, change, chooseImages, limit, thumbnails, renderFiles, guestSitekey, images,
-  attachmentKeys, reading, improveEnabled, setPriorCount, renderOnly = false }: {
+  attachmentKeys, reading, improveEnabled, setPriorCount, renderOnly = false, controlled = false }: {
   locale: Locale; value: string; change: (v: string) => void; chooseImages: () => void;
   images: string[]; attachmentKeys:string[];reading: boolean; improveEnabled: boolean; limit: number; thumbnails: ReactNode;
   renderFiles?: File[]; guestSitekey?:string;setPriorCount:(count:number)=>void;renderOnly?:boolean;
+  controlled?:boolean;
 }) {
   const en = locale === "en";
   const [model, setModel] = useState<(typeof models)[number]>(guestSitekey ? models[1] : models[0]);
@@ -223,11 +225,14 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         {(guestSitekey || improveEnabled) && <div className="home-render-consent">
           <input id="home-render-declaration" type="checkbox" checked={allowed}
             aria-label={en ? "I agree to the rendering terms" : "Jeg godtar vilkårene for bildegenerering"}
+            aria-describedby="home-render-permission"
             onChange={event=>setAccepted(event.target.checked ? revision : null)}/>
           <a href={renderOnly ? "#terms" : publicHref("/terms",locale)+"#render-processing"}
             aria-label={en ? "I agree · Terms of Use" : "Jeg godtar · Bruksvilkår"}>{en ? "I agree" : "Jeg godtar"}</a>
+          <span id="home-render-permission" hidden>{en ? "Read the rendering consent in Terms of Use before agreeing. Changes to the draft require a new agreement." : "Les samtykket til bildegenerering i bruksvilkårene før du godtar. Endringer i utkastet krever nytt samtykke."}</span>
         </div>}
         <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
+          describedBy={controlled ? "home-render-availability" : undefined}
           disabled={reading || busy || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
             if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
             const field = editor.current;
@@ -238,7 +243,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
             return false;
           }}
           triggerContent={<><RenderIcon/>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</>}>
-          {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed}
+          {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed} controlled={controlled}
             sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
             parent={draft?.id} priorIds={priorIds}/>
             : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}
@@ -246,6 +251,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         </ComposerDialog>
       </div>
     </div>
+    {controlled && <p id="home-render-availability" className="home-render-availability">{en ? "Rendering is in limited testing. An invited email address is required." : "Bildegenerering er under begrenset testing. Du trenger en invitert e-postadresse."}</p>}
     {canUndo && <div className="composer-feedback" role="status">{en ? "Prāṇa refined your prompt." : "Prāṇa har forbedret teksten."} <button type="button" onClick={undo}>{en ? "Undo" : "Angre"}</button></div>}
     {message && <p className="composer-feedback" role="status">{message}</p>}
   </>;
