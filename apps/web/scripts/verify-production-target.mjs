@@ -9,7 +9,7 @@ import { controlledTestEmails } from "../src/server/studio-activation.ts";
 import { studioPersistenceReady } from "../src/server/studio-readiness.ts";
 import { controlledRenderingAllowanceReady } from "../src/lib/studio-test-access.ts";
 import { noncommercialSupplyReady } from "../src/server/retail-render-budget.ts";
-import { verifyTestRenderQuote } from "../src/server/mnml-test-quote.ts";
+import { mnmlPublicAccountStatus, verifyTestRenderQuote } from "../src/server/mnml-test-quote.ts";
 import { restrictedSupplierLedger } from "./noncommercial-budget.mjs";
 import {
   isProductionDatabase,
@@ -73,6 +73,8 @@ if (process.env.VERCEL_ENV === "production") {
     const key=process.env.MNMLAPI?.trim() || process.env.MNML_API_KEY?.trim();
     const verified=Boolean(key && await verifyTestRenderQuote(key,fetch,2,5).catch(()=>null)===99000);
     console.log("VN read-only MNML approved price, references and balance for five:",verified);
+    const publicAccount=key ? await mnmlPublicAccountStatus(key).catch(()=>null) : null;
+    console.log("VN read-only MNML public account",JSON.stringify(publicAccount));
   }
   const url = process.env.DATABASE_URL;
   console.log("Studio mailbox readiness", studioVerificationStatus(process.env));
