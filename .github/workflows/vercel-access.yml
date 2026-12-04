@@ -18,6 +18,7 @@ jobs:
         run: |
           import json, os, re, urllib.request
           from urllib.error import HTTPError
+          from urllib.parse import urlencode
           project = 'prj_LyZA1xMnM4efg5U8SIAfGD4GIDc0'
           team = 'team_XXq1MkmBmNipFuTqB7Ozv6GV'
           alias = 'vastunord-web.vercel.app'
@@ -28,13 +29,16 @@ jobs:
               def redirect_request(self, *args):
                   return None
           client = urllib.request.build_opener(NoRedirect())
-          def read(path):
-              req = urllib.request.Request('https://api.vercel.com/' + path + '?teamId=' + team,
+          def read(path, optional=False, **params):
+              query = urlencode({'teamId': team, **params})
+              req = urllib.request.Request('https://api.vercel.com/' + path + '?' + query,
                                            headers={'Authorization': 'Bearer ' + token})
               try:
                   with client.open(req, timeout=15) as response:
                       return json.load(response)
               except HTTPError as error:
+                  if optional and error.code == 404:
+                      return None
                   raise SystemExit('Vercel API returned HTTP ' + str(error.code))
           settings = read('v9/projects/' + project)
           link = settings.get('link') or {}
@@ -50,3 +54,14 @@ jobs:
           if not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{40}', sha):
               raise SystemExit('Production alias verified. The deployment has no verifiable Git SHA.')
           print('Production alias ' + alias + ' serves revision ' + sha)
+          for domain in ('vastu.no', 'www.vastu.no'):
+              attachment = read('v9/projects/' + project + '/domains/' + domain, optional=True)
+              if attachment is None:
+                  print(domain + ' is not attached to this project.')
+              else:
+                  public = {key: attachment.get(key) for key in ('verified', 'gitBranch', 'redirect', 'redirectStatusCode')}
+                  print(domain + ' project attachment ' + json.dumps(public))
+              dns = read('v6/domains/' + domain + '/config', optional=True, projectIdOrName=project)
+              if dns is not None:
+                  public = {key: dns.get(key) for key in ('misconfigured', 'recommendedIPv4', 'recommendedCNAME')}
+                  print(domain + ' DNS configuration ' + json.dumps(public))
