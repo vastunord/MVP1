@@ -127,3 +127,45 @@ test("image-only links keep only marked display rights and an unavailable grant 
   await expect(page.getByText("Det private resultatet kunne ikke åpnes.", { exact: false })).toBeVisible();
   await expect(page.getByRole("img", { name: "Vannmerket VastuNord-bilde" })).toHaveCount(0);
 });
+
+test("the private catalogue opens, turns pages and downloads HTML on a phone", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  const picture=await pixel(500,350);
+  const portable="<html lang=en><title>VastuNord</title><p>Private catalogue</p></html>";
+  const actions:string[]=[];
+  await page.route("**/api/studio/session-results**",async route=>{
+    const request=route.request();
+    if(request.method()==="POST"){
+      const body=request.postDataJSON();
+      expect(body).toEqual({action:"exchange",token});
+      await route.fulfill({json:{items:[fixture,second],collection}});
+      return;
+    }
+    const url=new URL(request.url());
+    expect(url.searchParams.get("collection")).toBe(collection);
+    const action=url.searchParams.get("action")!;
+    actions.push(action);
+    await route.fulfill(action==="book"
+      ? {contentType:"text/html",body:portable}
+      : {contentType:"image/webp",body:picture});
+  });
+  await page.goto("/en/guest-result?book=1#"+token);
+  await expect(page).toHaveURL(/book=1$/);
+  const book=page.getByRole("region",{name:"Your design catalogue"});
+  await expect(book.getByRole("heading",{name:"Your design catalogue"})).toBeVisible();
+  await book.getByRole("button",{name:"Open catalogue"}).click();
+  await expect(book.getByRole("heading",{name:"Contents"})).toBeVisible();
+  await book.getByRole("button",{name:"Design concept 3"}).click();
+  await expect(book.getByRole("heading",{name:"Design concept 3"})).toBeVisible();
+  await expect(book.getByRole("link",{name:"Rework in Studio"})).toBeVisible();
+  await book.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(book.getByRole("heading",{name:"Bring the idea to life"})).toBeVisible();
+  const download=page.waitForEvent("download");
+  await book.getByRole("button",{name:"Download HTML catalogue",exact:true}).click();
+  const file=await download;
+  expect(file.suggestedFilename()).toBe("VastuNord-Catalogue.html");
+  expect(await readFile((await file.path())!,"utf-8")).toBe(portable);
+  expect(actions).toContain("book");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+});

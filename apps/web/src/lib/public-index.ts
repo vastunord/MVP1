@@ -4,6 +4,7 @@ export const indexableSections = [
   "features",
   "faq",
   "gallery",
+  "virtual-staging",
   "about",
   "resources",
   "contact",
@@ -24,3 +25,5 @@ export function publicPageUrls(path: string, origin = publicOrigin) {
     en: origin + "/en" + (path === "/" ? "" : path),
   };
 }
+
+export const launchIndexableSections = ["","gallery","virtual-staging","about","resources","contact"] as const;

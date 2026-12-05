@@ -5,9 +5,12 @@ import { HomePhotoHero } from "./home-photo-hero";
 import { CookieSettingsButton } from "./visitor-overlays";
 import { PrivacyNotice } from "./privacy-notice";
 import { TermsNotice } from "./terms-notice";
+import { findKnowledge } from "@/lib/knowledge-results";
+import { KnowledgeArticle } from "./knowledge-article";
+import { StagingOffer } from "./staging-offer";
 import { MarketingPages } from "./marketing-pages";
 import { VisualStudy } from "./visual-study";
-import { visualStudy, visualStudyCards } from "@/lib/visual-studies";
+import { visualStudy } from "@/lib/visual-studies";
 import { newsletterAvailable } from "@/server/newsletter-runtime";
 import { Gallery } from "./workspace-gallery";
 import { PublishedRenders } from "./published-renders";
@@ -15,11 +18,13 @@ import { journalOrigin } from "@/server/journal";
 import { MarketingFaq } from "./marketing-faq";
 import { FaqMark } from "./faq-mark";
 import { homePanelHref } from "@/lib/homepage-surface";
+import { publicOrigin } from "@/lib/public-index";
 import { billingMerchant } from "@/lib/billing-merchant";
 import "./marketing-v5.css";
 
 export const publicPages = [
   "features",
+  "virtual-staging",
   "faq",
   "gallery",
   "about",
@@ -53,8 +58,15 @@ export function Marketing({
   const study = page.startsWith("resources/") ? visualStudy(page.slice(10), locale) : undefined;
   return (
     <main id="main" className="mk-site">
+      {!page && <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({
+        "@context":"https://schema.org","@type":"Organization",name:"VastuNord",
+        legalName:billingMerchant.legalName,url:publicOrigin,email:billingMerchant.supportEmail,
+        logo:publicOrigin+"/brand/vastunord-primary-olive.svg",
+      }).replace(/</g,"\\u003c")}}/>}
       {page === "gallery" ? (
-        <div className="mk-wrap vn-public-gallery"><Gallery locale={locale} publicCollection /><PublishedRenders en={locale==="en"}/></div>
+        <div className="mk-wrap vn-public-gallery"><Gallery locale={locale} publicCollection /><StagingOffer locale={locale} compact/><PublishedRenders en={locale==="en"}/></div>
+      ) : page === "virtual-staging" ? (
+        <div className="mk-wrap"><StagingOffer locale={locale}/></div>
       ) : page === "faq" ? (
         <MarketingFaq locale={locale}/>
       ) : page === "privacy" ? (
@@ -63,10 +75,12 @@ export function Marketing({
         <TermsNotice locale={locale} />
       ) : study ? (
         <VisualStudy study={study} locale={locale} />
+      ) : page.startsWith("resources/") ? (
+        <KnowledgeArticle locale={locale} page={page}/>
       ) : page ? (
         <>
           <MarketingPages locale={locale} page={page} authReady={authReady} contactTopic={contactTopic} newsletter={page === "contact" && newsletterAvailable()}
-            studyCards={page === "resources" ? visualStudyCards(locale) : undefined} />
+            knowledge={page === "resources" ? findKnowledge(locale,{query:"",topic:-1,page:0}) : undefined} />
           {page === "resources" && journalOrigin(process.env) && <div className="mk-wrap"><Link className="mk-action" href={publicHref("/resources/journal",locale)}>{locale==="en"?"Read the editorial journal":"Les tidsskriftet"} <span aria-hidden="true">↗</span></Link></div>}
         </>
       ) : (

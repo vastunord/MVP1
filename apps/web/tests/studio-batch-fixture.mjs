@@ -155,11 +155,11 @@ export async function checkStudioBatches(db) {
     async send(to,mail,key) {
       sends++;
       assert.equal(to,delivery.address);
-      assert.match(mail.text,/https:\/\/vastunord-web\.vercel\.app\/en\/guest-result\?image=0&lang=en#s_/);
+      assert.match(mail.text,/https:\/\/vastunord-web\.vercel\.app\/en\/guest-result\?book=1&lang=en#s_/);
       assert.match(key,/^session-mail-/);
-      assert.match(mail.html,/src="cid:render-1@vastunord"/);
-      assert.equal(mail.attachments.filter(file=>file.content_id).length,2);
-      assert.equal(mail.attachments.filter(file=>file.content_type==="image/webp").length,2);
+      assert.match(mail.html,/src="cid:catalogue-overview@vastunord"/);
+      assert.equal(mail.attachments.filter(file=>file.content_id).length,3);
+      assert.equal(mail.attachments.filter(file=>file.content_type==="image/webp").length,0);
       for (const result of results) assert(mail.text.includes(result.id));
       if (sends===1) {
         firstMail={mail,key};

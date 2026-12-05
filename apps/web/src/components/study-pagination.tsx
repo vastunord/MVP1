@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n";
-export const studyPageSize = 12;
+import { studyPageSize } from "@/lib/knowledge-state";
+export { studyPageSize };
 export function StudyPagination({
   page,
   count,

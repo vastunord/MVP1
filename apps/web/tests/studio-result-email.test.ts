@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import sharp from "sharp";
+import { bookImage, studioBookFile } from "../src/server/studio-book-file.ts";
 import { escapeMailHtml, prepareEmailImage, prepareStudioResultEmail, studioResultEmail } from "../src/server/studio-result-email.ts";
 
 test("private result mail includes an embedded bounded marked preview and only marked native attachments", async () => {
@@ -46,4 +47,30 @@ test("a bounded digest omits oversized native attachments while keeping each sec
   assert.match(mail.text,/guest-result\?image=0&lang=nb#/);
   assert.match(mail.text,/guest-result\?image=1&lang=nb#/);
   assert.deepEqual(mail.attachments.map(file=>file.content_id),["render-1@vastunord","render-2@vastunord"]);
+});
+
+test("catalogue delivery embeds its overview and every marked page with no native attachments", async () => {
+  const marked=await sharp({create:{width:480,height:380,channels:3,background:"#4d6347"}}).webp().toBuffer();
+  const viewer="s_"+"v".repeat(43);
+  const expiry=new Date("2026-12-23T12:00:00Z");
+  async function* images() {
+    for (const index of [0,2]) yield {renderId:"fixture-"+index,index,expiresAt:expiry,managementToken:"m_"+"a".repeat(43),marked};
+  }
+  const mail=await prepareStudioResultEmail("en",viewer,images(),3);
+  assert.match(mail.text,/book=1&lang=en#s_/);
+  assert.match(mail.text,/download=book#s_/);
+  assert.match(mail.html,/Design concept 3/);
+  assert.doesNotMatch(mail.html,/<script|<iframe/);
+  assert.deepEqual(mail.attachments.map(item=>item.content_id),[
+    "catalogue-overview@vastunord","catalogue-page-1@vastunord","catalogue-page-3@vastunord",
+  ]);
+  assert(mail.attachments.every(item=>item.content_type==="image/jpeg"));
+  assert.equal((await sharp(Buffer.from(mail.attachments[0].content,"base64")).metadata()).width,570);
+  assert.deepEqual(await prepareStudioResultEmail("en",viewer,images(),3),mail);
+  const html=studioBookFile(true,[{number:0,width:480,height:380,image:await bookImage(marked)}]);
+  assert.match(html,/data:image\/jpeg;base64,/);
+  assert.match(html,/<section id="contents"/);
+  assert.match(html,/<select id="page-selection"/);
+  assert.equal([...html.matchAll(/\sid="contents"/g)].length,1);
+  assert.doesNotMatch(html,/s_v{43}|\/api\/studio\/|<script src=/);
 });

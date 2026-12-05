@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { indexableSections, publicIndexingEnabled, publicPageUrls } from "@/lib/public-index";
+import { indexableSections, launchIndexableSections, publicIndexingEnabled, publicPageUrls } from "@/lib/public-index";
 import { sitemapOrigin } from "@/server/discovery";
 import { marketingResources } from "@/lib/marketing-resources";
 import { visualStudy } from "@/lib/visual-studies";
@@ -42,16 +42,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     features: ["Oppdag arbeidsflyter for interiør, fasader og uterom i Studio.", "Discover Studio workflows for interiors, façades and outdoor spaces."],
     faq: ["Finn svar om bilder, rendring, prosjekter, personvern og betaling.", "Find answers about photos, rendering, projects, privacy and payment."],
     about: ["Les om VastuNord og Shenoy Gruppen i Asker.", "Meet VastuNord and its operator, Shenoy Gruppen in Asker."],
+    "virtual-staging":["Se et illustrert før- og ettereksempel og lag fem private KI-konsepter gratis.","See an illustrated before-and-after example and create five free private AI concepts."],
     contact: ["Snakk med VastuNord om å gjøre ideene dine til virkelighet.", "Talk to VastuNord about bringing your ideas to life."],
     privacy: ["Se hvordan VastuNord behandler private bilder, kontodata og personvernvalg.", "Learn how VastuNord handles private images, account data and privacy choices."],
     terms: ["Les vilkårene for bruk av VastuNord og KI-genererte bilder.", "Read the terms for using VastuNord and AI-generated images."],
   };
-  const index = (!renderOnly || !page) && publicIndexingEnabled(process.env) &&
-    (segments.length <= 1 ? indexableSections.some(section => section === (page || "")) : Boolean(article || journalArticle || (journal && segments.length===2)));
+  const index = publicIndexingEnabled(process.env) &&
+    (segments.length <= 1 ? (renderOnly ? launchIndexableSections : indexableSections).some(section => section === (page || "")) : Boolean(article || journalArticle || (journal && segments.length===2)));
+  const shareImage=article?.image ? "/reference/"+article.image+".webp" : page==="virtual-staging" ? "/media/hero/compact-living-after.webp" : "/media/signature/living-room-900.webp";
   return {
+    openGraph: { title:article?.name ?? (locale==="en"?"VastuNord Architectural Visualisation":"VastuNord Arkitekturvisualisering"),
+      description: article?.intro ?? descriptions[page||"home"]?.[locale==="en"?1:0],
+      url:alternateUrls[locale],images:[{url:new URL(shareImage,alternateUrls[locale]).href}] },
     title: !page ? { absolute: locale === "en" ? "VastuNord · Architectural visualisation" : "VastuNord · Arkitekturvisualisering" } :
       journalArticle?.title ?? article?.name ?? (journal ? (locale==="en"?"Journal":"Tidsskrift") : undefined) ??
-      (page === "gallery" ? (locale === "en" ? "Gallery" : "Galleri") : page === "privacy" ? privacyTitle(locale) : page && page in t ? t[page as MessageKey] : "VastuNord"),
+      (page === "virtual-staging" ? (locale==="en"?"Virtual staging":"Virtuell boligstyling") : page === "gallery" ? (locale === "en" ? "Gallery" : "Galleri") : page === "privacy" ? privacyTitle(locale) : page && page in t ? t[page as MessageKey] : "VastuNord"),
     description: journalArticle?.summary ?? article?.intro ?? (page === "gallery"
       ? (locale === "en" ? "Browse VastuNord’s architectural studies by subject and view the photographs in detail." : "Bla i VastuNords arkitekturstudier etter motiv og se bildene i detalj.")
       : descriptions[page || "home"]?.[locale === "en" ? 1 : 0] ?? t.intro),

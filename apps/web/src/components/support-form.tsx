@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/min";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/min";
+import countriesByLocale from "@/lib/contact-countries.json";
 import { publicHref, type Locale } from "@/lib/i18n";
 import { enquiryImproveVersion } from "@/lib/render-processing-consent";
 import { contactPolicy, pranaSupportDraftKey, readSharedPranaDraft, supportBrowserFamily, type SupportTopic } from "@/lib/support";
@@ -64,11 +65,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
   const emailInput=useRef<HTMLInputElement>(null);
   const domainInput=useRef<HTMLInputElement>(null);
   const domainSelect=useRef<HTMLSelectElement>(null);
-  const countries=useMemo(()=>{
-    const regions=new Intl.DisplayNames([locale],{type:"region"});
-    return getCountries().map(code=>({code,name:regions.of(code) ?? code,dial:getCountryCallingCode(code)}))
-      .sort((left,right)=>left.name.localeCompare(right.name,locale));
-  },[locale]);
+  const countries=countriesByLocale[locale];
   const messageId = useId();
   const writingHelpId = useId();
   const submission = useRef<{ value: string; id: string } | null>(null);
@@ -229,7 +226,7 @@ export function SupportForm({ locale, topic, newsletter }: { locale: Locale; top
             }))}/>
           </div>
         </div>
-        <small className="vn-support-writing-help" id={writingHelpId} title={t("Forbedre med Prāṇa sender bare meldingsutkastet til Groq for omskriving. Diktering bruker nettleserens taletjeneste.", "Improve with Prāṇa sends only your draft message to Groq to rewrite it. Dictation uses your browser’s speech service.")}>{t("Kun utkast til Groq · Diktering i nettleseren", "Draft only via Groq · Browser dictation")}</small>
+        <small className="vn-support-writing-help" id={writingHelpId} title={t("Forbedre med Prāṇa sender bare meldingsutkastet til skrivetjenesten for omskriving. Diktering bruker nettleserens taletjeneste.", "Improve with Prāṇa sends only your draft message to the writing service for rewriting. Dictation uses your browser’s speech service.")}>{t("Bare meldingsutkastet sendes ved omskriving · Nettleserdiktering", "Rewriting sends only the draft · Browser dictation")}</small>
       </div>
       {fromPrana && <small>{t("Du kan redigere utdraget. Det deles med support når du sender skjemaet.", "You can edit this excerpt. Support receives it when you submit the form.")}</small>}
       <label className="vn-support-check"><input required type="checkbox" name="permission"/>{t("VastuNord kan lagre meldingen og kontakte meg om denne henvendelsen.", "VastuNord may save this enquiry and contact me about it.")}</label>

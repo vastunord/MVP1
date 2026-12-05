@@ -13,13 +13,16 @@ export function homePanel(value: string): HomePanel | undefined {
 }
 
 export function publicInformationPath(path: string) {
-  return /^(?:\/en)?\/(?:gallery|about|contact|resources(?:\/[a-z0-9-]+|\/journal\/[a-z0-9-]+)?)\/?$/.test(path);
+  return /^(?:\/en)?\/(?:gallery|about|contact|virtual-staging|resources(?:\/[a-z0-9-]+|\/journal\/[a-z0-9-]+)?)\/?$/.test(path);
 }
 
-export function homepageRoute(path: string, query: URLSearchParams) {
+type HomepageRoute = "allow" | "hidden" | {offer:string} | {panel:HomePanel;home:string};
+
+export function homepageRoute(path: string, query: URLSearchParams): HomepageRoute {
   const normalized = path.replace(/\/+$/, "") || "/";
   const en = normalized === "/en" || normalized.startsWith("/en/");
   const localized = en ? normalized.slice(3) || "/" : normalized;
+  if (["/pricing","/features","/services"].includes(localized)) return {offer:(en ? "/en" : "")+"/virtual-staging"};
   if (localized === "/" || publicInformationPath(normalized) || /^\/guest-result(?:\/manage)?$/.test(localized) ||
     /^\/newsletter\/(?:confirm|unsubscribe)$/.test(localized) ||
     normalized === "/admin/contacts" || normalized === "/robots.txt" || normalized === "/sitemap.xml" ||

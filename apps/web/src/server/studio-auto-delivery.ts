@@ -111,7 +111,7 @@ export async function sendReadyGuestBatch(db:PrismaClient,batch:Batch,workspaceI
       ...prior,deliveryId:prior?.deliveryId ?? randomUUID(),attemptCount:(prior?.attemptCount ?? 0)+1,
       firstAttemptAt:prior?.firstAttemptAt ?? now,lastAttemptAt:now,
       outputIds:prior?.outputIds ?? ready.map(job=>job.id),status:"sending",nextRetryAt:later(attemptLease),
-      templateVersion:prior ? (prior.templateVersion ?? 1) : 2,
+      templateVersion:prior ? (prior.templateVersion ?? 1) : 3,
     };
     const value = JSON.stringify(state);
     await tx.verification.upsert({where:{id},create:{id,identifier:id,value,expiresAt:mostRecentExpiry(ready)},update:{value}});

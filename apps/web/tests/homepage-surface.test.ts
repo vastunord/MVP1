@@ -13,11 +13,13 @@ test("controlled routing exposes public information and keeps unrelated pages cl
     assert.equal(homepageRoute(path,query),"allow",path);
   }
   for (const path of ["/login","/en/login","/signup","/en/signup","/app","/app/renders","/app/support-admin",
-    "/en/features","/gallery/private","/en/about/more","/en/resources/journal/one/more","/admin/other","/private.html"]) {
+    "/gallery/private","/en/about/more","/en/resources/journal/one/more","/admin/other","/private.html"]) {
     assert.equal(homepageRoute(path,query),"hidden",path);
   }
   assert.equal(homepageRoute("/en/login",new URLSearchParams({returnTo:"/admin/contacts"})),"allow");
   assert.equal(homepageRoute("/en/login",new URLSearchParams({returnTo:"/app"})),"hidden");
+  assert.deepEqual(homepageRoute("/en/features",query),{offer:"/en/virtual-staging"});
+  assert.deepEqual(homepageRoute("/pricing",query),{offer:"/virtual-staging"});
   assert.deepEqual(homepageRoute("/en/faq",query),{panel:"faq",home:"/en"});
   assert.deepEqual(homepageRoute("/privacy",query),{panel:"privacy",home:"/"});
   assert.deepEqual(homepageRoute("/en/terms",query),{panel:"terms",home:"/en"});

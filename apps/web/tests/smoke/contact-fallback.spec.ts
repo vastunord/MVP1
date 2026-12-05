@@ -73,8 +73,7 @@ for (const en of [false, true]) {
     await expect(mic.locator("svg")).toBeVisible();
     await improve.focus();
     await expect(improve.locator(".vn-support-tool-tip")).toBeVisible();
-    await expect(form.locator(".vn-support-writing-help")).toContainText("Groq");
-    await expect(form).not.toContainText("Azure");
+    await expect(form.locator(".vn-support-writing-help")).toContainText(en ? "Rewriting sends only the draft" : "Bare meldingsutkastet sendes ved omskriving");
     await editor.locator("textarea").fill(original);
     await improve.click();
     await expect(editor.locator("textarea")).toHaveValue(improved);

@@ -208,7 +208,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         <textarea id="home-project-requirements" rows={2} value={requirements} maxLength={projectRequirementsLimit}
           placeholder={en?"For example, keep the fireplace and use oak flooring":"For eksempel: Behold peisen og bruk eikegulv"}
           onChange={event=>{setAccepted(null);setRequirements(event.target.value);}}/>
-        <p>{en?"These instructions go to the rendering service with this request. Leave out personal details.":"Disse instruksjonene sendes til bildegenereringstjenesten sammen med forespørselen. Unngå personopplysninger."}</p>
+        <p>{en?"We send these requirements with this render and restore them when you rework it from its private result. You can choose whether to include earlier changes. Leave out personal details.":"Vi sender kravene med denne genereringen og henter dem frem når du bearbeider bildet fra den private resultatvisningen. Du velger om du vil ta med tidligere endringer. Unngå personopplysninger."}</p>
         {draft?.project && <div className="home-project-history">
           <label><input type="checkbox" checked={useHistory} onChange={event=>{setAccepted(null);setUseHistory(event.target.checked);}}/>
             {en?"Include excerpts from earlier changes":"Ta med utdrag fra tidligere endringer"}</label>
@@ -254,10 +254,11 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
             <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prāṇa is currently unavailable" : "Prāṇa er for tiden utilgjengelig")}</span>
           </div>
           {(guestSitekey || improveEnabled) && <div className="home-render-consent">
-            <input id="home-render-declaration" type="checkbox" checked={allowed}
-              aria-label={en ? "I agree to the rendering terms" : "Jeg godtar vilkårene for bildegenerering"}
-              aria-describedby="home-render-permission"
-              onChange={event=>setAccepted(event.target.checked ? revision : null)}/>
+            <label className="home-render-agree">
+              <input id="home-render-declaration" type="checkbox" checked={allowed}
+                aria-describedby="home-render-permission" onChange={event=>setAccepted(event.target.checked ? revision : null)}/>
+              <span className="sr-only">{en ? "I agree to the rendering terms" : "Jeg godtar vilkårene for bildegenerering"}</span>
+            </label>
             <a href={renderOnly ? "#terms" : publicHref("/terms",locale)+"#render-processing"}
             aria-label={en ? "I agree · Terms of Use" : "Jeg godtar · Bruksvilkår"}>{en ? "I agree" : "Jeg godtar"}</a>
             <span id="home-render-permission" hidden>{en ? "Read the rendering consent in Terms of Use before agreeing. Changes to the draft require a new agreement." : "Les samtykket til bildegenerering i bruksvilkårene før du godtar. Endringer i utkastet krever nytt samtykke."}</span>

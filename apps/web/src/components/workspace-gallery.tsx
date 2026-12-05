@@ -6,7 +6,7 @@ import { PhotoViewer } from "./photo-viewer";
 import { PrivateUpload } from "./private-upload";
 import { PrivateRenderGallery } from "./private-render-gallery";
 import { useRef, useState, useSyncExternalStore } from "react";
-import type { Locale } from "@/lib/i18n";
+import { publicHref, type Locale } from "@/lib/i18n";
 import { studies, translated } from "@/lib/workspace-catalog";
 import {
   renderGallery,
@@ -197,6 +197,7 @@ export function Gallery({
                 ? "Open a study, then choose a workflow for its photo."
                 : "Åpne en bildestudie og velg en arbeidsflyt for bildet."}
         </p>
+        {publicCollection && <Link href={publicHref("/virtual-staging",locale)}>{en?"Compare a before-and-after staging example":"Sammenlign et eksempel før og etter boligstyling"}</Link>}
       </header>
       {!publicCollection && assets && privateFilesEnabled && (
         <section className="vn-private-files">

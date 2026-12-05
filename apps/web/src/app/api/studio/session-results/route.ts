@@ -18,6 +18,8 @@ import { notificationInbox } from "@/server/mail-identity";
 import { contactPolicy, parseSupport } from "@/lib/support";
 import { saveEnquiry } from "@/server/support-store";
 import { RenderError } from "@/server/mnml";
+import { readMarkedFile, sendExistingGuestBatch } from "@/server/studio-auto-delivery";
+import { bookImage, studioBookFile } from "@/server/studio-book-file";
 import { studioPreview } from "@/server/studio-view-bytes";
 import {
   isProductionDatabase,
@@ -25,7 +27,6 @@ import {
 } from "@/server/production-target";
 import { apiError, requestBody, requestContext } from "@/server/request-auth";
 import { sendTransactionalEmail } from "@/server/resend-delivery";
-import { sendExistingGuestBatch } from "@/server/studio-auto-delivery";
 import {
   viewerCookie, viewerSession, viewerGrant, readCollectionGrant, rotateCollection, readSessionResult,
   recoverGuestResults, reserveSessionResults,
@@ -62,11 +63,29 @@ export async function GET(request:NextRequest) {
   if (!servingReady()) return reply({error:"Unavailable"},503);
   const query=request.nextUrl.searchParams;
   const action=query.get("action"), index=query.get("index");
-  if (!index || !/^\d{1,3}$/.test(index) || !query.get("collection") ||
-    (action!=="preview" && action!=="download" && action!=="input")) return reply({error:"Invalid selection"},400);
+  if (!query.get("collection") || (action!=="book" && (!index || !/^\d{1,3}$/.test(index) ||
+    (action!=="preview" && action!=="download" && action!=="input")))) return reply({error:"Invalid selection"},400);
   const db=createDatabase();
   try {
     const grant=viewerGrant(request.cookies.get(viewerCookie)?.value,process.env.BETTER_AUTH_SECRET ?? "",query.get("collection"));
+    if (action==="book") {
+      const collection=await readCollectionGrant(db,grant);
+      if (!("items" in collection) || !collection.items?.length || collection.items.length>5) throw new RenderError(404,"Catalogue unavailable");
+      const concepts=[];
+      for (const item of collection.items) {
+        const file=await readCollectionGrant(db,grant,item.index);
+        if ("items" in file || !file.sha256) throw new RenderError(404,"Catalogue unavailable");
+        const bytes=await readMarkedFile(file);
+        concepts.push({number:item.index,width:item.width,height:item.height,image:await bookImage(bytes)});
+      }
+      const current=await readCollectionGrant(db,grant);
+      if (!("items" in current) || JSON.stringify(current.items)!==JSON.stringify(collection.items))
+        throw new RenderError(404,"Catalogue unavailable");
+      const html=studioBookFile(query.get("lang")==="en",concepts);
+      return new Response(html,{headers:{...headers,"Content-Type":"text/html; charset=utf-8",
+        "Content-Disposition":'attachment; filename="VastuNord-Catalogue.html"',
+        "Content-Security-Policy":"sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"}});
+    }
     const result=await readCollectionGrant(db,grant,Number(index),action==="input" ? "input" : "output");
     if ("items" in result) throw new RenderError(404,"Private file unavailable");
     return await viewFile(result,action==="download",query.get("size")==="thumb");

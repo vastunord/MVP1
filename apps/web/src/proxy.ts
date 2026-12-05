@@ -10,10 +10,10 @@ export function proxy(request: NextRequest) {
       headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow"}});
     if (typeof surface==="object") {
       const target=request.nextUrl.clone();
-      target.pathname=surface.home;
+      target.pathname="offer" in surface ? surface.offer : surface.home;
       target.search="";
-      target.hash=surface.panel;
-      const response=NextResponse.redirect(target,307);
+      target.hash="panel" in surface ? surface.panel : "";
+      const response=NextResponse.redirect(target,"offer" in surface ? 308 : 307);
       response.headers.set("Cache-Control","private, no-store");
       return response;
     }

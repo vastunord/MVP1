@@ -27,9 +27,9 @@ export async function prepareEmailImage(image: EmailImage, remainingBytes: numbe
 }
 
 type EmailItem = Omit<EmailImage,"marked"> & Awaited<ReturnType<typeof prepareEmailImage>>;
-export type ResultEmailVersion = 1 | 2;
+export type ResultEmailVersion = 1 | 2 | 3;
 
-export function studioResultEmail(language: string, viewerToken: string, images: EmailItem[], version:ResultEmailVersion = 2) {
+export function studioResultEmail(language: string, viewerToken: string, images: EmailItem[], version:Exclude<ResultEmailVersion,3> = 2) {
   if (!images.length || images.length > 5) throw new Error("Invalid result digest size");
   const en = studioEmailLanguage(language) === "en";
   const locale = en ? "en" : "nb";
@@ -97,6 +97,10 @@ export function studioResultEmail(language: string, viewerToken: string, images:
 }
 
 export async function prepareStudioResultEmail(language:string,viewerToken:string,images:AsyncIterable<EmailImage>,version:ResultEmailVersion = 2) {
+  if (version === 3) {
+    const {studioBookEmail}=await import("./studio-book-email.ts");
+    return studioBookEmail(studioEmailLanguage(language)==="en",viewerToken,images);
+  }
   let remainingBytes = nativeAttachmentBudget;
   const prepared: EmailItem[] = [];
   // Process one native file at a time and keep only bounded previews and attachments.

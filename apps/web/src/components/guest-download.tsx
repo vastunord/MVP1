@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { StudioBook } from "./studio-book";
 import { ResultViewer, studioReworkUrl, type RenderDisplayData } from "./render-result-viewer";
 
 type Item = RenderDisplayData & {
@@ -9,7 +10,7 @@ type Item = RenderDisplayData & {
   canRework?: boolean;
 };
 
-type Gallery = { items: Item[]; collection: string; selected: number };
+type Gallery = { items: Item[]; collection: string; selected: number; book: boolean; downloadBook: boolean };
 
 function galleryImage(action: "preview" | "download" | "input", collection: string, index: number, thumbnail = false) {
   return "/api/studio/session-results?" + new URLSearchParams({
@@ -75,10 +76,11 @@ export function GuestDownload({ en }: { en: boolean }) {
         }
         const data = await session(token.current ? { action: "exchange", token: token.current } : { action: "list" }, abort.signal);
         if (abort.signal.aborted) return;
-        const index = new URLSearchParams(location.search).get("image");
+        const params = new URLSearchParams(location.search);
+        const index = params.get("image");
         const selected = data.items.find(item => String(item.index) === index)?.index ?? data.items[0].index;
         token.current = "";
-        setGallery({ ...data, selected });
+        setGallery({ ...data, selected, book:params.get("book")==="1", downloadBook:params.get("download")==="book" });
       } catch {
         if (!abort.signal.aborted) setFailed(true);
       }
@@ -134,6 +136,19 @@ export function GuestDownload({ en }: { en: boolean }) {
     </button>
   </div> : <p role="status">{en ? "Opening your results…" : "Åpner resultatene dine …"}</p>;
 
+  const bookHref="/api/studio/session-results?"+new URLSearchParams({action:"book",collection:gallery.collection,lang:en?"en":"nb"});
+  function resultItem(item:Item, collection:string) {
+    return {...item,previewUrl:galleryImage("preview",collection,item.index),
+      downloadUrl:galleryImage("download",collection,item.index),
+      inputUrl:item.hasInput?galleryImage("input",collection,item.index):undefined,
+      reworkUrl:item.canRework && item.renderId?studioReworkUrl(en,item.renderId):undefined};
+  }
+  if (gallery.book) return <>
+    {gallery.downloadBook && <p><a className="vn-result-action" download href={bookHref}>{en?"Save your HTML catalogue":"Lagre HTML-katalogen"}</a></p>}
+    <StudioBook en={en} download={bookHref} cover={galleryImage("preview",gallery.collection,gallery.items[0].index)}
+      concepts={gallery.items.map(item=>({index:item.index,thumbnail:galleryImage("preview",gallery.collection,item.index,true),
+        content:<ResultViewer en={en} compact item={resultItem(item,gallery.collection)}/>}))}/>
+  </>;
   const item = gallery.items.find(value => value.index === gallery.selected) ?? gallery.items[0];
   function select(index: number) {
     setGallery(current => current && ({ ...current, selected: index }));
@@ -142,13 +157,7 @@ export function GuestDownload({ en }: { en: boolean }) {
     history.replaceState(null, "", url.pathname + url.search);
   }
   return (
-      <ResultViewer en={en} item={{
-        ...item,
-        previewUrl: galleryImage("preview", gallery.collection, item.index),
-        downloadUrl: galleryImage("download", gallery.collection, item.index),
-        inputUrl: item.hasInput ? galleryImage("input", gallery.collection, item.index) : undefined,
-        reworkUrl: item.canRework && item.renderId ? studioReworkUrl(en, item.renderId) : undefined,
-      }} picker={gallery.items.length > 1 && <div className="vn-result-picker" role="group" aria-label={en ? "Choose a render" : "Velg et bilde"}>
+      <ResultViewer en={en} item={resultItem(item,gallery.collection)} picker={gallery.items.length > 1 && <div className="vn-result-picker" role="group" aria-label={en ? "Choose a render" : "Velg et bilde"}>
         {gallery.items.map(choice => <button key={choice.index} type="button" aria-pressed={item.index === choice.index}
           aria-label={(en ? "Image " : "Bilde ") + (choice.index + 1)} onClick={() => select(choice.index)}>
           {/* eslint-disable-next-line @next/next/no-img-element -- private thumbnail is served only to the scoped browser */}

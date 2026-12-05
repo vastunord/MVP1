@@ -1,0 +1,11 @@
+.vn-staging-offer{max-width:75rem;margin:0 auto;padding:clamp(1rem,4vw,3rem) 0;color:var(--text)}
+.vn-staging-offer h1,.vn-staging-offer h2{font-size:clamp(2rem,5vw,4rem);line-height:1.1;margin:0 0 .8rem}
+.vn-staging-offer>p,.vn-staging-offer dl{max-width:72ch}
+.vn-staging-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem;margin:1rem 0}
+.vn-staging-pair figure{margin:0;border:1px solid var(--border);border-radius:.75rem;overflow:hidden}
+.vn-staging-pair img{display:block;width:100%;height:auto;aspect-ratio:836/471;object-fit:contain;background:var(--surface)}
+.vn-staging-pair figcaption{padding:.55rem .8rem}
+.vn-staging-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.vn-staging-offer dt{margin-top:.7rem;font-weight:700}
+.vn-staging-offer dd{margin:0}
+.vn-staging-audiences{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem;margin-top:2rem}.vn-staging-audiences article{border:1px solid var(--border);border-radius:.8rem;padding:1rem}.vn-staging-audiences h2{font-size:clamp(1.15rem,2.5vw,1.7rem)}

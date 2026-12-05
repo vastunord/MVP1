@@ -402,7 +402,7 @@ export function VisitorExperience({
   const choices = parseCookieChoices(rawConsent ?? null);
   const home = pathname === "/" || pathname === "/en";
   const privateAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const [contactTopic,setContactTopic]=useState<(typeof supportTopics)[number]>("support");
+  const [contactTopic,setContactTopic]=useState<(typeof supportTopics)[number]>("sales");
   useEffect(() => {
     void syncChoiceReceipts();
     window.addEventListener("online", syncChoiceReceipts);
@@ -471,7 +471,7 @@ export function VisitorExperience({
     if (!panel) return;
     if (panel==="contact") {
       const topic=supportTopics.find(item=>item===url.searchParams.get("topic"));
-      setContactTopic(topic ?? "support");
+      setContactTopic(topic ?? "sales");
     }
     url.hash="";
     window.history.replaceState(window.history.state,"",url);

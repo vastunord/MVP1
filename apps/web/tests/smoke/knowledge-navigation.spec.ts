@@ -15,17 +15,18 @@ test("public knowledge search survives an article and return", async ({ page }) 
   await expect(search).toHaveValue("virtual staging");
 });
 
-test("Studio knowledge uses the same topic and returns to the Studio list", async ({ page }) => {
+test("the legacy Studio knowledge link opens the public collection and preserves the selected topic", async ({ page, baseURL }) => {
+  await page.context().addCookies([{name:"vn-locale",value:"en",url:baseURL!}]);
   await page.goto("/app/knowledge");
-  const topics = page.getByRole("group", { name: /Topic|Tema/ });
-  const material = topics.getByRole("button", { name: /Materials|Materialer/ });
+  await expect(page).toHaveURL(/\/en\/resources$/);
+  const topics = page.getByRole("navigation", { name: "Filter by topic" });
+  const material = topics.getByRole("button", { name: "Materials", exact:true });
   await material.click();
   await expect(material).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL(/topic=5/);
-  const study = page.locator("a.xp-study-card").first();
-  await expect(study).toContainText(/Visual study|Bildestudie/);
-  await study.click();
-  await page.getByRole("link", { name: /All guides|Alle guider/ }).click();
-  await expect(page).toHaveURL(/\/app\/knowledge\?topic=5/);
+  const results = page.locator(".knowledge-results[aria-busy=false]");
+  await results.locator("article.mp-read").first().getByRole("link").click();
+  await page.getByRole("link", { name: "All guides" }).click();
+  await expect(page).toHaveURL(/\/en\/resources\?topic=5/);
   await expect(material).toHaveAttribute("aria-pressed", "true");
 });

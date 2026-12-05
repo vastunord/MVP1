@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { publicHref } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { FreeStudio } from "./free-studio";
 import { studioVerificationStatus } from "@/server/studio-challenge";
@@ -25,7 +27,10 @@ export function HomePhotoHero({locale, signedIn, footer}: {locale:Locale; signed
       <div className="hero-entry">
         <div className="photo-hero-copy">
           <h1 id="home-title">{en ? "See your future space" : "Se ditt fremtidige rom"}{" "}<br/>{en ? "before it exists." : "før det finnes."}</h1>
-          <p>{en ? "Describe the home you want to create. Add up to three reference images, then talk with us about building it." : "Beskriv hjemmet du vil skape. Legg til inntil tre referansebilder, og snakk med oss om å bygge det."}</p>
+          <p>{activation
+            ? (en ? "Create five free, private AI renders after verifying your email. Add up to three reference images or start with a description." : "Lag fem gratis, private KI-bilder etter e-postbekreftelse. Legg til inntil tre referansebilder eller start med en beskrivelse.")
+            : (en ? "Describe the home you want to create. Add up to three reference images, then talk with us about building it." : "Beskriv hjemmet du vil skape. Legg til inntil tre referansebilder, og snakk med oss om å bygge det.")}</p>
+          <Link className="home-staging-link" href={publicHref("/virtual-staging",locale)}>{en?"See a staging example":"Se et eksempel på boligstyling"}</Link>
         </div>
         <FreeStudio home renderOnly={homepageOnly()} locale={locale} member={signedIn} guestRendering={Boolean(activation)} controlled={activation?.mode === "controlled"} improveEnabled={Boolean(pranaSettings(process.env))}
           intakeEnabled={process.env.VN_STUDIO_PRIVATE_INTAKE === "true"}

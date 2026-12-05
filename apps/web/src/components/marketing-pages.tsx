@@ -6,12 +6,10 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { publicHref, type Locale } from "@/lib/i18n";
-import { marketingResources } from "@/lib/marketing-resources";
+import type { KnowledgeResult } from "@/lib/knowledge-results";
 import { workflowThumbnail } from "@/lib/workflow-thumbnail";
 import { knowledgeSearch, readKnowledgeState, type KnowledgeState } from "@/lib/knowledge-state";
-import type { StudyCard } from "@/lib/visual-studies";
-import { StudyPagination, studyPageSize } from "./study-pagination";
-import { KnowledgeReturn } from "./knowledge-return";
+import { StudyPagination } from "./study-pagination";
 import { FullPhoto } from "./photo-viewer";
 import { Action, Closing, Photo, Section } from "./marketing-elements";
 import { MarketingStudies, FaqLink } from "./marketing-studies";
@@ -61,21 +59,6 @@ function Hero({
         )}
       </div>
     </section>
-  );
-}
-function Cards({
-  items,
-}: {
-  items: { title: string; href: string }[];
-}) {
-  return (
-    <div className="mp-cards">
-      {items.map(({ title, href }) => (
-        <article key={title}>
-          <h3><Link href={href}>{title} <span aria-hidden="true">↗</span></Link></h3>
-        </article>
-      ))}
-    </div>
   );
 }
 const AboutStoryPage = dynamic<{ locale: Locale }>(() => import("./about-story").then(module => module.AboutStory));
@@ -133,12 +116,32 @@ function Features({ locale, t }: PageContext) {
     </>
   );
 }
-function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyCard[] }) {
+function Resources({ locale, t, initial }: PageContext & { initial: KnowledgeResult }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(-1);
   const [kind, setKind] = useState<KnowledgeState["kind"]>();
   const [page, setPage] = useState(0);
-  const { categories, articles } = marketingResources(locale);
+  const [loaded,setLoaded]=useState({key:"",data:initial});
+  const [failedKey,setFailedKey]=useState<string|null>(null);
+  const key=knowledgeSearch({query,topic:filter,page,kind});
+  const busy=Boolean(key && loaded.key!==key && failedKey!==key);
+  const {categories,results,count,page:visiblePage}=key ? loaded.data : initial;
+  useEffect(()=>{
+    if (!key) return;
+    const controller=new AbortController();
+    const timer=window.setTimeout(async()=>{
+      try {
+        const url="/api/knowledge"+key+"&lang="+locale;
+        const response=await fetch(url,{signal:controller.signal});
+        if (!response.ok) throw Error("Knowledge unavailable");
+        const data:KnowledgeResult=await response.json();
+        if (!controller.signal.aborted) {setLoaded({key,data});setFailedKey(null);}
+      } catch {
+        if (!controller.signal.aborted) setFailedKey(key);
+      }
+    },130);
+    return ()=>{window.clearTimeout(timer);controller.abort();};
+  },[key,locale]);
   useEffect(() => {
     const restore = () => {
       const state = readKnowledgeState(window.location.search);
@@ -154,22 +157,15 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
     setQuery(state.query); setFilter(state.topic); setPage(state.page);
     window.history.replaceState(window.history.state, "", window.location.pathname + knowledgeSearch(state) + window.location.hash);
   }
-  const collection = [...articles, ...studyCards];
   const topics = categories.map((name,id) => ({name,id}));
-  const results = collection.filter(
-    (a) =>
-      (filter < 0 || a.tags.includes(filter)) &&
-      (!kind || (kind === "guide") === ("body" in a)) &&
-      [a.name, a.intro, ...("body" in a ? [a.body] : []), ...a.tags.map((i) => categories[i])]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(query.trim().toLocaleLowerCase()),
-  );
-  const visiblePage = Math.min(page, Math.max(0, Math.ceil(results.length / studyPageSize) - 1));
   return (
     <>
       <Section id="articles">
         <header className="knowledge-heading"><h1>{t("Kunnskap", "Knowledge")}</h1></header>
+        <nav className="knowledge-start" aria-label={t("Start med et mål", "Start with a goal")}>
+          <Link href={publicHref("/virtual-staging",locale)}>{t("Style en bolig for salg", "Stage a listing")}</Link>
+          <Link href={publicHref("/contact",locale)+"?topic=sales"}>{t("Planlegg en oppussing", "Plan a renovation")}</Link>
+        </nav>
         <div className="knowledge-layout">
         <aside className="knowledge-filters" aria-label={t("Søk og filtre", "Search and filters")}>
         <label className="mp-search">
@@ -196,26 +192,27 @@ function Resources({ locale, t, studyCards }: PageContext & { studyCards: StudyC
             <button key={id} type="button" aria-pressed={filter===id} onClick={()=>update({query,topic:id,page:0})}>{name}</button>)}
         </nav>
         </aside>
-        <div className="knowledge-results">
+        <div className="knowledge-results" aria-busy={busy}>
         <h2>{t("Guider og bildestudier", "Guides and visual studies")}</h2>
+        {failedKey===key && <p role="alert">{t("Søket kunne ikke lastes. Endre søket og prøv igjen.","Search could not load. Change the search and try again.")}</p>}
         <div className="mp-reads">
-          {results.slice(visiblePage * studyPageSize, (visiblePage + 1) * studyPageSize).map((a) => (
+          {results.map((a) => (
             <article key={a.id} className="mp-read">
               <Link href={publicHref("/resources/" + a.id, locale) + knowledgeSearch({query, topic: filter, page: visiblePage, kind})}>
                 <span className="mp-read-image">
                   <Photo name={a.image} />
                 </span>
                 <span className="mp-read-copy">
-                  <small>{"body" in a ? t("Guide", "Guide") : t("Bildestudie", "Visual study")} · {categories[a.tags[0]]}</small>
+                  <small>{a.kind==="guide" ? t("Guide", "Guide") : t("Bildestudie", "Visual study")} · {categories[a.tags[0]]}</small>
                   <strong>{a.name}</strong>
-                  <u>{"body" in a ? t("Les guiden", "Read guide") : t("Se bildestudien", "View visual study")}</u>
+                  <u>{a.kind==="guide" ? t("Les guiden", "Read guide") : t("Se bildestudien", "View visual study")}</u>
                 </span>
               </Link>
             </article>
           ))}
         </div>
-        <StudyPagination page={visiblePage} count={results.length} locale={locale} move={(next) => update({query, topic: filter, page: next})}/>
-        {!results.length && (
+        <StudyPagination page={visiblePage} count={count} locale={locale} move={(next) => update({query, topic: filter, page: next})}/>
+        {!busy && !results.length && (
           <div role="status">
             <p>
               {t(
@@ -250,7 +247,7 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
       ),
     ],
     [
-      t("Salg", "Sales"),
+      t("Prosjektforespørsel", "Project enquiry"),
       t(
         "Spør om visualisering som del av et bygge- eller oppussingsprosjekt.",
         "Ask about visualization for a building or renovation project.",
@@ -269,7 +266,7 @@ function Contact({ locale, t, newsletter = false, contactTopic }: PageContext) {
     ],
     [t("Vannmerke", "Watermark"), t("Be om vurdering av en eksport uten vannmerke.", "Request a review for a watermark-free export.")],
   ];
-  const [subject, setSubject] = useState(Math.max(0, supportTopics.findIndex(value => value === contactTopic)));
+  const [subject, setSubject] = useState(Math.max(0,supportTopics.indexOf(supportTopics.find(value => value === contactTopic) ?? "sales")));
   return (
     <>
       <section className="contact-envelope" id="contact-form" aria-labelledby="contact-title">
@@ -309,62 +306,17 @@ export function MarketingPages({
   page,
   newsletter = false,
   contactTopic,
-  studyCards = [],
+  knowledge,
 }: {
   locale: Locale;
   page: string;
   authReady?: boolean;
   newsletter?: boolean;
   contactTopic?: string | string[];
-  studyCards?: StudyCard[];
+  knowledge?: KnowledgeResult;
 }) {
   const t: T = (nb, en) => (locale === "en" ? en : nb);
-  if (page.startsWith("resources/")) {
-    const { articles, categories } = marketingResources(locale);
-    const article = articles.find(
-      (a) => a.id === page.slice("resources/".length),
-    );
-    if (!article) return null;
-    const relevance = (other: typeof article) => Number(other.tool === article.tool) * 3 + other.tags.filter(tag => article.tags.includes(tag)).length;
-    const related = articles.filter(a => a.id !== article.id).sort((a,b) => relevance(b) - relevance(a)).slice(0, 2);
-    return (
-      <div className="mp-pages knowledge-article">
-        <article className="resource-reader">
-          <Hero
-            split
-            caption={categories[article.tags[0]]}
-            title={article.name}
-            body={article.intro}
-            photo={article.detailImage}
-            photoLocale={locale}
-          >
-            <KnowledgeReturn locale={locale} className="mk-action secondary">
-              {t("Alle guider", "All guides")}
-            </KnowledgeReturn>
-          </Hero>
-          <Section>
-            <div className="mp-article-body">
-              <p>{article.body}</p>
-              {article.compare && <><h2>{t("Sammenlign alternativene", "Compare the options")}</h2><p>{article.compare}</p></>}
-              {article.limitation && <><h2>{t("Dette kan ikke bildet bekrefte", "What the image cannot confirm")}</h2><p>{article.limitation}</p></>}
-              {article.nextStep && <><h2>{t("Neste steg", "Next step")}</h2><p>{article.nextStep}</p></>}
-
-            </div>
-          </Section>
-        </article>
-        <Section tone="sand">
-          <h2>{t("Les videre", "Related reading")}</h2>
-          <Cards
-            items={related.map((a) => ({
-              title: a.name,
-              href: publicHref("/resources/" + a.id, locale),
-            }))}
-          />
-        </Section>
-      </div>
-    );
-  }
-  if (page === "resources") return <div className="mp-pages resource-index"><Resources locale={locale} t={t} studyCards={studyCards}/></div>;
+  if (page === "resources" && knowledge) return <div className="mp-pages resource-index"><Resources locale={locale} t={t} initial={knowledge}/></div>;
   const views: Record<string, ComponentType<PageContext>> = {
     about: About,
     features: Features,
