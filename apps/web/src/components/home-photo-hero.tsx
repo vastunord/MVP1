@@ -15,7 +15,6 @@ export function HomePhotoHero({locale, signedIn, footer}: {locale:Locale; signed
   const en = locale === "en";
   const activation = guestActivation();
   return <section className="photo-hero" aria-labelledby="home-title">
-    <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/fonts/zalando/expanded-latin.woff2"/>
     <link rel="preload" as="image" media="(max-width: 650px)" href="/media/signature/living-room-900.webp" fetchPriority="high"/>
     <link rel="preload" as="image" media="(min-width: 651px)" href="/media/signature/living-room-2048.webp" fetchPriority="high"/>
     <div className="hero-aperture">

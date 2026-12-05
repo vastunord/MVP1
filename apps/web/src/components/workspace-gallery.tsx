@@ -233,7 +233,7 @@ export function Gallery({
           {en ? "Reference collection" : "Referansesamling"}
         </h2>
       )}
-      <div className="vn-gallery-tools">
+      <div className={"vn-gallery-tools" + (publicCollection ? " vn-gallery-tools-public" : "")}>
         <div className="vn-pills" role="group" aria-label={en ? "Show" : "Vis"}>
           {filters.map(([id, label]) => (
             <button
@@ -288,7 +288,7 @@ export function Gallery({
       )}
       {shown.length ? (
         <div className="vn-study-grid">
-          {shown.map((scene) => {
+          {shown.map((scene, index) => {
             const title = translated(scene.title, locale);
             const liked = favorites.includes(scene.id);
             return (
@@ -306,7 +306,9 @@ export function Gallery({
                       src={scene.thumbnail ?? scene.image}
                       unoptimized
                       fill
-                      sizes="(max-width:640px) 92vw, 32vw"
+                      sizes="(max-width:640px) 46vw, 32vw"
+                      loading={publicCollection && index===0 ? "eager" : "lazy"}
+                      fetchPriority={publicCollection && index===0 && kind==="all" && !query && !subject ? "high" : undefined}
                       alt=""
                     />
                   </span>

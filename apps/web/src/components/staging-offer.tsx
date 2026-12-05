@@ -13,8 +13,8 @@ export function StagingOffer({locale,compact=false}:{locale:Locale;compact?:bool
     <Heading>{text("Virtuell boligstyling","Virtual staging")}</Heading>
     <p>{text("Se hvordan en ny møblering og materialpalett kan endre et rom. Lag fem private konsepter gratis etter e-postbekreftelse.","See how new furniture and finishes can change a room. Create five private concepts free after verifying your email.")}</p>
     <div className="vn-staging-pair">
-      {[[sample.before,sample.beforeAlt[lang],text("Før · illustrasjon","Before · illustration")],[sample.after,sample.afterAlt[lang],text("Etter · designkonsept","After · design concept")]].map(([src,alt,label])=>
-        <figure key={src}><Image src={src} alt={alt} width={836} height={471} sizes="(max-width: 640px) 100vw, 48vw"/><figcaption>{label}</figcaption></figure>)}
+      {[[sample.before,sample.beforeAlt[lang],text("Før · illustrasjon","Before · illustration")],[sample.after,sample.afterAlt[lang],text("Etter · designkonsept","After · design concept")]].map(([src,alt,label],index)=>
+        <figure key={src}><Image src={src} alt={alt} width={836} height={471} sizes="(max-width: 640px) 100vw, 48vw" loading={!compact && index===0 ? "eager" : "lazy"} fetchPriority={!compact && index===0 ? "high" : undefined}/><figcaption>{label}</figcaption></figure>)}
     </div>
     <p>{text("Dette er et illustrert eksempel fra VastuNord. Det viser en mulig endring. Kontroller mål, faste bygningsdeler og regler for merking før du bruker et KI-bilde i en boligannonse.","This VastuNord illustration shows one possible change. Check dimensions, fixed features and local disclosure requirements before using an AI concept in a property listing.")}</p>
     <div className="vn-staging-actions">
