@@ -1,0 +1,7 @@
+route,lab_run,audit_baseline_performance,performance,accessibility,best_practices,seo,lcp_ms,cls,tbt_ms,measured_transfer_bytes,lighthouse,application
+/en,initial,94–95,91,100,100,69,2583,0,52,1493408,13.6.0,7ac72971f28bdbb650c2a0ad01154acf7f5be5b8
+/en/gallery,initial,73,96,100,100,69,1170,0,124,2083529,13.6.0,7ac72971f28bdbb650c2a0ad01154acf7f5be5b8
+/en/resources,initial,69,95,100,100,69,2400,0,54,2233590,13.6.0,7ac72971f28bdbb650c2a0ad01154acf7f5be5b8
+/en/contact,initial,72,84,100,100,69,2560,0,104,1504056,13.6.0,7ac72971f28bdbb650c2a0ad01154acf7f5be5b8
+/en/contact,repeat,72,93,100,100,69,2539,0,60,1504062,13.6.0,7ac72971f28bdbb650c2a0ad01154acf7f5be5b8
+/en/virtual-staging,initial,,77,100,100,69,5318,0,27,1587781,13.6.0,7ac72971f28bdbb650c2a0ad01154acf7f5be5b8

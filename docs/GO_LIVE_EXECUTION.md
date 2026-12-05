@@ -1,5 +1,11 @@
 # Production release execution
 
+## 5 December 2026 · Branded catalogue delivery and audit remediation
+
+Canonical Production serves `7ac72971f28bdbb650c2a0ad01154acf7f5be5b8` at `dpl_AkyCZfYchvjNWPYXwcdngCcoJZe6`. The immediately preceding deployment `dpl_EpQaH7pidYLsTRLJq35bSah332wg` at `32e0e233af19e5ab2d9e3aa48eac0e70fdec2844` introduced the delivery template and staging offer. The second release tightened the offline navigation and stabilized the Gallery filters. The protected branch, staging and promotion checks confirmed source and deployment identity. [First promotion](https://github.com/vastunord/MVP1/actions/runs/47545752414) · [Final stage](https://github.com/vastunord/MVP1/actions/runs/47545988058) · [Final promotion](https://github.com/vastunord/MVP1/actions/runs/47546117226)
+
+Build, TypeScript, lint, 193 unit tests, 23 focused browser tests and the disposable PostgreSQL fixture passed. A further nine browser checks exercised Gallery and the composed result after the performance fix. The new book download returns HTTP 404 without a valid viewer grant. Local download tests used watermarked sample data. The release used the existing public rendering mode with its verification, retention and spending controls. The workflow's final read-only ledger reported no pending holds. No new paid render, customer email, schema migration or DNS change occurred in this release. [Remediation and findings](quality/20261205-remediation/README.md)
+
 ## 5 December 2026 · Mobile Studio, private rework and render allowance
 
 Protected stage and promotion verified `9096b530647c79cd0f5ac3b28bdb34b0b77c13ce` at `dpl_GEPcxw3jTifR6UqQFyvhg1zP1LB1`. The previous Production deployment was `dpl_G4zzX9qVRvvJ8mk6wL6jppHgiP95`. The public renderer stayed enabled under the existing verification and funding controls. The release did not require database migrations, changes to Production grants, DNS edits or a new paid output. [Stage](https://github.com/vastunord/MVP1/actions/runs/47521205260) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47521307174)

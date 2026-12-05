@@ -1,5 +1,15 @@
 # Vastu Nord — current project handoff (living document)
 
+## 5 December 2026 · Private render catalogues and forensic audit remediation
+
+Canonical Production serves `7ac72971f28bdbb650c2a0ad01154acf7f5be5b8` at `dpl_AkyCZfYchvjNWPYXwcdngCcoJZe6`. New guest render batches deliver a VastuNord catalogue with an email overview and individual watermarked previews, a private HTML reader, and a separate offline HTML download assembled from protected output files. Individual native-resolution exports and rework remain available to authorized recipients. This release adds a bilingual staging offer, corrects the default Contact topic and country list hydration, reduces the initial Knowledge payload, and stabilizes the mobile Gallery filters. [Audit remediation](quality/20261205-remediation/README.md) · [Release evidence](GO_LIVE_EXECUTION.md)
+
+Catalogue mail and result delivery passed synthetic browser, mail, and isolated database tests. The Production route and anonymous download denial were checked. Real inbox presentation, signed-in operator checks, physical assistive-technology tests and approved proof assets are still needed for an overall 90+ audit rating. The forthcoming `vastu.no` assignment and public indexing are still launch gates.
+
+## 5 December 2026 · Forensic product and conversion audit
+
+The audit reviewed canonical Production application `9096b530647c79cd0f5ac3b28bdb34b0b77c13ce`. It records 100 findings and validation items, 1,462 route probes, 1,090 public images and 135 Chromium states. Priority findings cover deterministic Contact hydration, Product Support as the default enquiry topic, empty legacy Pricing and Services routes, missing buyer-facing staging proof, and the intentional public indexing gate. The report, offline HTML catalogue, evidence and 7/30/90-day roadmap are stored in the workspace under `docs/quality/20261205-forensic/`. Read the limitations before treating fixture checks as real mailbox, live render or WCAG certification evidence.
+
 ## 5 December 2026 · Mobile Studio, private rework and render allowance
 
 Canonical Production serves `9096b530647c79cd0f5ac3b28bdb34b0b77c13ce` at `dpl_GEPcxw3jTifR6UqQFyvhg1zP1LB1`. Upload, model, image settings, microphone, Prāṇa and Render share a row on mobile. The Prāṇa panel offers Ask Prāṇa, Contact us and Film. Private rework selects the previous render, restores the available project context and uses the existing project even when opened from a fresh browser. The render dialog shows the verified balance, including active reservations. [Release evidence](GO_LIVE_EXECUTION.md)

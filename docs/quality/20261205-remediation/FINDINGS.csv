@@ -1,0 +1,101 @@
+id,severity,area,location,release_status,implementation_evidence_or_next_step
+F001,High,SEO,/robots.txt and public route metadata,Launch gate,Public indexing is still disabled. Test both locales and private route exclusions after the approved domain cutover.
+F002,High,SEO,/sitemap.xml and apps/web/src/app/sitemap.ts,Implemented behind launch gate,The bilingual sitemap covers supported public pages and articles when the existing crawl policy permits indexing. Confirm indexable URLs on the branded origin.
+F003,High,Positioning,Homepage hero,Implemented,Home names the offer and allowance and links to a staged example and project enquiry.
+F004,High,Proof,Gallery grid and image viewer,Partially addressed,The offer presents a labelled illustrative before-and-after. An approved same-camera client example with documented rights remains required.
+F005,High,Navigation,/en/pricing and /pricing,Implemented,Legacy Pricing redirects to the localized free staging and enquiry page.
+F006,High,Forms,Contact initial topic,Implemented,Contact defaults to Project enquiry. Explicit partnership and other recognized topics still select their own content.
+F007,High,Accessibility,Home agreement control,Implemented,The agreement uses a larger labelled touch target and an independent Terms link. Check native touch and zoom in the device matrix.
+F008,High,Responsive,/en/gallery at 375 and 390,Implemented,"The mobile subject controls use stable columns and the main font loads early. The local Gallery Lighthouse run recorded CLS 0 after the fix, compared with 0.188 before it. Physical touch and field CLS remain unverified."
+F009,High,Performance,/en/resources initial document,Implemented,Server renders the first page. The browser requests filtered and paginated results on demand. URL and return state are covered by the browser suite.
+F010,High,Trust,About credibility panel,Evidence needed,Publish a completed project and accountable personnel only after obtaining client permissions and approved facts.
+F011,High,Technical,Contact country field in both languages,Implemented,Versioned bilingual country labels and order produce identical markup in SSR and Chromium. The responsive browser check verifies zero hydration exceptions.
+F012,High,Conversion,Gallery to Contact or Render,Implemented,Gallery links to the staging example and offers a project enquiry or a new brief directly from the page.
+F013,High,Conversion,B2B service explanation,Partially addressed,"The staging offer describes input, illustrative proof, private delivery and enquiry. Credible real turnaround guidance needs operations evidence."
+F014,High,Trust,Published gallery vs editorial catalogue,Partially addressed,The showcase marks its illustrative provenance. Extend approved asset provenance into the full Gallery after reviewing the catalogue.
+F015,High,Forms,Contact email entry,Verification needed,"Keep the existing split email-domain controls as requested. Test full-address paste, autofill and mobile correction with representative visitors."
+F016,Medium,Forms,Contact message helper,Implemented,Contact explains draft-only transfer and browser dictation using vendor-neutral copy.
+F017,Medium,Navigation,Legacy /features and /studio,Partially addressed,Features and Services now reach a bilingual commercial offer. The separate protected Studio route policy remains in effect.
+F018,Medium,Accessibility,Rendered image targets at 200%,Verification needed,"Run native zoom at 400%, physical touch, and CAPTCHA access in browser/device combinations."
+F019,High,Growth,Render-to-project attribution,Design needed,"Agree lawful funnel events, consent, retention and ownership before collecting conversion events."
+F020,Medium,Trust,Contact acknowledgement and About,Evidence needed,Confirm response commitments and who reviews each enquiry before publishing service expectations.
+F021,Medium,Workflow,Studio verification and consent,Design needed,Measure preflight completion and recovery during an authorized live journey. Retain both existing verification requirements.
+F022,Medium,Workflow,Mobile composer,Implemented,The compact Render label is visible from 375 CSS pixels. The 320-pixel toolbar keeps its accessible icon and one-row layout.
+F023,Medium,Workflow,Model dialog,Design needed,Prototype distinguishing the available model from roadmap entries. Confirm safe behavior for persisted model selections and both languages.
+F024,Medium,Workflow,Free allowance at composer,Implemented,The public five-render offer appears before verification. The remaining balance continues to come from authenticated state.
+F025,Medium,Trust,Listing use and disclosure,Partially addressed,Staging example prompts users to check local disclosures and fixed features before listing use. Obtain reviewed wording for a local sample disclosure.
+F026,Medium,Trust,Project enquiry journey,Design needed,"Define optional country, site, timing and project scale prompts with Sales. Preserve short intake and avoid unnecessary personal fields."
+F027,Medium,Conversion,Photographer journey and partner intake,Implemented,The Photographer section explains the rights-aware handoff and links to the Partnerships topic.
+F028,Medium,Conversion,Designer journey and rework,Partially addressed,The offer explains project requirements. Produce a synthetic two-step comparison with named retained constraints before presenting fidelity evidence.
+F029,Medium,Info Architecture,Knowledge first viewport,Implemented,"Knowledge opens with direct routes for listing staging and renovation, plus the existing topic filters."
+F030,Medium,Info Architecture,Gallery filters and search,Evidence needed,Add a proof filter once proof classification and a rights-verified set of projects exist.
+F031,Medium,Trust,Homepage and footer,Implemented,"The staging example gives visitors a direct route to Contact, alongside the existing global menu."
+F032,Medium,Navigation,Mobile global header and floating toolbar,Design needed,Test how users distinguish Ask Prāṇa and inline rewrite before consolidating launcher placement.
+F033,Medium,Navigation,Mobile Contact viewport,Partially addressed,The existing newsletter timer pauses while editing or using dialogs. Mobile overlap and dock spacing still need touch testing and a focused design pass.
+F034,Medium,Accessibility,Design contrast over real photo,Verification needed,"Measure actual composited hero contrast for both themes, pointer/idle states and sampled crops."
+F035,Medium,Accessibility,Footer Cookies icon and text link,Design needed,Test footer and dock preference affordances with keyboard and touch before changing the requested cookie control.
+F036,Medium,SEO,"All 1,422 resource URLs",Implemented,Public resources use localized share imagery. Inspect rich previews after the domain cutover.
+F037,Medium,SEO,Editorial route metadata,Partially addressed,Verified Organization data is emitted. Add and validate editorial or breadcrumb schemas where confirmed metadata support them.
+F038,Medium,SEO,Hreflang and branded domain,Launch gate,"Switch host canonicals, alternates and redirects together after domain approval. Keep existing private links functional."
+F039,Medium,Performance,App-wide font preload,Implemented,"Root preloads the 37,616-byte brand face once in place of the 82,140-byte Latin fallback. The Gallery trace confirms the font no longer shifts the filters in the local run."
+F040,Medium,Performance,Homepage and Gallery delivery sizes,Partially addressed,"The lead Gallery thumbnail now loads eagerly, with lazy loading for later items. Add a long-running device-based transfer budget and additional variants only where measured."
+F041,Medium,Trust,Success emails and private links,Verification needed,"The new email has an overview, page previews and text alternative in fixtures. Verify images-on and images-off and placement in consented Gmail, Outlook and Apple Mail inboxes."
+F042,Medium,Trust,Enterprise procurement path,Evidence needed,"Confirm handlers, company documentation and processing assurances before publishing a procurement path."
+F043,Medium,Workflow,Requirements and history,Implemented,"Composer explains what project requirements travel, what returns during rework, and that earlier changes are optional."
+F044,Medium,Forms,Contact post-submit UX,Verification needed,"The browser fixture verifies acknowledgement and retry. Verify queues, duplicate submissions and actual manual response using an authorized mailbox journey."
+F045,Medium,Conversion,Existing rendered project to building enquiry,Verification needed,Authorized private result actions remain accessible via the catalogue. Test context transfer and consent against an actual rights-cleared result.
+F046,Medium,Product,Free limit reaching zero,Implemented,FAQ explains the review request when the balance reaches zero. Existing operator queue and non-duplication controls remain in place.
+F047,Medium,Responsive,Homepage at 768–1024,Verification needed,Check direct Contact discovery and the anchored mobile menu on physical tablet browsers at the layout switch.
+F048,Medium,Copy,Contact audience terms,Implemented,The user-facing Project enquiry name maps to the existing sales topic and preserves how older links and reporting work.
+F049,Medium,Trust,User-generated asset rights,Partially addressed,"The offer explains typical photo rights, its three-image limit and personal-data removal. Inline consent examples still need a reviewed disclosure test."
+F050,Medium,SEO,Public editorial authority,Evidence needed,"Record actual authorship, review and dates for high-intent editorial pages before adding that information."
+F051,Medium,Performance,/en/contact mobile laboratory,Partially addressed,"Fixes Contact hydration and removes the generic font preload. Compare rerun LCP, identify the remaining LCP element and confirm on field measurements."
+F052,Medium,Performance,JavaScript on public route families,Partially addressed,"Knowledge details and related content load server-side, with filtered result payloads requested as needed. Optional-overlay and bundle analysis remain."
+F053,Medium,Performance,Stylesheet and dependency critical path,Design needed,Use the current trace to identify global CSS dependencies. Compare route-scoped stylesheets at both themes and all key breakpoints.
+F054,Low,Performance,Gallery tile image variant policy,Partially addressed,The first visible Gallery thumbnail is eager and the mobile size reflects two columns. The stored public WebP thumbnail remains in use. Measure actual DPR needs before adding variants.
+F055,Low,Images,Hero and visual quality sampling,Verification needed,Benchmark AVIF for selected heavy WebP images at equivalent perceptual quality. Keep existing responsive media fallbacks.
+F056,Low,Images,Editorial filenames and provenance,Design needed,Add descriptive names where public downloading is actually offered and keep existing storage URLs stable.
+F057,Medium,Images,Cropped thumbnails and native full frame,Design needed,Introduce a full-frame cue where crop changes matter. Check cues and visible image dimensions on touch.
+F058,Low,Images,Hero accessible decoration,Verified baseline,Hero media was already decorative in the audit. Retest empty img alt and avoid duplicating meanings in picture sources if replaced.
+F059,Medium,Images,Image rights and governance catalogue,Evidence needed,"Collect asset-specific source, rights and usage approval for all prominent public proof assets."
+F060,Low,Images,Visual tone in gallery and studies,Partially addressed,"A tonal paired example is now prominent. Curate comparable, approved fixed-view samples separately from general editorial imagery."
+F061,Low,Typography,Heading scale across roles,Design needed,Document H1 size variants and compare localized page layouts before changing the established olive styling.
+F062,Medium,Typography,Fine supporting copy,Design needed,Test reading of utility copy at 320 CSS pixels and define a consistent utility font strategy with the selected brand face.
+F063,Low,Typography,Heading spacing,Design needed,Normalize line-height by heading role and test long Bokmål words at narrow widths.
+F064,Medium,Typography,Font provenance and file manifest,Evidence needed,The audit located the SIL OFL notices. Record binary-to-upstream hashes and subset provenance.
+F065,Low,Typography,Three font binaries and Unicode fallback,Verification needed,Measure actual rendered font selection for Norwegian and Prāṇa glyphs plus representative non-Latin fallback.
+F066,Low,Design System,Olive primitive/semantic tokens,Design needed,"Document olive surface and state tokens, then migrate legacy aliases with regression snapshots."
+F067,Low,Design System,Spacing and radius values,Design needed,"Inventory recurring gaps, radii and section spacing before consolidating equivalent components."
+F068,Low,Design System,Primary action patterns,Design needed,"Publish primary, contextual and icon action roles, then validate them on the existing forms and viewer."
+F069,Low,Design System,Dialog architecture,Partially addressed,"Catalogue has named controls, focusable region, reduced motion and a tested keyboard path. Document common dialog behavior and extend regression coverage."
+F070,Medium,Accessibility,Assistive technology validation,Verification needed,"Run physical VoiceOver, NVDA or TalkBack sessions with dynamic assistant and render progress examples."
+F071,Medium,Accessibility,Turnstile widget and fallback,Verification needed,Confirm a keyboard and assistive-technology user can complete real Turnstile and find the secure help fallback.
+F072,Low,Accessibility,Touch spacing across contact controls,Partially addressed,"Home agreement target enlarged and contact layout checked at 390, 768 and 1440 CSS pixels. Repeat physical hitbox checks on iOS and Android."
+F073,Medium,Accessibility,Form validation announcements,Verification needed,Test how supported physical screen readers announce invalid fields and server errors while preserving entered values.
+F074,Low,Accessibility,Reduce motion and pointer shaders,Partially addressed,"Reader respects reduced motion. Existing shader remains enabled as configured. Test idle, visibility and low-power GPU behavior on hardware."
+F075,Medium,Accessibility,Photo viewer input modes,Partially addressed,Catalogue supports explicit controls and a phone swipe. Existing gallery zoom remains available. Native browser zoom and pinch need physical testing.
+F076,Low,Technical,Empty hidden-path responses,Partially addressed,"Public Pricing, Services and Features now reach a valid page. Unknown and hidden paths still need a friendly safe error policy review."
+F077,Low,SEO,Legal modal share links,Verification needed,Verify direct legal hash URLs and history with scripts disabled and enabled. Review if immutable standalone legal pages should be exposed.
+F078,Low,SEO,Related resource descriptions,Design needed,Prioritize the highest-intent resource pages and publish human-reviewed unique descriptions.
+F079,Medium,SEO,Site sharing cards on audiences,Implemented,Public landing and editorial metadata include safe localized card imagery. Verify previews with supported share clients.
+F080,Low,SEO,English / Norwegian article equivalence,Partially addressed,"New site, book and email content exist in both languages. Have a bilingual editor verify commercial equivalence and gallery terminology."
+F081,Medium,Analytics,Field Core Web Vitals,Evidence needed,"Gather eligible CrUX or approved, privacy-minimal RUM for 75th-percentile LCP, INP and CLS by device and route."
+F082,High,Product,Real verification and result delivery,Verification needed,"Isolated browser and database fixtures pass. Record an authorized real email, render, fresh-browser delivery, watermarked download and rework end to end."
+F083,Low,Technical,Error states for external dependencies,Verification needed,Existing mail retry and access denial fixtures pass. Simulate further timeouts and provider states and validate operator correlation evidence.
+F084,Medium,Product,Batch staging for listing professionals,Research needed,Measure demand before implementing multi-room order management. Current output batch covers a single brief and existing limits.
+F085,Medium,Product,Style consistency across rooms,Research needed,Evaluate opt-in reusable style instructions across two rights-cleared rooms and measure consistency before committing to extra product scope.
+F086,Medium,Product,Output dimensions and fidelity,Partially addressed,The private reader and catalogue display original output dimensions when present. Publish a measured public fidelity sheet from approved examples.
+F087,Low,Trust,Build qualification and geography,Evidence needed,Confirm service geography and accountable roles before making territorial or delivery claims.
+F088,Medium,Trust,Procurement security and privacy proof,Evidence needed,"Prepare procurement, retention and processing evidence that the business can substantiate."
+F089,Low,Operations,Operator customer report sign-in,Verification needed,"An authorized operator session is required for live, signed-in review of filtering, freshness and notifications."
+F090,Medium,Conversion,Rework from a previous render,Verification needed,Local isolated tests cover rework. Verify from a new authorized paid result in a fresh physical browser and confirm the balance.
+F091,Low,Growth,Newsletter timing,Partially addressed,An existing editor and focus pause protects the newsletter timer. Measure opt-in and interrupted tasks using a reviewed measurement plan.
+F092,Low,Growth,Newsletter proposition,Research needed,Confirm newsletter cadence and consented readership intent before promising editorial frequency.
+F093,Low,Research,Agent and photographer buyer verification,Research needed,Recruit consenting agents and photographers for a staged example and contact handoff task.
+F094,Low,Research,Seller and designer comprehension,Research needed,"Recruit consenting homeowners and designers to test illustrative disclosure, rework and build comprehension."
+F095,Medium,Business,Outcome and unit economics,Evidence needed,Instrument approved aggregate cost and signed-project outcomes and calculate unit economics without invented rates.
+F096,Low,Business,Repeat use and enterprise fit,Evidence needed,"Verify retention, signed enterprise work and permission to publish stories."
+F097,Low,Product,"Sharing between agent, seller and builder",Research needed,Validate authenticated client review and expiring owner-revocable sharing requirements before adding collaboration grants.
+F098,Low,Product,Own versus partner project scope,Evidence needed,Identify verified direct and partner delivery roles and obtain permission before describing them publicly.
+F099,Low,Product,Spatial-format adjacency,Partially addressed,Commercial offer leads with still-image staging and a project enquiry. Survey demand before adding spatial formats.
+F100,Low,Governance,Release and evidence maintenance,Implemented,Replaced the stale internal Knowledge test with the public redirect and remembered filter check. Catalogue coverage adds isolated email and browser regression cases.
