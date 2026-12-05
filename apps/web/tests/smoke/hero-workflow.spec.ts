@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 for (const mobile of [false, true]) {
   test(`homepage draft and assistant navigation (${mobile ? "mobile" : "desktop"})`, async ({ page }) => {
     const en = !mobile;
-    await page.setViewportSize({ width: mobile ? 390 : 1440, height: 844 });
+    await page.setViewportSize({ width: mobile ? 320 : 1440, height: 844 });
     await page.emulateMedia({ reducedMotion: mobile ? "reduce" : "no-preference" });
     await page.goto(en ? "/en" : "/");
     await page.getByRole("button", {name:en ? /Reject/ : /Avvis/}).first().click();
@@ -30,13 +30,15 @@ for (const mobile of [false, true]) {
     const toolbar = composer.locator(".home-composer-toolbar");
     const controls = await toolbar.locator(".composer-pill, .home-generate").evaluateAll(buttons =>
       buttons.map(button => {
-        const { top, height, width } = button.getBoundingClientRect();
-        return { middle:top+height/2, width };
+        const { top, height, width, left, right } = button.getBoundingClientRect();
+        const container = button.closest(".home-brief-tools")!.getBoundingClientRect();
+        return { middle:top+height/2, width, inside:left>=container.left && right<=container.right };
       }));
     expect(controls).toHaveLength(6);
     for (const control of controls) {
       expect(Math.abs(control.middle-controls[0].middle)).toBeLessThan(1);
       expect(control.width).toBeGreaterThanOrEqual(44);
+      expect(control.inside).toBe(true);
     }
     await expect(composer.getByRole("combobox")).toHaveCount(0);
     await expect(composer.getByRole("textbox")).toHaveValue("Keep the daylight.");

@@ -361,6 +361,11 @@ html body .home-footer .vn-footer-privacy {justify-content:center;margin:0;paddi
   .home-render-actions .home-generate span {display:none;}
 }
 
+@media (max-width:350px) {
+  .home-brief-tools {padding-inline:.3rem;}
+  .home-composer-toolbar {column-gap:.1rem;}
+}
+
 .guest-batch {display:grid;gap:.55rem;}
 .guest-batch button,.guest-batch a {min-height:44px;}
 .guest-batch button {padding:.35rem .7rem;border:1px solid var(--sage);border-radius:.5rem;}
