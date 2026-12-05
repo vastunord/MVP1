@@ -109,12 +109,12 @@ export function PranaConsultation({
         const limit = await response.json().catch(() => null);
         if (limit?.reason === "consultation_allowance")
           throw new ConsultationFailure(en
-            ? "The current consultation allowance is unavailable. Quick Tips are still open."
-            : "Den gjeldende samtalekvoten er utilgjengelig. Du kan fortsatt lese Quick Tips.");
+            ? "The current consultation allowance is unavailable. Try again shortly."
+            : "Samtalekvoten er utilgjengelig akkurat nå. Prøv igjen snart.");
         throw new ConsultationFailure(
           en
-            ? "Prāṇa is at capacity. Try again shortly or explore Quick Tips."
-            : "Prāṇa har stor pågang. Prøv igjen snart, eller utforsk Quick Tips.",
+            ? "Prāṇa is at capacity. Try again shortly."
+            : "Prāṇa har stor pågang. Prøv igjen snart.",
         );
       }
       if (!response.ok) throw new Error();
@@ -353,8 +353,8 @@ export function PranaConsultation({
       ) : (
         <p>
           {en
-            ? "Live answers are currently unavailable. Quick Tips is open below."
-            : "Direktesvar er ikke tilgjengelige nå. Du finner Quick Tips nedenfor."}
+            ? "Live answers are currently unavailable."
+            : "Direktesvar er ikke tilgjengelige nå."}
         </p>
       )}
     </div>

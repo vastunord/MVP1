@@ -283,7 +283,7 @@ export async function readCollectionGrant(db:Pick<PrismaClient,"auditEvent"|"$qu
       if (!presentation) return basic;
       return {...basic,renderId:jobId,brief:presentation.brief,refined:presentation.refined,model:"Prajñā Lite",
         ratio:presentation.ratio,hasInput:Boolean(await comparisonSource(db,{workspaceId:scope.workspaceId,projectId},presentation)),
-        canRework:Boolean(presentation.brief)};
+        canRework:Boolean(presentation.ratio)};
     },
   ));
   return { items, collection: grantId };

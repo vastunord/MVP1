@@ -1,4 +1,5 @@
 # Development change log (compact)
+- 2026-12-05: Aligned the homepage composer controls on mobile, removed Quick Tips from Prāṇa, and fixed render rework from fresh browsers while preserving verified project access and existing render controls.
 - 2026-12-04: Improved Customer reporting with Prāṇa activity, stable customer references, masked network checks, secure render downloads and a review queue for additional renders. The initial five-render allowance has no automatic reset. Public rendering terms and notices refer to the image generation provider without naming a vendor.
 - 2026-12-04: Opened free Studio rendering to the public with Turnstile and verified email. Public reservations use the existing paid MNML key limit and company cost controls without a separate website campaign.
 - 2026-12-04: Fitted Gallery previews to the screen with zoom controls and introduced compact Knowledge layouts with uncropped, expandable photographs.

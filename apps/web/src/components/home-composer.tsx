@@ -3,7 +3,7 @@
 import { PranaMark } from "./prana-mark";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Locale } from "@/lib/i18n";
-import { GuestBatch, activeBatchKey } from "./guest-batch";
+import { GuestBatch, savedActiveBatch } from "./guest-batch";
 import { StudioDictation } from "./studio-dictation";
 import { guestRenderRatios, maxRenderBatch } from "@/lib/render-entitlement";
 import { usePromptImprovement } from "./use-prompt-improvement";
@@ -37,24 +37,26 @@ function RenderIcon() {
 }
 
 function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false,
-  beforeOpen, triggerClass = "", compact = false, restoreBatch = false, describedBy }: {
+  beforeOpen, triggerClass = "", compact = false, restoreBatch = false, reworkId, describedBy }: {
   id: string; title: string; triggerContent: ReactNode; triggerLabel?: string; disabled?: boolean;
   closeLabel: string; children: ReactNode; action?: boolean; beforeOpen?: () => boolean; triggerClass?: string; compact?: boolean;
   restoreBatch?:boolean;
+  reworkId?:string;
   describedBy?:string;
 }) {
   const panel = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(()=>{
-    if (!restoreBatch || new URLSearchParams(location.search).has("rework")) return;
+    const requested=new URLSearchParams(location.search).get("rework");
+    if (!restoreBatch || (requested && requested!==reworkId)) return;
     const frame=requestAnimationFrame(()=>{
       try {
-        if (sessionStorage.getItem(activeBatchKey) && panel.current && !panel.current.open) {panel.current.showModal();setOpen(true);}
+        if (savedActiveBatch(reworkId) && panel.current && !panel.current.open) {panel.current.showModal();setOpen(true);}
       } catch {}
     });
     return ()=>cancelAnimationFrame(frame);
-  },[restoreBatch]);
+  },[restoreBatch,reworkId]);
   useLayoutEffect(() => {
     if (!open || !panel.current || !trigger.current) return;
     const dialog = panel.current;
@@ -148,8 +150,8 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
   },[setPriorCount]);
   const restore=useCallback((next:ReworkDraft)=>{
     setDraft(next);setRatio(next.ratio);change(next.brief);setRequirements(next.project?.requirements ?? "");setUseHistory(false);
-    if (next.project) setRequirementsOpen(true);
-    selectPrior([next.asset,...next.references]);
+    setRequirementsOpen(false);
+    selectPrior([next.asset]);
   },[change,selectPrior]);
   useEffect(() => {
     if (focus || value) return;
@@ -214,70 +216,73 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
         </div>}
       </details>
       {tooLong && <p className="home-project-length" role="status">{en?`Shorten this request to ${briefLimit} characters to include project context.`:`Kort ned forespørselen til ${briefLimit} tegn for å ta med prosjektkonteksten.`}</p>}
-      <button type="button" className="composer-pill composer-upload" aria-label={uploadLabel} title={uploadLabel}
-        disabled={reading || images.length+priorIds.length>=limit} onClick={chooseImages}><span aria-hidden="true">+</span></button>
-      <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
-        triggerLabel={(en ? "Model" : "Modell") + " · Prajñā " + model.tier} closeLabel={closeLabel}
-        triggerContent={<><ModelIcon path={model.icon}/><span>Prajñā <span className="composer-tier">{model.tier}</span></span><i className="composer-chevron"/></>}>
-        <form method="dialog" className="model-options">
-          {models.map(option => <button key={option.tier} className="model-option" disabled={Boolean(guestSitekey && option.tier!=="Lite")} onClick={() => setModel(option)} aria-pressed={model === option}>
-            <ModelIcon path={option.icon}/>
-            <strong title={en?option.en:option.nb}>Prajñā {option.tier}</strong>
-            {model === option && <span className="model-check" aria-hidden="true">✓</span>}
-          </button>)}
-        </form>
-      </ComposerDialog>
-      <ComposerDialog id="composer-settings" title={settings} closeLabel={closeLabel} triggerClass="composer-settings"
-        triggerLabel={settings + " · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel}
-        triggerContent={<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 8h9m4 0h3M4 16h3m4 0h9M13 5v6M7 13v6"/></svg>}>
-        <Choices label={en ? "Aspect ratio" : "Sideforhold"} options={guestSitekey ? [...guestRenderRatios] : ["Auto", "1:1", "4:5", "3:4", "16:9", "9:16"]} value={ratio}
-          change={next=>{setAccepted(null);setRatio(next);}} ratios/>
-        {guestSitekey ? <p>{quality}</p> : <Choices label={en ? "Quality" : "Kvalitet"} options={["HD", "2K", "4K"]} value={quality} change={setQuality}/>}
-        <Choices label={en ? "Outputs" : "Antall bilder"} options={Array.from({length:maxRenderBatch},(_,i)=>String(i+1))} value={outputs}
-          change={next=>{setAccepted(null);setOutputs(next);}}/>
-      </ComposerDialog>
-      <div className="home-render-actions">
-        <StudioDictation compact en={en} append={words=>edit([value,words].filter(Boolean).join(" ").slice(0,4000))}/>
-        <div className="composer-prana">
-          <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
-            aria-busy={busy} aria-disabled={!improveEnabled || busy || !allowed} onClick={() => {
-              if (!improveEnabled || busy) return;
-              if (!allowed) {document.getElementById("home-render-declaration")?.focus();return;}
-              if (value.trim().length < 3) editor.current?.focus();
-              else void improve();
-            }}>
-            <PranaMark size={36}/>
-          </button>
-          <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prāṇa is currently unavailable" : "Prāṇa er for tiden utilgjengelig")}</span>
-        </div>
-        {(guestSitekey || improveEnabled) && <div className="home-render-consent">
-          <input id="home-render-declaration" type="checkbox" checked={allowed}
-            aria-label={en ? "I agree to the rendering terms" : "Jeg godtar vilkårene for bildegenerering"}
-            aria-describedby="home-render-permission"
-            onChange={event=>setAccepted(event.target.checked ? revision : null)}/>
-          <a href={renderOnly ? "#terms" : publicHref("/terms",locale)+"#render-processing"}
-          aria-label={en ? "I agree · Terms of Use" : "Jeg godtar · Bruksvilkår"}>{en ? "I agree" : "Jeg godtar"}</a>
-          <span id="home-render-permission" hidden>{en ? "Read the rendering consent in Terms of Use before agreeing. Changes to the draft require a new agreement." : "Les samtykket til bildegenerering i bruksvilkårene før du godtar. Endringer i utkastet krever nytt samtykke."}</span>
-        </div>}
-        <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)}
-          describedBy={availability ? "home-render-availability" : undefined}
-          disabled={reading || busy || tooLong || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
-            if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
-            const field = editor.current;
-            field?.focus();
-            field?.setCustomValidity(en ? "Describe an idea or add an image to start your brief." : "Beskriv en idé eller legg til et bilde for å starte utkastet.");
-            field?.reportValidity();
-            field?.setCustomValidity("");
-            return false;
-          }}
-          triggerContent={<><RenderIcon/>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</>}>
-          {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed} controlled={controlled}
-            sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
-            parent={draft?.id} priorIds={priorIds} requirements={requirements.trim()} historyRevision={historyRevision}/>
-            : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}
-              {requirements.trim() && <p className="review-prompt"><strong>{en?"Project requirements":"Prosjektkrav"}</strong>{"\n"}{requirements.trim()}</p>}
-              <p>{selected}</p>{images.length>0 && <ul>{images.map((name,i)=><li key={i}>{name}</li>)}</ul>}<p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
+      <div className="home-composer-toolbar">
+        <button type="button" className="composer-pill composer-upload" aria-label={uploadLabel} title={uploadLabel}
+          disabled={reading || images.length+priorIds.length>=limit} onClick={chooseImages}><span aria-hidden="true">+</span></button>
+        <ComposerDialog id="composer-model" title={en ? "Model" : "Modell"} triggerClass="composer-model"
+          triggerLabel={(en ? "Model" : "Modell") + " · Prajñā " + model.tier} closeLabel={closeLabel}
+          triggerContent={<><ModelIcon path={model.icon}/><span>Prajñā <span className="composer-tier">{model.tier}</span></span><i className="composer-chevron"/></>}>
+          <form method="dialog" className="model-options">
+            {models.map(option => <button key={option.tier} className="model-option" disabled={Boolean(guestSitekey && option.tier!=="Lite")} onClick={() => setModel(option)} aria-pressed={model === option}>
+              <ModelIcon path={option.icon}/>
+              <strong title={en?option.en:option.nb}>Prajñā {option.tier}</strong>
+              {model === option && <span className="model-check" aria-hidden="true">✓</span>}
+            </button>)}
+          </form>
         </ComposerDialog>
+        <ComposerDialog id="composer-settings" title={settings} closeLabel={closeLabel} triggerClass="composer-settings"
+          triggerLabel={settings + " · " + ratio + " · " + quality + " · " + outputs + " " + imageLabel}
+          triggerContent={<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 8h9m4 0h3M4 16h3m4 0h9M13 5v6M7 13v6"/></svg>}>
+          <Choices label={en ? "Aspect ratio" : "Sideforhold"} options={guestSitekey ? [...guestRenderRatios] : ["Auto", "1:1", "4:5", "3:4", "16:9", "9:16"]} value={ratio}
+            change={next=>{setAccepted(null);setRatio(next);}} ratios/>
+          {guestSitekey ? <p>{quality}</p> : <Choices label={en ? "Quality" : "Kvalitet"} options={["HD", "2K", "4K"]} value={quality} change={setQuality}/>}
+          <Choices label={en ? "Outputs" : "Antall bilder"} options={Array.from({length:maxRenderBatch},(_,i)=>String(i+1))} value={outputs}
+            change={next=>{setAccepted(null);setOutputs(next);}}/>
+        </ComposerDialog>
+        <div className="home-render-actions">
+          <StudioDictation compact en={en} append={words=>edit([value,words].filter(Boolean).join(" ").slice(0,4000))}/>
+          <div className="composer-prana">
+            <button className="composer-pill composer-improve" type="button" aria-label={improveLabel}
+              aria-busy={busy} aria-disabled={!improveEnabled || busy || !allowed} onClick={() => {
+                if (!improveEnabled || busy) return;
+                if (!allowed) {document.getElementById("home-render-declaration")?.focus();return;}
+                if (value.trim().length < 3) editor.current?.focus();
+                else void improve();
+              }}>
+              <PranaMark size={36}/>
+            </button>
+            <span className="prana-tooltip" aria-hidden="true">{improveEnabled ? improveLabel : (en ? "Prāṇa is currently unavailable" : "Prāṇa er for tiden utilgjengelig")}</span>
+          </div>
+          {(guestSitekey || improveEnabled) && <div className="home-render-consent">
+            <input id="home-render-declaration" type="checkbox" checked={allowed}
+              aria-label={en ? "I agree to the rendering terms" : "Jeg godtar vilkårene for bildegenerering"}
+              aria-describedby="home-render-permission"
+              onChange={event=>setAccepted(event.target.checked ? revision : null)}/>
+            <a href={renderOnly ? "#terms" : publicHref("/terms",locale)+"#render-processing"}
+            aria-label={en ? "I agree · Terms of Use" : "Jeg godtar · Bruksvilkår"}>{en ? "I agree" : "Jeg godtar"}</a>
+            <span id="home-render-permission" hidden>{en ? "Read the rendering consent in Terms of Use before agreeing. Changes to the draft require a new agreement." : "Les samtykket til bildegenerering i bruksvilkårene før du godtar. Endringer i utkastet krever nytt samtykke."}</span>
+          </div>}
+          <ComposerDialog action id="composer-review" title={guestSitekey ? (en?"Verify render":"Bekreft generering") : briefTitle} closeLabel={closeLabel} compact={Boolean(guestSitekey)} restoreBatch={Boolean(guestSitekey)} reworkId={draft?.id}
+            describedBy={availability ? "home-render-availability" : undefined}
+            disabled={reading || busy || tooLong || (Boolean(guestSitekey) && (!allowed || value.trim().length<3 || images.length+priorIds.length>limit))} beforeOpen={() => {
+              if (guestSitekey ? value.trim().length>=3 : value.trim() || images.length) return true;
+              const field = editor.current;
+              field?.focus();
+              field?.setCustomValidity(en ? "Describe an idea or add an image to start your brief." : "Beskriv en idé eller legg til et bilde for å starte utkastet.");
+              field?.reportValidity();
+              field?.setCustomValidity("");
+              return false;
+            }}
+            triggerLabel={guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}
+            triggerContent={<><RenderIcon/><span>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</span></>}>
+            {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed} controlled={controlled}
+              sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
+              parent={draft?.id} reworkEmail={draft?.verifiedEmail} priorIds={priorIds} requirements={requirements.trim()} historyRevision={historyRevision}/>
+              : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}
+                {requirements.trim() && <p className="review-prompt"><strong>{en?"Project requirements":"Prosjektkrav"}</strong>{"\n"}{requirements.trim()}</p>}
+                <p>{selected}</p>{images.length>0 && <ul>{images.map((name,i)=><li key={i}>{name}</li>)}</ul>}<p>{status}</p><button type="button" className="review-download" onClick={downloadBrief}>{en ? "Download brief" : "Last ned utkast"}</button></>}
+          </ComposerDialog>
+        </div>
       </div>
     </div>
     {availability && <p id="home-render-availability" className="home-render-availability">{availability}</p>}

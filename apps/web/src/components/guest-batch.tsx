@@ -8,11 +8,17 @@ import { imageInputPermission, renderConsentVersion } from "@/lib/render-process
 import { initialFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
 
 const activeStates = new Set(["QUEUED","RUNNING"]);
-export const activeBatchKey = "vn:active-render";
-function rememberBatch(id?:string) {
+function activeBatchKey(parent?:string) {
+  return parent ? "vn:active-render:"+parent : "vn:active-render";
+}
+export function savedActiveBatch(parent?:string) {
+  try { return sessionStorage.getItem(activeBatchKey(parent)); }
+  catch { return null; }
+}
+function rememberBatch(parent:string|undefined,id?:string) {
   try {
-    if (id) sessionStorage.setItem(activeBatchKey,id);
-    else sessionStorage.removeItem(activeBatchKey);
+    if (id) sessionStorage.setItem(activeBatchKey(parent),id);
+    else sessionStorage.removeItem(activeBatchKey(parent));
   } catch {}
 }
 
@@ -40,9 +46,9 @@ async function upload(files:File[], parent?:string, priorIds:string[] = []) {
   return [...priorIds,...ids as string[]];
 }
 
-export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent,priorIds,controlled=false,requirements,historyRevision}:{
+export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent,priorIds,controlled=false,requirements,historyRevision,reworkEmail}:{
   en:boolean;files:File[];prompt:string;ratio:string;count:number;sitekey:string;permitted:boolean;parent?:string;priorIds:string[];controlled?:boolean;
-  requirements?:string;historyRevision?:string;
+  requirements?:string;historyRevision?:string;reworkEmail?:string;
 }) {
   const [email,setEmail]=useState("");
   const [binding,setBinding]=useState("");
@@ -56,6 +62,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
   const [jobs,setJobs]=useState<GuestBatchOutput[]>([]);
   const [delivery,setDelivery]=useState("");
   const [retry,setRetry]=useState(0);
+  const [reverify,setReverify]=useState(false);
   const prepared=useRef<{id:string;ids:string[];prompt:string;ratio:string;count:number;model:string;permission:string;
     email:string;language:string;declaration:string;parent?:string;requirements?:string;historyRevision?:string}|undefined>(undefined);
   const inFlight=useRef(false);
@@ -63,13 +70,12 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
 
   useEffect(()=>{
     const frame=requestAnimationFrame(()=>{
-      try {
-        const saved=sessionStorage.getItem(activeBatchKey);
-        if (saved && !new URLSearchParams(location.search).has("rework")) setBatch(saved);
-      } catch {}
+      const requested=new URLSearchParams(location.search).get("rework");
+      const saved=(!requested || requested===parent) && savedActiveBatch(parent);
+      if (saved) setBatch(saved);
     });
     return ()=>cancelAnimationFrame(frame);
-  },[]);
+  },[parent]);
 
   async function prepare(address:string) {
     if (inFlight.current || !permitted) return;
@@ -80,6 +86,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       const verified=mailbox.ok ? await mailbox.json() : null;
       if (verified?.status !== "verified" || !Number.isInteger(verified.allowance?.remaining)) {
         setEmail("");
+        setReverify(true);
         setNotice(t("Verify your email again before sending your references. Your draft is still here.","Bekreft e-posten på nytt før referansene dine sendes. Utkastet ditt er bevart."));
         return;
       }
@@ -100,9 +107,18 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       setConsentReceipt(data.consentReceipt);
       setBinding(data.binding);
     } catch (error) {
-      setNotice(historyRevision && error instanceof Error && error.message==="409"
-        ? t("Earlier changes have changed or expired. Reopen the saved draft or turn off earlier changes.","Tidligere endringer er endret eller utløpt. Åpne det lagrede utkastet på nytt eller fjern valget for tidligere endringer.")
-        : t("Could not prepare your render. Your draft is still here.","Kunne ikke klargjøre genereringen. Utkastet ditt er bevart."));
+      const status=error instanceof Error ? error.message : "";
+      if (status==="401") {
+        prepared.current=undefined;
+        setEmail("");setReverify(true);
+        setNotice(t("Verify your email again. Your draft is still here.","Bekreft e-posten på nytt. Utkastet ditt er bevart."));
+      } else {
+        setNotice(historyRevision && status==="409"
+          ? t("Earlier changes have changed or expired. Reopen the saved draft or turn off earlier changes.","Tidligere endringer er endret eller utløpt. Åpne det lagrede utkastet på nytt eller fjern valget for tidligere endringer.")
+          : parent && ["403","404","410"].includes(status)
+            ? t("A saved image is unavailable. Reopen the render or remove the unavailable reference.","Et lagret bilde er utilgjengelig. Åpne genereringen på nytt eller fjern den utilgjengelige referansen.")
+            : t("Could not prepare your render. Your draft is still here.","Kunne ikke klargjøre genereringen. Utkastet ditt er bevart."));
+      }
     } finally {inFlight.current=false;setBusy(false);}
   }
 
@@ -125,11 +141,11 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
     inFlight.current=true;setBusy(true);setNotice("");
     try {
       await post(endpoint("admit"),{...prepared.current,token,binding,consentReceipt});
-      rememberBatch(id);setBatch(id);
+      rememberBatch(parent,id);setBatch(id);
       window.dispatchEvent(new Event("vn:render-allowance"));
     } catch (error) {
       const saved=await fetch(endpoint("status",id),{cache:"no-store"}).catch(()=>null);
-      if (saved?.ok) {rememberBatch(id);setBatch(id);}
+      if (saved?.ok) {rememberBatch(parent,id);setBatch(id);}
       else if (error instanceof Error && error.message==="429") {
         const mailbox=await fetch("/api/studio/mailbox?guest=1",{cache:"no-store"}).catch(()=>null);
         const verified=mailbox?.ok ? await mailbox.json().catch(()=>null) : null;
@@ -139,7 +155,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
         } else setNotice(t("Studio has reached its current limit. Try again later.","Studio har nådd sin grense. Prøv igjen senere."));
       } else setNotice(t("Generation could not start. Check your description and try verification again.","Genereringen startet ikke. Sjekk beskrivelsen og prøv bekreftelsen på nytt."));
     } finally {setBinding("");inFlight.current=false;setBusy(false);}
-  },[binding,consentReceipt,permitted,t]);
+  },[binding,consentReceipt,parent,permitted,t]);
 
   useEffect(()=>{
     if (!batch || notice || (jobs.length && !jobs.some(job=>activeStates.has(job.state)))) return;
@@ -160,7 +176,9 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
   const ready=jobs.filter(job=>job.asset);
   return <section className="guest-batch">
     {permitted && !email && !batch && !controlled && <small>{t(initialFreeRenderLimit+" free renders",initialFreeRenderLimit+" gratis genereringer")}</small>}
-    {permitted && !email && !batch && <StudioMailbox en={en} sitekey={sitekey} freeGuest controlled={controlled} onAddressVerified={prepare}/>}
+    {permitted && !email && !batch && (reworkEmail && !reverify
+      ? <button type="button" onClick={()=>void prepare(reworkEmail)}>{t("Verify","Bekreft")}</button>
+      : <StudioMailbox en={en} sitekey={sitekey} freeGuest controlled={controlled} onAddressVerified={prepare}/>)}
     {binding && !batch && <StudioHumanCheck sitekey={sitekey} en={en} binding={binding} onToken={completeChallenge} action="studio_generation"/>}
     {busy && !batch && <GuestBatchProgress en={en} jobs={[]}/>}
     {email && !insufficient && !busy && !binding && !batch && <button type="button" title={t("Refresh render verification","Oppdater bekreftelsen")} onClick={()=>void prepare(email)}>{t("Verify","Bekreft")}</button>}
@@ -180,7 +198,8 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       {delivery==="empty" && <p role="status">{t("No image was completed.","Ingen bilder ble ferdige.")}</p>}
       {jobs.length>0 && jobs.every(job=>!activeStates.has(job.state) && job.state!=="UNCERTAIN") &&
         <button type="button" onClick={()=>{
-          rememberBatch();
+          rememberBatch(parent);
+          setReverify(false);setExhausted(false);setRequestState("idle");
           prepared.current=undefined;setBatch("");setJobs([]);setEmail("");setNotice("");setDelivery("");setConsentReceipt("");setInsufficient(false);
         }}>{t("New render","Ny generering")}</button>}
     </>}

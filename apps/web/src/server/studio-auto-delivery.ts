@@ -1,3 +1,4 @@
+import { draftResumePrefix } from "./studio-source-intake.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { pranaActivityPrefix } from "./prana-activity.ts";
 import { renderNetwork } from "./studio-abuse.ts";
@@ -226,7 +227,7 @@ export async function refreshResultDeliveryStatus(db:PrismaClient,read=studioMai
 
 export async function expireResultMailRecords(db:PrismaClient) {
   return db.$executeRaw`DELETE FROM "Verification" WHERE id IN (SELECT id FROM "Verification"
-    WHERE "expiresAt"<=NOW() AND (starts_with(id,${renderContactPrefix}) OR starts_with(id,${managementPrefix})
+    WHERE "expiresAt"<=NOW() AND (starts_with(id,${renderContactPrefix}) OR starts_with(id,${managementPrefix}) OR starts_with(id,${draftResumePrefix})
       OR starts_with(id,${resultDeliveryPrefix}) OR starts_with(id,${renderBriefPrefix}) OR starts_with(id,${pranaActivityPrefix}))
     ORDER BY "expiresAt" LIMIT 100 FOR UPDATE SKIP LOCKED)`;
 }

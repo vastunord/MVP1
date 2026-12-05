@@ -2,11 +2,12 @@ import { get } from "@vercel/blob";
 import { type NextRequest } from "next/server";
 import { createDatabase } from "@/server/db";
 import { verifiedExportBytes } from "@/server/export-bytes";
-import { studioMailbox } from "@/server/guest-studio";
+import { guestIdentity, studioMailbox, validDeliveryEmail } from "@/server/guest-studio";
 import { jobIdPattern, RenderError } from "@/server/mnml";
 import { isProductionDatabase, productionStore } from "@/server/production-target";
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { ownedProjectHistory, ownedRework } from "@/server/studio-render-source";
+import { renderContactPrefix } from "@/server/studio-auto-delivery";
 import { studioPreview } from "@/server/studio-view-bytes";
 import { currentMarkedExport } from "@/server/render-version-storage";
 
@@ -26,9 +27,18 @@ export async function GET(request:NextRequest) {
     if (!principal) return reply({error:"Verified mailbox required"},401);
     const parent=await ownedRework(db,id,principal);
     const image=request.nextUrl.searchParams.get("image");
-    if (image===null) return reply({id:parent.id,asset:parent.asset,brief:parent.prompt,ratio:parent.ratio,
-      original:parent.original,references:parent.references,unavailable:parent.unavailable,
-      project:await ownedProjectHistory(db,id,principal)});
+    if (image===null) {
+      const [contact,project]=await Promise.all([
+        parent.anchor ? db.verification.findFirst({where:{id:renderContactPrefix+parent.anchor,expiresAt:{gt:new Date()}},
+          select:{value:true}}) : null,
+        ownedProjectHistory(db,id,principal),
+      ]);
+      const address:unknown=contact ? JSON.parse(contact.value).email : undefined;
+      const verifiedEmail=typeof address==="string" && validDeliveryEmail(address) &&
+        guestIdentity("email",address,process.env.BETTER_AUTH_SECRET ?? "")===principal ? address : undefined;
+      return reply({id:parent.id,asset:parent.asset,brief:parent.prompt ?? "",ratio:parent.ratio,
+        original:parent.original,references:parent.references,unavailable:parent.unavailable,project,verifiedEmail});
+    }
     if (![parent.asset,parent.original,...parent.references].includes(image)) return reply({error:"Private image unavailable"},404);
     const original=await db.asset.findFirst({where:{id:image,workspaceId:parent.workspaceId,projectId:parent.projectId,
       state:"VALIDATED",mimeType:"image/webp",privateObjectKey:"private/"+parent.workspaceId+"/"+image+".webp"}});

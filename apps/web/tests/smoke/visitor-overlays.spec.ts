@@ -19,8 +19,8 @@ test("the film panel keeps playback optional and stops it when the tab closes", 
   await expect(panel.locator("iframe")).toHaveAttribute("src", /autoplay=1&mute=0&playsinline=1$/);
   await expect.poll(() => players.length).toBe(1);
   await panel.locator(".prana-back").click();
-  await panel.locator('[data-choice="tips"]').click();
   await expect(panel.locator("iframe")).toHaveCount(0);
+  await expect(panel.getByText("Quick Tips", { exact:true })).toHaveCount(0);
 });
 
 test("consent defaults, changes, revocation and version renewal are independent of email", async ({
@@ -105,9 +105,7 @@ test("newsletter waits for an idle page and preserves dismissal while signup is 
   const panel = page.getByRole("dialog", { name: /^(Ask|Spør) Prāṇa$/ });
   await expect(panel.getByRole("button", { name: /^Ask Prāṇa/ })).toBeVisible();
   await expect(panel.getByRole("link", { name: /^Contact us/ })).toBeVisible();
-  await panel.locator('[data-choice="tips"]').press("Enter");
-  await expect(panel.getByText(/layered lighting/)).toBeVisible();
-  await panel.locator(".prana-back").press("Enter");
+  await expect(panel.getByText("Quick Tips", { exact:true })).toHaveCount(0);
   await panel.locator('[data-choice="film"]').press("Enter");
   await expect(panel.getByRole("link", { name: /@VastuNord/ })).toHaveAttribute("href", "https://www.youtube.com/@VastuNord");
   expect(await panel.evaluate((node) => node.matches(":modal"))).toBe(false);

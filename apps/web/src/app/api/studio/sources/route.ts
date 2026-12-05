@@ -5,7 +5,7 @@ import { isTrustedMutationOrigin,authBaseUrl } from "@/server/auth-readiness";
 import { studioVerificationStatus } from "@/server/studio-challenge";
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { tokenHash,validGuestToken,studioMailbox } from "@/server/guest-studio";
-import { draftCookie,draftLifetimeSeconds,intakeSelection,prepareSourceBatch,receiveSource } from "@/server/studio-source-intake";
+import { draftCookie,draftLifetimeSeconds,intakeSelection,prepareSourceBatch,receiveSource,resolveStudioDraft } from "@/server/studio-source-intake";
 import { productionStore } from "@/server/production-target";
 import { requestBody } from "@/server/request-auth";
 import { readStudioPhoto } from "@/server/studio-photo";
@@ -50,7 +50,7 @@ export async function POST(request:NextRequest) {
       return response;
     }
     const cookie=request.cookies.get(draftCookie)?.value;
-    if (!validGuestToken(cookie) || !/^[a-f0-9-]{36}$/.test(id)) return reply({error:"Invalid upload capability"},403);
+    if (!validGuestToken(cookie) || !/^[a-f0-9-]{36}$/.test(id) || !await resolveStudioDraft(db,cookie,principal)) return reply({error:"Invalid upload capability"},403);
     const photo=await readStudioPhoto(request);
     if (photo instanceof Response) return reply({error:"Invalid image"},photo.status);
     return reply(await receiveSource(db,tokenHash(cookie),principal,id,photo,async (key,bytes)=>{

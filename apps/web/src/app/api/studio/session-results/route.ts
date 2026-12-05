@@ -11,7 +11,7 @@ import {
   validGuestToken,
 } from "@/server/guest-studio";
 import { recordGuestRights } from "@/server/studio-guest-rights";
-import { draftCookie } from "@/server/studio-source-intake";
+import { draftCookie, resolveStudioDraft } from "@/server/studio-source-intake";
 import { mailboxCookie } from "@/server/studio-mailbox";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
 import { notificationInbox } from "@/server/mail-identity";
@@ -157,11 +157,16 @@ export async function POST(request: NextRequest) {
       if (batch) {
         scope={userId:null,workspaceId:batch.workspaceId,sessionHash:batch.sessionHash};
       } else {
-        const token=request.cookies.get(draftCookie)?.value ?? request.cookies.get(guestCookie)?.value;
-        if (!validGuestToken(token)) return reply({error:"Private result unavailable"},404);
-        const sessionHash=tokenHash(token), session=await guestSession(db,sessionHash);
-        if (!session) return reply({error:"Private result unavailable"},404);
-        scope={userId:null,workspaceId:session.workspaceId,sessionHash};
+        const draft=request.cookies.get(draftCookie)?.value;
+        const studio=await resolveStudioDraft(db,draft,principal);
+        if (studio) scope={userId:null,workspaceId:studio.workspaceId,sessionHash:studio.sessionHash};
+        else {
+          const token=request.cookies.get(guestCookie)?.value;
+          if (!validGuestToken(token)) return reply({error:"Private result unavailable"},404);
+          const sessionHash=tokenHash(token), session=await guestSession(db,sessionHash);
+          if (!session) return reply({error:"Private result unavailable"},404);
+          scope={userId:null,workspaceId:session.workspaceId,sessionHash};
+        }
       }
     } else {
       const ctx = await requestContext(request, true);

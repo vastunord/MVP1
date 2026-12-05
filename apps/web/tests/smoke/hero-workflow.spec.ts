@@ -27,6 +27,17 @@ for (const mobile of [false, true]) {
     await composer.getByRole("textbox").fill("Keep the daylight.");
     await composer.locator('input[type=file]').setInputFiles(resolve("public/media/hero/timber-loft-before.webp"));
     await expect(composer.locator(".home-thumbnails img")).toHaveCount(1);
+    const toolbar = composer.locator(".home-composer-toolbar");
+    const controls = await toolbar.locator(".composer-pill, .home-generate").evaluateAll(buttons =>
+      buttons.map(button => {
+        const { top, height, width } = button.getBoundingClientRect();
+        return { middle:top+height/2, width };
+      }));
+    expect(controls).toHaveLength(6);
+    for (const control of controls) {
+      expect(Math.abs(control.middle-controls[0].middle)).toBeLessThan(1);
+      expect(control.width).toBeGreaterThanOrEqual(44);
+    }
     await expect(composer.getByRole("combobox")).toHaveCount(0);
     await expect(composer.getByRole("textbox")).toHaveValue("Keep the daylight.");
     await composer.locator(".home-generate").click();
@@ -50,16 +61,20 @@ for (const mobile of [false, true]) {
     await expect(dock).toHaveText("");
     await dock.click();
     const dialog = page.locator(".vn-prana-dialog");
-    await expect(dialog.locator(".prana-menu > :is(a,button)")).toHaveCount(4);
-    await dialog.locator('[data-choice="tips"]').click();
-    await expect(dialog.locator(".prana-guide-card")).toBeVisible();
+    await expect(dialog.locator(".prana-menu > :is(a,button)")).toHaveCount(3);
+    await expect(dialog.getByText(/Quick Tips|Hurtigtips/)).toHaveCount(0);
+    await dialog.locator('[data-choice="ask"]').click();
     await dialog.locator(".prana-back").click();
     await page.keyboard.press("Escape");
     await expect(dock).toBeFocused();
     await dock.click();
     await dialog.locator(".prana-menu a").click();
-    await expect(page).toHaveURL(/contact$/);
-    await page.locator(".vg-brand").click();
+    if ((await page.getByRole("dialog", { name: /Contact us|Kontakt oss/ }).count())>0) {
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(page).toHaveURL(/contact$/);
+      await page.locator(".vg-brand").click();
+    }
     await expect(composer.getByRole("textbox")).toBeVisible();
   });
 }

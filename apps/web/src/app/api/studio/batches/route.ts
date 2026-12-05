@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authBaseUrl, isTrustedMutationOrigin } from "@/server/auth-readiness";
 import { createDatabase } from "@/server/db";
 import { verifiedExportBytes } from "@/server/export-bytes";
-import { guestRenderAllowance, guestIdentity, guestSession, studioMailbox, tokenHash, validDeliveryEmail, validGuestToken } from "@/server/guest-studio";
+import { guestRenderAllowance, guestIdentity, studioMailbox, validDeliveryEmail, validGuestToken } from "@/server/guest-studio";
 import { jobIdPattern, mnmlConfig, RenderError } from "@/server/mnml";
 import { verifyTestRenderQuote } from "@/server/mnml-test-quote";
 import { intakeQuota, IntakeLimited } from "@/server/intake";
@@ -19,7 +19,7 @@ import { renderContact, renderContactPrefix, sendReadyGuestBatch } from "@/serve
 import { askPrana, GroqLimitReached, obviousMisuse, pranaSettings } from "@/server/prana";
 import { reserveConsultation } from "@/server/prana-quota";
 import { visitorQuotaStore } from "@/server/prana-quota-blob";
-import { draftCookie } from "@/server/studio-source-intake";
+import { draftCookie, resolveStudioDraft } from "@/server/studio-source-intake";
 import { renderSourceRevisions, reworkLineage } from "@/server/studio-render-source";
 import { newRenderConsent, verifyRenderConsent } from "@/server/studio-render-consent";
 import { studioPreview } from "@/server/studio-view-bytes";
@@ -44,11 +44,10 @@ async function handle(request:NextRequest,write:boolean) {
   const secret=process.env.BETTER_AUTH_SECRET ?? "";
   const db=createDatabase();
   try {
-    const sessionHash=tokenHash(draft);
-    const scope=await guestSession(db,sessionHash);
     const principal=await studioMailbox(db,mailboxToken);
-    if (!scope || !principal || !await db.auditEvent.count({where:{id:"studio-draft:"+sessionHash,workspaceId:scope.workspaceId,
-      action:"studio.draft.created",metadata:{path:["principal"],equals:principal}}})) return reply({error:"Verify the mailbox for this draft"},401);
+    const scope=principal ? await resolveStudioDraft(db,draft,principal) : null;
+    if (!scope || !principal) return reply({error:"Verify the mailbox for this draft"},401);
+    const {sessionHash}=scope;
     const actor={workspaceId:scope.workspaceId,userId:"",guest:{sessionHash,mailboxToken,ipHash:""}};
     const activation=guestActivation();
     const provider=mnmlConfig();
