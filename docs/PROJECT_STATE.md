@@ -1,5 +1,9 @@
 # Vastu Nord — current project handoff (living document)
 
+## 5 December 2026 · Mobile Studio, private rework and render allowance
+
+Canonical Production serves `9096b530647c79cd0f5ac3b28bdb34b0b77c13ce` at `dpl_GEPcxw3jTifR6UqQFyvhg1zP1LB1`. Upload, model, image settings, microphone, Prāṇa and Render share a row on mobile. The Prāṇa panel offers Ask Prāṇa, Contact us and Film. Private rework selects the previous render, restores the available project context and uses the existing project even when opened from a fresh browser. The render dialog shows the verified balance, including active reservations. [Release evidence](GO_LIVE_EXECUTION.md)
+
 ## 4 December 2026 · Customer reporting and render allowance
 
 Canonical Production serves `d9ec159631ca82bc2d407f5fd5346f20308b57d7` at `dpl_G4zzX9qVRvvJ8mk6wL6jppHgiP95`. A verified customer starts with five renders and can request more once the allowance is exhausted. The request enters the admin queue and notifies `contact@vastu.no`. An operator approval adds five once. The public rendering flow continues to require Turnstile and a verified mailbox. The existing company exposure limit remains in force.

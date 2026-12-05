@@ -1,5 +1,13 @@
 # Production release execution
 
+## 5 December 2026 · Mobile Studio, private rework and render allowance
+
+Protected stage and promotion verified `9096b530647c79cd0f5ac3b28bdb34b0b77c13ce` at `dpl_GEPcxw3jTifR6UqQFyvhg1zP1LB1`. The previous Production deployment was `dpl_G4zzX9qVRvvJ8mk6wL6jppHgiP95`. The public renderer stayed enabled under the existing verification and funding controls. The release did not require database migrations, changes to Production grants, DNS edits or a new paid output. [Stage](https://github.com/vastunord/MVP1/actions/runs/47521205260) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47521307174)
+
+The fresh-browser defect reproduced as a unique constraint violation on `GuestStudioSession_workspaceId_key`. Rework now authorizes the existing project through its verified mailbox and issues an expiring browser credential. The project and render history keep the original session and ownership. Retained results can be reused after the original text expires. Earlier references are available to select. Refreshing keeps the active revision visible. The render allowance counts held attempts at admission and the dialog reads the verified balance from the server.
+
+Build, typecheck, lint, 192 unit tests, disposable PostgreSQL, 11 targeted browser tests and the 320 px layout test passed. The isolated database verified a fresh browser credential, rejected use by a different verified mailbox, confirmed the exact earlier render was selected as the next primary input, and checked that the allowance fell from five to four on admission. Canonical verification checked the release artifact and protected access. The production browser check used synthetic verification and provider fixtures. No live customer image was accessed and no new email or render was submitted.
+
 ## 4 December 2026 · Customer reporting and render allowance
 
 The protected public stage and separate promotion verified `d9ec159631ca82bc2d407f5fd5346f20308b57d7` at `dpl_G4zzX9qVRvvJ8mk6wL6jppHgiP95`. The previous compatible public deployment was `dpl_CPeRnXW1n1nqkfespAMYEzhx2SL1`. The first reporting release was staged and promoted before the mobile polish, which removes the public floating toolbar from admin routes and adds a shortcut to the report filters. No Production migrations, DNS changes or spending limit edits were made. [Stage](https://github.com/vastunord/MVP1/actions/runs/47442435422) · [Promotion](https://github.com/vastunord/MVP1/actions/runs/47442602024)
