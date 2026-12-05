@@ -1,10 +1,9 @@
-import { draftResumePrefix } from "./studio-source-intake.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { pranaActivityPrefix } from "./prana-activity.ts";
 import { renderNetwork } from "./studio-abuse.ts";
 import { get } from "@vercel/blob";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import { guestIdentity, validDeliveryEmail } from "./guest-studio.ts";
+import { draftRecordPrefix, guestIdentity, validDeliveryEmail } from "./guest-studio.ts";
 import { verifiedExportBytes } from "./export-bytes.ts";
 import { productionStore } from "./production-target.ts";
 import { ResendDeliveryError, sendStudioResultEmail, studioMailStatus, type ResendStatus } from "./resend-delivery.ts";
@@ -227,7 +226,7 @@ export async function refreshResultDeliveryStatus(db:PrismaClient,read=studioMai
 
 export async function expireResultMailRecords(db:PrismaClient) {
   return db.$executeRaw`DELETE FROM "Verification" WHERE id IN (SELECT id FROM "Verification"
-    WHERE "expiresAt"<=NOW() AND (starts_with(id,${renderContactPrefix}) OR starts_with(id,${managementPrefix}) OR starts_with(id,${draftResumePrefix})
+    WHERE "expiresAt"<=NOW() AND (starts_with(id,${renderContactPrefix}) OR starts_with(id,${managementPrefix}) OR starts_with(id,${draftRecordPrefix})
       OR starts_with(id,${resultDeliveryPrefix}) OR starts_with(id,${renderBriefPrefix}) OR starts_with(id,${pranaActivityPrefix}))
     ORDER BY "expiresAt" LIMIT 100 FOR UPDATE SKIP LOCKED)`;
 }

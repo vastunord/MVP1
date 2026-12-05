@@ -5,6 +5,8 @@ import { RenderError } from "./mnml.ts";
 import { initialFreeRenderLimit } from "../lib/render-entitlement.ts";
 
 type Reader = Pick<PrismaClient, "$queryRaw">;
+export const draftRecordPrefix = "vn:studio-mail:draft:";
+export const draftProjectPrefix = draftRecordPrefix+"project:";
 export const guestCookie = "__Host-vn-guest";
 export const guestToken = () => randomBytes(32).toString("base64url");
 export const validGuestToken = (value: unknown): value is string => typeof value === "string" && /^[\w-]{43}$/.test(value);
@@ -28,7 +30,8 @@ export type GuestScope = {sessionHash:string;ipHash:string;mailboxToken?:string}
 export async function guestSession(db: Reader, hash: string) {
   const [scope] = await db.$queryRaw<{projectId:string;workspaceId:string}[]>`SELECT s."projectId",s."workspaceId"
     FROM "GuestStudioSession" s JOIN "Project" p ON p.id=s."projectId" AND p."workspaceId"=s."workspaceId"
-    JOIN "Workspace" w ON w.id=p."workspaceId" WHERE s."keyHash"=${hash} AND s."expiresAt">now()
+    JOIN "Workspace" w ON w.id=p."workspaceId" WHERE s."keyHash"=${hash} AND (s."expiresAt">now() OR EXISTS(
+      SELECT FROM "Verification" renewal WHERE renewal.id=${draftProjectPrefix}||s."keyHash" AND renewal."expiresAt">now()))
     AND w."personalOwnerId" IS NULL AND p."deletedAt" IS NULL AND p."archivedAt" IS NULL`;
   return scope;
 }

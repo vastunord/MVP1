@@ -251,6 +251,9 @@ export async function checkStudioBatches(db) {
   const history=await ownedProjectHistory(db,rework.id,delivery.email);
   assert.deepEqual(history.entries,[{id:rework.id,brief:manifest.prompt}]);
   assert.equal(history.requirements,manifest.requirements);
+  assert.equal((await guestRenderAllowance(db,delivery.email)).remaining,3);
+  await db.guestStudioSession.update({where:{keyHash:delivery.actor.guest.sessionHash},data:{expiresAt:new Date(0)}});
+  assert.equal(await guestSession(db,delivery.actor.guest.sessionHash),undefined);
   const freshDraft=await db.$transaction(tx=>prepareSourceBatch(tx,delivery.email,[],undefined,rework));
   const resumed=await resolveStudioDraft(db,freshDraft.token,delivery.email);
   assert(resumed);
@@ -287,6 +290,7 @@ export async function checkStudioBatches(db) {
   const [finishedRevision]=await advanceRevision();
   assert.equal(revisionSubmissions,1);
   assert.equal(finishedRevision.state,"SUCCEEDED");
+  assert.equal((await guestRenderAllowance(db,delivery.email)).remaining,2);
   const nextHistory=await ownedProjectHistory(db,finishedRevision.id,delivery.email);
   assert.deepEqual(nextHistory.entries,[...history.entries,{id:finishedRevision.id,brief:revised.prompt}]);
   assert.equal(nextHistory.requirements,manifest.requirements);
@@ -315,6 +319,7 @@ export async function checkStudioBatches(db) {
   const publicAttempt=await db.retailSupplierAttempt.findUniqueOrThrow({where:{jobId:ordinaryBatch.children[0]}});
   assert.equal(publicAttempt.budgetId,null);
   assert.equal((await readStudioExposure(db)).exposure,priorExposure+BigInt(publicAttempt.reservedMicrousd));
+  assert.equal((await guestRenderAllowance(db,ordinary.email)).remaining,4,"Admission immediately uses one of the five renders");
   const quotes=[];
   const advancePublic=()=>advanceGuestBatch(db,publicConfig,ordinary.actor,ordinaryBatch,true,io,async(...args)=>{
     quotes.push(args.slice(2));

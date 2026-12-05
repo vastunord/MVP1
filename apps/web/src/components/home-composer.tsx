@@ -39,7 +39,7 @@ function RenderIcon() {
 function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, closeLabel, children, action = false,
   beforeOpen, triggerClass = "", compact = false, restoreBatch = false, reworkId, describedBy }: {
   id: string; title: string; triggerContent: ReactNode; triggerLabel?: string; disabled?: boolean;
-  closeLabel: string; children: ReactNode; action?: boolean; beforeOpen?: () => boolean; triggerClass?: string; compact?: boolean;
+  closeLabel: string; children: ReactNode | ((open:boolean)=>ReactNode); action?: boolean; beforeOpen?: () => boolean; triggerClass?: string; compact?: boolean;
   restoreBatch?:boolean;
   reworkId?:string;
   describedBy?:string;
@@ -94,7 +94,7 @@ function ComposerDialog({ id, title, triggerContent, triggerLabel, disabled, clo
       <header>{!compact && <h2 id={id + "-title"}>{title}</h2>}
         <button type="button" className="dialog-close" onClick={() => panel.current?.close()} aria-label={closeLabel}>×</button>
       </header>
-      {children}
+      {typeof children==="function" ? children(open) : children}
     </dialog>
   </>;
 }
@@ -275,7 +275,7 @@ export function HomeComposer({ locale, value, change, chooseImages, limit, thumb
             }}
             triggerLabel={guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}
             triggerContent={<><RenderIcon/><span>{guestSitekey ? (en?"Render":"Generer") : en ? "Explore" : "Utforsk"}</span></>}>
-            {guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} permitted={allowed} controlled={controlled}
+            {open=>guestSitekey && renderFiles ? <GuestBatch key={revision} en={en} open={open} permitted={allowed} controlled={controlled}
               sitekey={guestSitekey} files={renderFiles} prompt={value} ratio={ratio} count={Number(outputs)}
               parent={draft?.id} reworkEmail={draft?.verifiedEmail} priorIds={priorIds} requirements={requirements.trim()} historyRevision={historyRevision}/>
               : <>{value.trim() && <p className="review-prompt">{value.trim()}</p>}

@@ -7,7 +7,7 @@ import { dispatchJob, renderAssets, reserveJob, syncJob, type Actor, type Config
 import { lockStudioExposure } from "./studio-daily-cost.ts";
 import { verifyTestRenderQuote } from "./mnml-test-quote.ts";
 import { providerDailyFunding } from "./retail-render-budget.ts";
-import { guestScopeCheck, studioMailbox } from "./guest-studio.ts";
+import { draftProjectPrefix, guestScopeCheck, studioMailbox } from "./guest-studio.ts";
 import { ownedProjectHistory, renderSourceRevisions, reworkLineage, type SourceRevision } from "./studio-render-source.ts";
 import { refinementVersion, renderBriefPrefix, snapshotHash as hash, type RenderConsent } from "./studio-render-consent.ts";
 import { projectRequirementsLimit, providerProjectBrief, revisionBriefLimit } from "../lib/studio-project-brief.ts";
@@ -288,7 +288,8 @@ export async function advanceQueuedGuestBatch(db:PrismaClient, config:Config) {
     SELECT e."workspaceId",e.metadata,g."ipHash"
     FROM "RenderJob" j JOIN "RetailSupplierAttempt" r ON r."jobId"=j.id
     JOIN "GuestStudioAttempt" g ON g."jobId"=j.id
-    JOIN "GuestStudioSession" s ON s."keyHash"=g."sessionHash" AND s."expiresAt">now()
+    JOIN "GuestStudioSession" s ON s."keyHash"=g."sessionHash" AND (s."expiresAt">now() OR EXISTS(
+      SELECT FROM "Verification" renewal WHERE renewal.id=${draftProjectPrefix}||s."keyHash" AND renewal."expiresAt">now()))
     JOIN "AuditEvent" e ON e.action=${batchAction} AND e."workspaceId"=j."workspaceId"
       AND e.metadata->>'digest'=j."submissionSettings"->>'manifestDigest' AND (e.metadata->'children') ? j.id
     WHERE r."budgetId" IS NOT DISTINCT FROM ${config.campaignId===providerDailyFunding ? null : config.campaignId}::text AND (

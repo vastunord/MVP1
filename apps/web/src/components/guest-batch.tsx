@@ -5,7 +5,7 @@ import { StudioMailbox } from "./studio-mailbox";
 import { StudioHumanCheck } from "./studio-human-check";
 import { GuestBatchProgress, type GuestBatchOutput } from "./guest-batch-progress";
 import { imageInputPermission, renderConsentVersion } from "@/lib/render-processing-consent";
-import { initialFreeRenderLimit, remainingRendersLabel } from "@/lib/render-entitlement";
+import { remainingRendersLabel } from "@/lib/render-entitlement";
 
 const activeStates = new Set(["QUEUED","RUNNING"]);
 function activeBatchKey(parent?:string) {
@@ -30,6 +30,10 @@ async function post(path:string, data:unknown) {
   if (!response.ok) throw Error(String(response.status));
   return response.json();
 }
+function verifiedAllowance(data:{status?:string;allowance?:{remaining?:number}}|null) {
+  const remaining=data?.allowance?.remaining;
+  return data?.status==="verified" && typeof remaining==="number" && Number.isInteger(remaining) && remaining>=0 ? remaining : null;
+}
 async function upload(files:File[], parent?:string, priorIds:string[] = []) {
   const list=await Promise.all(files.map(async file=>{
     const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",await file.arrayBuffer()));
@@ -46,11 +50,12 @@ async function upload(files:File[], parent?:string, priorIds:string[] = []) {
   return [...priorIds,...ids as string[]];
 }
 
-export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent,priorIds,controlled=false,requirements,historyRevision,reworkEmail}:{
-  en:boolean;files:File[];prompt:string;ratio:string;count:number;sitekey:string;permitted:boolean;parent?:string;priorIds:string[];controlled?:boolean;
+export function GuestBatch({en,open,files,prompt,ratio,count,sitekey,permitted,parent,priorIds,controlled=false,requirements,historyRevision,reworkEmail}:{
+  en:boolean;open:boolean;files:File[];prompt:string;ratio:string;count:number;sitekey:string;permitted:boolean;parent?:string;priorIds:string[];controlled?:boolean;
   requirements?:string;historyRevision?:string;reworkEmail?:string;
 }) {
   const [email,setEmail]=useState("");
+  const [remaining,setRemaining]=useState<number|null>(null);
   const [binding,setBinding]=useState("");
   const [consentReceipt,setConsentReceipt]=useState("");
   const [busy,setBusy]=useState(false);
@@ -77,6 +82,24 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
     return ()=>cancelAnimationFrame(frame);
   },[parent]);
 
+  const jobStates=jobs.map(job=>job.state).join(",");
+  useEffect(()=>{
+    if (!open) return;
+    const controller=new AbortController();
+    async function refreshAllowance() {
+      try {
+        const reply=await fetch("/api/studio/mailbox?guest=1",{cache:"no-store",signal:controller.signal});
+        const verified=reply.ok ? await reply.json() : null;
+        if (!controller.signal.aborted) setRemaining(verifiedAllowance(verified));
+      } catch {
+        if (!controller.signal.aborted) setRemaining(null);
+      }
+    }
+    void refreshAllowance();
+    window.addEventListener("focus",refreshAllowance);
+    return ()=>{controller.abort();window.removeEventListener("focus",refreshAllowance);};
+  },[open,email,batch,jobStates]);
+
   async function prepare(address:string) {
     if (inFlight.current || !permitted) return;
     setEmail(address);
@@ -84,13 +107,14 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
     try {
       const mailbox=await fetch("/api/studio/mailbox?guest=1",{cache:"no-store"});
       const verified=mailbox.ok ? await mailbox.json() : null;
-      if (verified?.status !== "verified" || !Number.isInteger(verified.allowance?.remaining)) {
+      const remaining=verifiedAllowance(verified);
+      setRemaining(remaining);
+      if (remaining===null) {
         setEmail("");
         setReverify(true);
         setNotice(t("Verify your email again before sending your references. Your draft is still here.","Bekreft e-posten på nytt før referansene dine sendes. Utkastet ditt er bevart."));
         return;
       }
-      const remaining: number=verified.allowance.remaining;
       if (remaining<count) {
         setInsufficient(true);
         setExhausted(remaining===0);
@@ -149,7 +173,9 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
       else if (error instanceof Error && error.message==="429") {
         const mailbox=await fetch("/api/studio/mailbox?guest=1",{cache:"no-store"}).catch(()=>null);
         const verified=mailbox?.ok ? await mailbox.json().catch(()=>null) : null;
-        if (verified?.allowance?.remaining===0) {
+        const remaining=verifiedAllowance(verified);
+        setRemaining(remaining);
+        if (remaining===0) {
           setInsufficient(true);setExhausted(true);
           setNotice(t("You’ve used your free renders. You can ask VastuNord for more.","Du har brukt de gratis genereringene. Du kan be VastuNord om flere."));
         } else setNotice(t("Studio has reached its current limit. Try again later.","Studio har nådd sin grense. Prøv igjen senere."));
@@ -175,7 +201,7 @@ export function GuestBatch({en,files,prompt,ratio,count,sitekey,permitted,parent
 
   const ready=jobs.filter(job=>job.asset);
   return <section className="guest-batch">
-    {permitted && !email && !batch && !controlled && <small>{t(initialFreeRenderLimit+" free renders",initialFreeRenderLimit+" gratis genereringer")}</small>}
+    {remaining!==null && <small role="status">{remainingRendersLabel(remaining,en)}</small>}
     {permitted && !email && !batch && (reworkEmail && !reverify
       ? <button type="button" onClick={()=>void prepare(reworkEmail)}>{t("Verify","Bekreft")}</button>
       : <StudioMailbox en={en} sitekey={sitekey} freeGuest controlled={controlled} onAddressVerified={prepare}/>)}

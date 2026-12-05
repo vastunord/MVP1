@@ -4,12 +4,12 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { MAX_IMAGE_BYTES, IMAGE_TYPES } from "../lib/image-upload-policy.ts";
 import { maxRenderInputs } from "../lib/render-entitlement.ts";
 import { RenderError } from "./mnml.ts";
-import { guestSession,guestToken,validGuestToken,tokenHash } from "./guest-studio.ts";
+import { draftProjectPrefix,draftRecordPrefix,guestSession,guestToken,validGuestToken,tokenHash } from "./guest-studio.ts";
 
 type Selection = {digest:string;size:number;type:string;basis:"owned"};
 export const draftLifetimeSeconds = 31 * 86400;
 export const draftCookie = "__Host-vn-studio-draft";
-export const draftResumePrefix = "vn:studio-mail:draft:";
+const draftResumePrefix = draftRecordPrefix+"resume:";
 type DraftReader=Pick<PrismaClient,"$queryRaw"|"verification"|"auditEvent">;
 
 async function draftBelongsTo(db:DraftReader, workspaceId:string, hash:string, principal:string) {
@@ -70,7 +70,8 @@ export async function prepareSourceBatch(tx:Prisma.TransactionClient,emailHash:s
       targetType:"project",targetId:scope.projectId,metadata:{principal:emailHash}}});
   }
   if (rework) {
-    await tx.guestStudioSession.updateMany({where:{keyHash:scope.sessionHash,expiresAt:{lt:expiresAt}},data:{expiresAt}});
+    const id=draftProjectPrefix+scope.sessionHash;
+    await tx.verification.upsert({where:{id},create:{id,identifier:emailHash,value:"renewed",expiresAt},update:{expiresAt}});
     await tx.verification.updateMany({where:{id:draftResumePrefix+sessionHash,identifier:emailHash,expiresAt:{lt:expiresAt}},data:{expiresAt}});
   }
   const ids:string[]=[];
